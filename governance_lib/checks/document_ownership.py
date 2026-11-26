@@ -25,6 +25,8 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
     )
 
     if ctx.staged is not None:
+        if not ctx.staged:
+            return
         additions = {
             path: lines
             for path, lines in ctx.repo.added_lines(markdown_only=True).items()

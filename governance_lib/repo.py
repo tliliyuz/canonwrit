@@ -1,0 +1,105 @@
+"""仓库事实读取：文件遍历、暂存区、新增行。
+
+检查器只通过本模块接触 Git 与文件系统；测试可在非 Git 目录上运行，
+此时暂存区信息回落为「给定文件的全量内容」。
+"""
+
+from __future__ import annotations
+
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+
+SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv", "venv", ".mypy_cache"}
+
+
+@dataclass(frozen=True)
+class Repo:
+    root: Path
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "root", Path(self.root).resolve())
+
+    def is_git(self) -> bool:
+        return (self.root / ".git").exists()
+
+    def files(self) -> list[str]:
+        collected: list[str] = []
+        for path in self.root.rglob("*"):
+            if not path.is_file():
+                continue
+            if any(part in SKIP_DIRS for part in path.relative_to(self.root).parts):
+                continue
+            collected.append(path.relative_to(self.root).as_posix())
+        return sorted(collected)
+
+    def markdown_files(self, excluded_prefixes: tuple[str, ...] = ()) -> list[str]:
+        return [
+            path
+            for path in self.files()
+            if path.endswith(".md") and not path.startswith(excluded_prefixes)
+        ]
+
+    def read(self, relative: str) -> str | None:
+        try:
+            return (self.root / relative).read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return None
+
+    def staged_files(self) -> list[str]:
+        if not self.is_git():
+            return []
+        output = self._git(
+            "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"
+        )
+        return [name for name in output.split("\0") if name]
+
+    def added_lines(self, *, markdown_only: bool = False) -> dict[str, list[tuple[int, str]]]:
+        """返回新增行；非 Git 仓回落为给定/全部文件的全量内容。"""
+        if not self.is_git():
+            additions: dict[str, list[tuple[int, str]]] = {}
+            for relative in self.markdown_files():
+                text = self.read(relative)
+                if text is not None:
+                    additions[relative] = list(enumerate(text.split("\n"), 1))
+            return additions
+
+        pattern = ["--", "*.md"] if markdown_only else []
+        diff = self._git(
+            "diff", "--cached", "--no-color", "--unified=0", "--diff-filter=ACMR", *pattern
+        )
+        return _parse_added_diff(diff)
+
+    def _git(self, *args: str) -> str:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=self.root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        return result.stdout.decode("utf-8", "surrogateescape")
+
+
+def _parse_added_diff(diff: str) -> dict[str, list[tuple[int, str]]]:
+    additions: dict[str, list[tuple[int, str]]] = {}
+    current: str | None = None
+    new_line = 0
+    for raw in diff.splitlines():
+        if raw.startswith("+++ b/"):
+            current = raw[len("+++ b/"):]
+            additions.setdefault(current, [])
+            continue
+        if current is None:
+            continue
+        if raw.startswith("@@"):
+            match = __import__("re").search(r"\+(\d+)(?:,(\d+))?", raw)
+            if match:
+                new_line = int(match.group(1))
+            continue
+        if raw.startswith("+") and not raw.startswith("+++"):
+            additions[current].append((new_line, raw[1:]))
+            new_line += 1
+        elif not raw.startswith("-"):
+            new_line += 1
+    return additions

@@ -1,0 +1,39 @@
+[repo]
+name = "governance-platform"
+pack = "python-service"
+
+[checks]
+entrypoints = true
+adr = true
+document_format = true
+document_ownership = true
+env_keys = true
+atomic_layers = true
+
+excluded_prefixes = []
+
+numbered_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md"]
+
+authority_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/decisions/README.md"]
+
+history_docs = ["docs/CHANGELOG.md"]
+
+[[atomic.layer]]
+name = "config"
+patterns = ["governance.toml", "governance.toml.example", "VERSION", "pyproject.toml", ".env.example"]
+
+[[atomic.layer]]
+name = "tooling"
+patterns = ["governance.py", "governance_lib/", "packs/"]
+
+[[atomic.layer]]
+name = "docs"
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
+
+[[atomic.layer]]
+name = "tests"
+patterns = ["tests/"]
+
+[[atomic.layer]]
+name = "ci"
+patterns = [".github/", ".claude/", ".pre-commit-config.yaml", ".gitignore", ".gitattributes", ".editorconfig"]

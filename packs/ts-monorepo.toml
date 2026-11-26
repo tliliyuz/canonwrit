@@ -1,0 +1,49 @@
+[pack]
+name = "ts-monorepo"
+description = "TypeScript monorepo：packages/ 共享库 + apps/ 应用。"
+
+[toolchain]
+lint = "eslint"
+format = "prettier --check"
+type_check = "tsc --noEmit"
+test = "vitest run"
+
+[atomic]
+max_implementation_layers = 1
+closing_layers = ["tests", "docs"]
+
+[[atomic.layer]]
+name = "config"
+patterns = ["package.json", "pnpm-workspace.yaml", "turbo.json", "tsconfig.json", ".env.example"]
+
+[[atomic.layer]]
+name = "infra"
+patterns = ["packages/core/", "packages/shared/"]
+
+[[atomic.layer]]
+name = "models"
+patterns = ["packages/db/", "packages/schema/"]
+
+[[atomic.layer]]
+name = "service"
+patterns = ["packages/server/src/services/", "packages/worker/"]
+
+[[atomic.layer]]
+name = "api"
+patterns = ["packages/server/src/routes/", "packages/server/src/schemas/"]
+
+[[atomic.layer]]
+name = "web"
+patterns = ["apps/web/", "apps/admin/"]
+
+[[atomic.layer]]
+name = "tests"
+patterns = ["tests/"]
+
+[[atomic.layer]]
+name = "docs"
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
+
+[[atomic.layer]]
+name = "ci"
+patterns = ["scripts/", ".github/", ".claude/", ".pre-commit-config.yaml", ".gitignore"]

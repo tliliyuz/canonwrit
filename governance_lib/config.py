@@ -1,0 +1,154 @@
+"""治理配置：pack 默认值 + 仓库 governance.toml 覆盖。
+
+配置分三层：
+- L0 基线规则（policy/）不参与解析，是文本约束；
+- L1 技术包（packs/<pack>.toml）提供工具链与原子层默认值；
+- L2 仓库事实（governance.toml）覆盖同名键。
+
+只使用标准库 `tomllib`，不引入第三方依赖。
+"""
+
+from __future__ import annotations
+
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+DEFAULT_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "config",
+        (
+            "pyproject.toml",
+            "requirements.txt",
+            ".env.example",
+            "Dockerfile",
+            "docker-compose.yml",
+            "alembic.ini",
+        ),
+    ),
+    ("infra", ("app/infra/", "gateway/")),
+    ("models", ("app/models/", "db/migrations/")),
+    (
+        "service",
+        (
+            "app/services/",
+            "app/tasks/",
+            "app/tools/",
+            "app/agent/",
+            "app/core/",
+            "app/dao/",
+            "app/utils/",
+            "app/cli.py",
+        ),
+    ),
+    (
+        "api",
+        (
+            "app/routers/",
+            "app/schemas/",
+            "app/middleware/",
+            "app/main.py",
+            "app/dependencies.py",
+            "app/capabilities.py",
+        ),
+    ),
+    ("tests", ("tests/",)),
+    ("docs", ("docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md")),
+    (
+        "ci",
+        (
+            "scripts/",
+            ".github/",
+            ".claude/",
+            ".pre-commit-config.yaml",
+            ".gitignore",
+            ".gitattributes",
+            ".editorconfig",
+        ),
+    ),
+)
+
+
+@dataclass(frozen=True)
+class Config:
+    name: str = "governance-platform"
+    pack: str = "python-service"
+    excluded_prefixes: tuple[str, ...] = ()
+    numbered_docs: tuple[str, ...] = ()
+    authority_docs: tuple[str, ...] = ()
+    history_docs: tuple[str, ...] = ("docs/CHANGELOG.md",)
+    deprecated_docs: tuple[str, ...] = ()
+    decisions_dir: str = "docs/decisions"
+    env_example: str = ".env.example"
+    environment_doc: str = "docs/tech/ENVIRONMENT.md"
+    layers: tuple[tuple[str, tuple[str, ...]], ...] = DEFAULT_LAYERS
+    closing_layers: frozenset[str] = frozenset({"tests", "docs"})
+    max_implementation_layers: int = 1
+    disabled_checks: tuple[str, ...] = ()
+    toolchain: dict[str, str] = field(default_factory=dict)
+
+
+def _read_toml(path: Path) -> dict:
+    with path.open("rb") as handle:
+        return tomllib.load(handle)
+
+
+def _layers_from_toml(data: dict) -> tuple[tuple[str, tuple[str, ...]], ...] | None:
+    entries = data.get("layer")
+    if not entries:
+        return None
+    return tuple(
+        (entry["name"], tuple(entry.get("patterns", ()))) for entry in entries
+    )
+
+
+def load_config(repo_root: Path) -> Config:
+    """读取仓库治理配置；缺失时回落到默认技术包。"""
+    repo_data: dict = {}
+    governance = repo_root / "governance.toml"
+    if governance.exists():
+        repo_data = _read_toml(governance)
+
+    repo_section = repo_data.get("repo", {})
+    pack = repo_section.get("pack", "python-service")
+    pack_path = Path(__file__).resolve().parents[1] / "packs" / f"{pack}.toml"
+    pack_data = _read_toml(pack_path) if pack_path.exists() else {}
+
+    atomic_section = repo_data.get("atomic", {})
+    pack_atomic = pack_data.get("atomic", {})
+    layers = (
+        _layers_from_toml(atomic_section)
+        or _layers_from_toml(pack_atomic)
+        or DEFAULT_LAYERS
+    )
+    closing = atomic_section.get("closing_layers") or pack_atomic.get(
+        "closing_layers", ["tests", "docs"]
+    )
+    max_layers = atomic_section.get("max_implementation_layers") or pack_atomic.get(
+        "max_implementation_layers", 1
+    )
+
+    toolchain = dict(pack_data.get("toolchain", {}))
+    toolchain.update(repo_data.get("toolchain", {}))
+
+    return Config(
+        name=repo_section.get("name", repo_root.name),
+        pack=pack,
+        excluded_prefixes=tuple(repo_data.get("excluded_prefixes", ())),
+        numbered_docs=tuple(repo_data.get("numbered_docs", ())),
+        authority_docs=tuple(repo_data.get("authority_docs", ())),
+        history_docs=tuple(
+            repo_data.get("history_docs", Config.history_docs)
+        ),
+        deprecated_docs=tuple(repo_data.get("deprecated_docs", ())),
+        decisions_dir=repo_data.get("decisions_dir", Config.decisions_dir),
+        env_example=repo_data.get("env_example", Config.env_example),
+        environment_doc=repo_data.get("environment_doc", Config.environment_doc),
+        layers=layers,
+        closing_layers=frozenset(closing),
+        max_implementation_layers=int(max_layers),
+        disabled_checks=tuple(
+            name for name, enabled in repo_data.get("checks", {}).items() if not enabled
+        ),
+        toolchain=toolchain,
+    )

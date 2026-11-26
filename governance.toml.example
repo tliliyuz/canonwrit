@@ -1,0 +1,67 @@
+# 治理平台仓库配置。复制为 governance.toml 后按本仓调整。
+# 三层：L0 基线规则（policy/）为文本约束；L1 技术包（packs/<pack>.toml）
+# 提供工具链与原子层默认值；本文件是 L2 仓库事实，覆盖同名键。
+
+[repo]
+name = "example"
+pack = "python-service"
+
+[checks]
+entrypoints = true
+adr = true
+document_format = true
+document_ownership = true
+env_keys = true
+atomic_layers = true
+
+# 不适用治理文档结构规则的目录（知识产出、抽取 profile 等）
+excluded_prefixes = []
+
+# 必须使用连续整数 H2 编号的文档
+numbered_docs = []
+
+# 权威文档：需在正文前 40 行内声明「适用范围」与「不负责」
+authority_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/decisions/README.md"]
+
+# 历史文档：允许出现实施日期、RED/GREEN 与提交证据
+history_docs = ["docs/CHANGELOG.md"]
+
+# 弃用文档：不允许新增内容
+deprecated_docs = []
+
+decisions_dir = "docs/decisions"
+env_example = ".env.example"
+environment_doc = "docs/tech/ENVIRONMENT.md"
+
+# 原子提交层。未在此定义的文件归入 other，仍按实现层计。
+[[atomic.layer]]
+name = "config"
+patterns = ["pyproject.toml", "requirements.txt", ".env.example", "Dockerfile", "docker-compose.yml"]
+
+[[atomic.layer]]
+name = "infra"
+patterns = ["app/infra/", "gateway/"]
+
+[[atomic.layer]]
+name = "models"
+patterns = ["app/models/", "db/migrations/"]
+
+[[atomic.layer]]
+name = "service"
+patterns = ["app/services/", "app/tasks/", "app/tools/"]
+
+[[atomic.layer]]
+name = "api"
+patterns = ["app/routers/", "app/schemas/"]
+
+[[atomic.layer]]
+name = "tests"
+patterns = ["tests/"]
+
+[[atomic.layer]]
+name = "docs"
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
+
+[[atomic.layer]]
+name = "ci"
+patterns = ["scripts/", ".github/", ".claude/", ".pre-commit-config.yaml", ".gitignore", ".gitattributes", ".editorconfig"]

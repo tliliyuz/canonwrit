@@ -8,7 +8,9 @@
 2. 基线 §5 规定「Git 本地写操作默认授权，仅远端操作需要负责人针对当前
    操作明确授权」，因此本钩子只拦截远端操作。`git status && git push` 这类复合
    命令会按 `&&` `||` `;` `|` 切段分别判定，不会因为前半段放行就整条放行。
-3. 裁决分两档：
+3. `--no-verify`（含 `git commit -n`）绕过全部治理门禁，转 `ask` 交负责人
+   针对当前命令裁决：它属于可裁决动作，而不是像署名那样不可协商。
+4. 输出分档：
    - 只读子命令与全部本地写操作（`add` / `commit` / `merge` / `rebase` /
      `switch` / `reset --hard` / `clean -f` / `worktree` / `branch` / `tag` 等）
      → 直接放行。本地不可逆操作的数据安全由基线 §5 的文本约束负责，
@@ -361,12 +363,27 @@ def has_co_author_signature(command: str) -> bool:
     return False
 
 
+def bypasses_hooks(subcommand: str, args: list[str]) -> bool:
+    """是否要求跳过 Git 钩子。
+
+    只认长选项 `--no-verify` 与 `commit` 的独立短选项 `-n`；不做子串匹配，
+    避免提交消息里出现同样字样被误判。
+    """
+    for arg in args:
+        if arg == "--no-verify":
+            return True
+        if subcommand == "commit" and arg == "-n":
+            return True
+    return False
+
+
 def classify(command: str) -> tuple[str, str] | None:
     """返回 (决策, 理由)；整条命令都在放行范围时返回 None。
 
     放行：只读子命令与全部本地写操作（`add` / `commit` / `merge` / `rebase` /
     `reset --hard` / `clean -f` / `worktree` / `branch` 等）。
-    `ask`：访问或改写远端的子命令（`push` / `fetch` / `pull` / `remote` 等）。
+    `ask`：访问或改写远端的子命令（`push` / `fetch` / `pull` / `remote` 等），
+    以及跳过门禁的 `--no-verify`。
     """
     for segment in split_segments(command):
         parsed = parse_git_segment(segment)
@@ -376,6 +393,14 @@ def classify(command: str) -> tuple[str, str] | None:
         if is_read_only(subcommand, args):
             continue
         shown = subcommand or "（缺少子命令）"
+        if bypasses_hooks(subcommand, args):
+            return (
+                "ask",
+                (
+                    f"该命令跳过全部治理门禁（`git {shown} --no-verify`）。是否绕过"
+                    "需负责人针对当前命令裁决；钩子本身异常时先修钩子，不要长期绕过。"
+                ),
+            )
         if is_remote_operation(subcommand, args):
             return (
                 "ask",

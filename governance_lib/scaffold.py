@@ -1,8 +1,8 @@
 """治理骨架模板：init 在空仓一次性写入的最小文档与钩子接线。
 
 骨架内的文档是「一次性模板，归 owner 所有」：只在本仓缺失该文件时写入，
-`sync` 不触碰，owner 可自由改写。受管内容（契约文档、主题块、guard 钩子）
-归 pack.py 管理。
+`sync` 不触碰，owner 可自由改写。受管内容（契约文档、通用标准文档、主题块、
+guard 钩子）归 pack.py 管理。
 """
 
 from __future__ import annotations
@@ -62,12 +62,11 @@ DEVELOPMENT = """\
 # 按本仓技术栈补充常用命令
 ```
 
-## 3. 验证矩阵
+<!-- governance:section:verification begin -->
+<!-- governance:section:verification end -->
 
-| 变更类型 | 必跑 |
-|---|---|
-| 业务代码 | 本仓测试命令 |
-| 文档 | governance verify |
+<!-- governance:section:resources begin -->
+<!-- governance:section:resources end -->
 """
 
 ARCHITECTURE = """\
@@ -83,6 +82,24 @@ ARCHITECTURE = """\
 ## 2. 关键机制
 
 按本仓实际情况补充。
+"""
+
+OPERATION_TIME = """\
+# OPERATION_TIME — 业务运行周期与时区
+
+| 适用范围 | 本仓的业务运行周期、幂等键与业务时区语义 |
+| 不负责 | 通用时间存储与展示规则；见 TIME_CONVENTIONS |
+
+## 1. 业务时区
+
+本仓唯一业务时区在 `governance.toml` 的 `[time] business_timezone` 声明。存储与
+接口仍使用 UTC 绝对时刻，业务日切分与展示一律转换到该时区；未声明时
+`time_conventions` 检查整体跳过。
+
+## 2. 运行周期与幂等键
+
+按本仓业务补充：周期长度、幂等键组成、失败重跑与结算口径。本仓没有此类概念时
+保留本节并写明「不适用」。
 """
 
 CHANGELOG = """\
@@ -118,34 +135,34 @@ SETTINGS_JSON = """\
 }
 """
 
-SCAFFOLD_DOCS: tuple[tuple[str, str], ...] = (
-    ("docs/decisions/README.md", DECISIONS_INDEX),
-    ("docs/decisions/ADR-0001-governance-baseline.md", ADR_0001),
-    ("docs/guides/DEVELOPMENT.md", DEVELOPMENT),
-    ("docs/architecture.md", ARCHITECTURE),
-    ("docs/CHANGELOG.md", CHANGELOG),
-)
+TEMPLATES: dict[str, str] = {
+    "docs/decisions/README.md": DECISIONS_INDEX,
+    "docs/decisions/ADR-0001-governance-baseline.md": ADR_0001,
+    "docs/guides/DEVELOPMENT.md": DEVELOPMENT,
+    "docs/architecture.md": ARCHITECTURE,
+    "docs/tech/OPERATION_TIME.md": OPERATION_TIME,
+    "docs/CHANGELOG.md": CHANGELOG,
+}
+
+SCAFFOLD_DOCS: tuple[tuple[str, str], ...] = tuple(TEMPLATES.items())
+
+
+def template_for(path: str) -> str | None:
+    """按清单路径取骨架模板；空仓 init 与章节宿主补建共用。"""
+    return TEMPLATES.get(path)
 
 PRE_COMMIT_FILE = ".pre-commit-config.yaml"
 GUARD_HOOK_FILE = ".claude/hooks/guard-git-write.py"
 SETTINGS_FILE = ".claude/settings.json"
 
-ENTRY_INTRO = """\
-本文件是 Agent 的入口索引：只保留核心规范、门禁兜不住的硬约束和权威文档矩阵。
-目录分层、命令、验证矩阵、提交粒度、分支闭环等工程约束归
-[开发指南](docs/guides/DEVELOPMENT.md)；产品与架构口径以本文件矩阵指定的来源为准。
-`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致；主题块由 `governance sync` 维护，
-块之外的「本仓专属」内容归本仓所有。
-"""
-
 ENTRY_OWNER = """\
 ## 本仓专属
 
-> 本节归本仓所有，`governance sync` 不触碰。
+> 本节由 `governance sync` 跳过，只写本仓差异。
 
 - 真源位置：按本仓补充（数据库表、外部系统、采集入口）。
 - 模块与目录：按本仓补充。
-- 额外硬约束：按本仓补充。
+- 额外约束：按本仓补充。
 """
 
 REVIEW_INTRO = """\
@@ -171,10 +188,9 @@ REVIEW_OWNER = """\
 
 
 def entry_document(repo_name: str, blocks: tuple[str, ...]) -> str:
-    """入口文件初次生成：标题 + 通用前言 + 主题块 + 本仓专属占位。"""
+    """入口文件初次生成：标题 + 清单主题块（含 intro）+ 本仓专属占位。"""
     return (
         f"# {repo_name} Agent 指南\n\n"
-        f"{ENTRY_INTRO}\n"
         + "\n\n".join(blocks)
         + f"\n\n{ENTRY_OWNER}"
     )

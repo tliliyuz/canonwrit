@@ -89,6 +89,8 @@ class Config:
     business_timezone: str = ""
     time_forbid: tuple[tuple[str, tuple[str, ...], str], ...] = ()
     time_allow_paths: tuple[str, ...] = ()
+    entry_max_lines: int = 120
+    entry_max_owner_lines: int = 40
 
 
 def _read_toml(path: Path) -> dict:
@@ -166,6 +168,12 @@ def load_config(repo_root: str | Path) -> Config:
             value = pack_data.get(name)
         return default if value is None else value
 
+    entrypoints = repo_data.get("entrypoints", {})
+    entry_max_lines = int(entrypoints.get("max_lines", Config.entry_max_lines))
+    entry_max_owner_lines = int(
+        entrypoints.get("max_owner_lines", Config.entry_max_owner_lines)
+    )
+
     return Config(
         name=repo_section.get("name", repo_root.name),
         pack=pack,
@@ -187,4 +195,6 @@ def load_config(repo_root: str | Path) -> Config:
         business_timezone=str(time_data.get("business_timezone", "")),
         time_forbid=time_forbid,
         time_allow_paths=time_allow_paths,
+        entry_max_lines=entry_max_lines,
+        entry_max_owner_lines=entry_max_owner_lines,
     )

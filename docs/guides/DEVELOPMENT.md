@@ -37,9 +37,15 @@ python governance.py init --repo <目标仓>    # 在目标仓初始化 governan
 ```text
 governance.py            命令行入口
 governance_lib/          配置、仓库事实、检查器与执行器
-governance_lib/checks/   六项可机械裁决的检查
+governance_lib/checks/   七项可机械裁决的检查
 packs/                   L1 技术包
 policy/                  L0 基线文本
 docs/                    架构、开发指南、决策与变更记录
 tests/                   验收测试与夹具构建器
 ```
+
+## 6. 时间与时区检查
+
+消费仓在 `governance.toml` 声明 `[time] business_timezone` 后启用
+`time_conventions`；未声明时跳过。可追加 `[[time.forbid]]` 规则与 `allow_paths`
+豁免，内置规则与验收条件见 [P2 规格](../plans/P2-time-conventions-spec.md)。

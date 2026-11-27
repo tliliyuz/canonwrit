@@ -10,6 +10,7 @@ from . import (
     document_ownership,
     entrypoints,
     env_keys,
+    time_conventions,
 )
 
 CHECK_REGISTRY: list[Check] = [
@@ -19,4 +20,5 @@ CHECK_REGISTRY: list[Check] = [
     Check("document_ownership", document_ownership.run),
     Check("env_keys", env_keys.run),
     Check("atomic_layers", atomic_layers.run),
+    Check("time_conventions", time_conventions.run),
 ]

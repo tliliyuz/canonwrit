@@ -29,6 +29,7 @@
 | 编号 | 标题 | 状态 |
 |---|---|---|
 | [ADR-0001](ADR-0001-governance-baseline.md) | 三层钩子与批量终验的提交治理模型 | accepted |
+| [ADR-0002](ADR-0002-time-conventions.md) | 时间与时区规范以可配置检查落地 | accepted |
 
 ## 状态词
 

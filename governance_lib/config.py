@@ -86,6 +86,9 @@ class Config:
     max_implementation_layers: int = 1
     disabled_checks: tuple[str, ...] = ()
     toolchain: dict[str, str] = field(default_factory=dict)
+    business_timezone: str = ""
+    time_forbid: tuple[tuple[str, tuple[str, ...], str], ...] = ()
+    time_allow_paths: tuple[str, ...] = ()
 
 
 def _read_toml(path: Path) -> dict:
@@ -139,6 +142,24 @@ def load_config(repo_root: str | Path) -> Config:
     toolchain = dict(pack_data.get("toolchain", {}))
     toolchain.update(repo_data.get("toolchain", {}))
 
+    time_pack = pack_data.get("time", {})
+    time_repo = repo_data.get("time", {})
+    time_data = {**time_pack, **time_repo}
+    default_globs = ("*.py", "*.ts", "*.tsx", "*.js", "*.jsx")
+    time_forbid = tuple(
+        (
+            str(entry["pattern"]),
+            tuple(entry.get("globs", default_globs)),
+            str(entry.get("message", "")),
+        )
+        for section in (time_pack, time_repo)
+        for entry in section.get("forbid", ())
+        if entry.get("pattern")
+    )
+    time_allow_paths = tuple(
+        [*time_pack.get("allow_paths", ()), *time_repo.get("allow_paths", ())]
+    )
+
     def _key(name: str, default):
         value = repo_data.get(name)
         if value is None:
@@ -163,4 +184,7 @@ def load_config(repo_root: str | Path) -> Config:
             name for name, enabled in repo_data.get("checks", {}).items() if not enabled
         ),
         toolchain=toolchain,
+        business_timezone=str(time_data.get("business_timezone", "")),
+        time_forbid=time_forbid,
+        time_allow_paths=time_allow_paths,
     )

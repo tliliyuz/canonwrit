@@ -90,6 +90,9 @@ path = "docs/guides/README.md"
 path = "docs/plans/README.md"
 
 [[scaffold]]
+path = "docs/plans/ROADMAP.md"
+
+[[scaffold]]
 path = "docs/tech/README.md"
 
 [[scaffold]]

@@ -48,7 +48,7 @@ def _run(argv: list[str]) -> int:
     _repo_option(hooks_parser)
 
     init_parser = sub.add_parser(
-        "init", help="初始化目标仓：配置初稿 + 契约文档 + 入口受管块"
+        "init", help="初始化目标仓：治理骨架 + 配置初稿 + 受管内容"
     )
     _repo_option(init_parser)
 
@@ -65,8 +65,7 @@ def _run(argv: list[str]) -> int:
     if args.command == "commit-msg":
         return commit_msg(Path(args.file))
     if args.command == "hooks":
-        script = Path(__file__).resolve().parents[1] / "governance.py"
-        print(emit_pre_commit(f'"{script.as_posix()}"'))
+        print(emit_pre_commit())
         return 0
     if args.command == "init":
         return _init(root)

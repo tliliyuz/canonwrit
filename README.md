@@ -5,14 +5,14 @@
 
 ## 快速开始
 
-1. 在目标仓执行 `python <本仓路径>/governance.py init --repo <目标仓>`：生成
-   `governance.toml` 初稿，打包 `docs/contracts/governance-toml.md`，并在
-   `AGENTS.md`、`CLAUDE.md` 末尾注入受管块。按本仓调整排除前缀、文档清单等差异。
-2. 把 `python <本仓路径>/governance.py hooks` 的输出加入目标仓
-   `.pre-commit-config.yaml`，启用三层钩子。
-3. 平台更新契约或规则后，在目标仓执行
-   `python <本仓路径>/governance.py sync --repo <目标仓>` 刷新受管内容。
-4. 每个特性批次合入 `dev` 前执行一次 `python <本仓路径>/governance.py verify`。
+1. 平台以可编辑安装就位后（`pip install -e <本仓路径>`），在目标仓执行
+   `governance init --repo <目标仓>`：搭建治理骨架（决策索引、开发指南、架构
+   说明、CHANGELOG、`.pre-commit-config.yaml`、guard 钩子），生成
+   `governance.toml` 初稿，打包契约文档并在 `AGENTS.md`、`CLAUDE.md` 注入主题
+   受管块。骨架文档按本仓自由改写；按需调整 `governance.toml` 差异。
+2. 平台更新契约、规则或钩子后，在目标仓执行
+   `governance sync --repo <目标仓>` 刷新受管内容（不动骨架与块外正文）。
+3. 每个特性批次合入 `dev` 前执行一次 `governance verify`。
 
 ## 组成
 
@@ -21,7 +21,8 @@
 - `governance.toml`：本仓的 L2 配置；消费仓在各自根目录维护同类文件。
 - `docs/contracts/governance-toml.md`：配置契约，随 `init` 打包到消费仓。
 - `governance_lib/pack.py`：初始化与同步，写入受管内容。
-- `governance_lib/checks/`：八项可机械裁决的检查。
+- `governance_lib/checks/`：九项可机械裁决的检查。
+- `hooks/guard-git-write.py`：guard 钩子权威副本，随 `init`/`sync` 下发。
 - `docs/decisions/`：本平台的 ADR 与索引。
 - `tests/`：验收测试；`python -m unittest discover -s tests -t .` 运行。
 
@@ -29,4 +30,4 @@
 
 只自动化可机械裁决的边界，不尝试用正则替代负责人对产品语义的裁决。规格与验收
 条件见 `docs/plans/P1-skeleton-spec.md`、`docs/plans/P2-time-conventions-spec.md`
-与 `docs/plans/P3-init-packaging-spec.md`。
+与 `docs/plans/P4-init-scaffold-spec.md`。

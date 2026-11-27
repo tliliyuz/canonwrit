@@ -9,12 +9,20 @@ from pathlib import Path
 from .checks.commit_message import commit_msg
 from .config import load_config
 from .hooks import emit_pre_commit
+from .pack import init_repo, sync_repo
 from .repo import Repo
 from .runner import staged_fast, verify
 
 
 def main(argv: list[str] | None = None) -> int:
     return _run(sys.argv[1:] if argv is None else argv)
+
+
+def _repo_option(parser: argparse.ArgumentParser) -> None:
+    """子命令内也接受 `--repo`，与全局写法等价。"""
+    parser.add_argument(
+        "--repo", default=argparse.SUPPRESS, help="目标仓库根目录（默认当前目录）"
+    )
 
 
 def _run(argv: list[str]) -> int:
@@ -27,17 +35,28 @@ def _run(argv: list[str]) -> int:
     check_parser = sub.add_parser("check", help="暂存区快速检查（tier 2）")
     check_parser.add_argument("--staged", action="store_true", help="检查暂存区（默认）")
     check_parser.add_argument("--fast", action="store_true", help="快速模式（默认）")
+    _repo_option(check_parser)
 
-    sub.add_parser("verify", help="全量终验（tier 3）")
+    verify_parser = sub.add_parser("verify", help="全量终验（tier 3）")
+    _repo_option(verify_parser)
 
     msg_parser = sub.add_parser("commit-msg", help="提交信息检查（tier 1）")
     msg_parser.add_argument("file", help="提交信息文件路径")
+    _repo_option(msg_parser)
 
-    sub.add_parser("hooks", help="输出三层 pre-commit 配置")
-    sub.add_parser("init", help="在目标仓初始化 governance.toml")
+    hooks_parser = sub.add_parser("hooks", help="输出三层 pre-commit 配置")
+    _repo_option(hooks_parser)
+
+    init_parser = sub.add_parser(
+        "init", help="初始化目标仓：配置初稿 + 契约文档 + 入口受管块"
+    )
+    _repo_option(init_parser)
+
+    sync_parser = sub.add_parser("sync", help="同步平台契约文档与入口受管块")
+    _repo_option(sync_parser)
 
     args = parser.parse_args(argv)
-    root = Path(args.repo).resolve()
+    root = Path(getattr(args, "repo", ".")).resolve()
 
     if args.command == "check":
         return staged_fast(Repo(root))
@@ -46,26 +65,37 @@ def _run(argv: list[str]) -> int:
     if args.command == "commit-msg":
         return commit_msg(Path(args.file))
     if args.command == "hooks":
-        entry = Path(__file__).resolve().parents[2].as_posix()
-        print(emit_pre_commit(entry))
+        script = Path(__file__).resolve().parents[1] / "governance.py"
+        print(emit_pre_commit(f'"{script.as_posix()}"'))
         return 0
     if args.command == "init":
         return _init(root)
+    if args.command == "sync":
+        return _sync(root)
     return 2
 
 
 def _init(root: Path) -> int:
-    target = root / "governance.toml"
-    if target.exists():
-        print(f"{target} 已存在，跳过")
-    else:
-        example = Path(__file__).resolve().parents[2] / "governance.toml.example"
-        if not example.exists():
-            print("找不到 governance.toml.example", file=sys.stderr)
-            return 1
-        target.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
-        print(f"已写入 {target}")
+    try:
+        actions = init_repo(root)
+    except OSError as exc:
+        print(f"初始化失败：{exc}", file=sys.stderr)
+        return 1
+    print("\n".join(actions) if actions else "已是最新，无需改动")
     config = load_config(root)
     print(f"已识别技术包：{config.pack}；当前层定义 {len(config.layers)} 个")
     print("把 `governance hooks` 的输出加入 .pre-commit-config.yaml 即可启用三层钩子。")
+    return 0
+
+
+def _sync(root: Path) -> int:
+    try:
+        actions = sync_repo(root)
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as exc:
+        print(f"同步失败：{exc}", file=sys.stderr)
+        return 1
+    print("\n".join(actions) if actions else "已是最新，无需改动")
     return 0

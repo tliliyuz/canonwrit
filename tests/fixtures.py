@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from governance_lib.pack import install_managed
+
 ENTRY = """# 治理仓根入口
 
 本文件由 governance-platform 管理，与 CLAUDE.md 逐字节一致。
@@ -25,6 +27,9 @@ ADR_0001 = """# ADR-0001：治理基线
 """
 
 DECISIONS_INDEX = """# 决策索引
+
+| 适用范围 | 本仓决策记录 |
+| 不负责 | 其他文档 |
 
 ## 当前索引
 
@@ -46,6 +51,9 @@ ENV_EXAMPLE = """MEMHUB_KB_DB_URL=
 """
 
 DEVELOPMENT_DOC = """# 开发指南
+
+| 适用范围 | 本仓的开发流程 |
+| 不负责 | 其他主题 |
 
 ## 1. 入门
 
@@ -100,6 +108,8 @@ def build_clean(root: Path) -> Path:
     web = root / "web" / "src"
     web.mkdir(parents=True, exist_ok=True)
     (web / "time.ts").write_text(TIME_TS, encoding="utf-8")
+    # 契约文档与入口受管块：模拟已接入治理平台的仓。
+    install_managed(root)
     return root
 
 

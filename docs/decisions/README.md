@@ -36,6 +36,7 @@
 | [ADR-0006](ADR-0006-entry-budget-and-standard-docs.md) | 入口瘦身、通用标准文档化与入口预算门禁 | accepted |
 | [ADR-0007](ADR-0007-transport-manifest.md) | 以搬运清单作为治理分发的一等对象 | accepted |
 | [ADR-0008](ADR-0008-architecture-under-tech.md) | 架构文档统一归入 docs/tech/ | accepted |
+| [ADR-0009](ADR-0009-platform-self-holding-and-tiering.md) | 平台自持原则与交付物分档 | accepted |
 
 ## 状态词
 

@@ -79,3 +79,21 @@ python <治理平台路径>/governance.py verify
 [P6 入口预算规格](../plans/P6-entry-budget-spec.md)，决策见
 [ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md) 与
 [ADR-0007](../decisions/ADR-0007-transport-manifest.md)。
+## 7. 平台自持
+
+平台层治理遵循一条自持（dogfooding）等式：
+
+```text
+平台层治理 = 平台仓自身实践 = init 下发的治理能力
+```
+
+任何新增的通用规则必须同时满足三处一致，缺一即视为缺陷：
+
+- **规则文本**：写进 `policy/entry/`、`policy/sections/` 或受管标准文档；
+- **平台仓自身**：平台自己的仓库同样遵守该规则（例如目录 README、架构文档归入
+  `docs/tech/`，平台仓自己先做到）；
+- **分发能力**：`init` 能把它带到新仓（manifest 的 scaffold / managed_doc / section）。
+
+可机械比对的部分由 `manifest_complete` 与 `contract_pack` 覆盖；其余靠评审时按此等式
+逐条核对。范例：`DOCUMENT_FORMAT §3.3` 要求目录 README，平台仓补了自身 README，同时
+`init` 为新仓生成同结构 README，三处一致才算落地。

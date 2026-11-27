@@ -92,8 +92,9 @@ class ContractPackTest(BaseCase):
         self.assertEqual(doc.read_text(encoding="utf-8"), pack.contract_doc_text())
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
-            self.assertIn(pack.CONTRACT_BEGIN, text)
-            self.assertIn(pack.CONTRACT_END, text)
+            for topic in pack.ENTRY_TOPICS:
+                self.assertIn(f"<!-- governance:{topic} begin -->", text)
+                self.assertIn(f"<!-- governance:{topic} end -->", text)
         self.assertEqual(
             (self.root / "AGENTS.md").read_bytes(),
             (self.root / "CLAUDE.md").read_bytes(),
@@ -131,7 +132,7 @@ class ContractPackTest(BaseCase):
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertTrue(text.startswith(original))
-        self.assertEqual(text.count("<!-- governance:contract begin -->"), 1)
+        self.assertIn("<!-- governance:intro begin -->", text)
         self.assertEqual(
             (self.root / "AGENTS.md").read_bytes(),
             (self.root / "CLAUDE.md").read_bytes(),
@@ -142,7 +143,7 @@ class ContractPackTest(BaseCase):
         for name in pack.ENTRYPOINTS:
             path = self.root / name
             path.write_text(
-                path.read_text(encoding="utf-8").replace("通用治理规范", "本仓自定义规范"),
+                path.read_text(encoding="utf-8").replace("第一性原理", "本仓自定义规范"),
                 encoding="utf-8",
             )
         (self.root / pack.CONTRACT_DOC).write_text("被改", encoding="utf-8")
@@ -153,7 +154,7 @@ class ContractPackTest(BaseCase):
         )
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
-            self.assertIn("<!-- governance:contract begin -->", text)
+            self.assertIn("<!-- governance:core begin -->", text)
             self.assertNotIn("本仓自定义规范", text)
 
     def test_sync_requires_init(self) -> None:
@@ -163,7 +164,7 @@ class ContractPackTest(BaseCase):
     def test_sync_rejects_dangling_block(self) -> None:
         pack.init_repo(self.root)
         target = self.root / "AGENTS.md"
-        broken = target.read_text(encoding="utf-8").replace(pack.CONTRACT_END, "")
+        broken = target.read_text(encoding="utf-8").replace("governance:intro end", "")
         target.write_text(broken, encoding="utf-8")
         with self.assertRaises(ValueError):
             pack.sync_repo(self.root)
@@ -186,7 +187,7 @@ class ContractPackTest(BaseCase):
         self.assertEqual(config.read_text(encoding="utf-8"), stored)
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
-            self.assertIn("governance:sdd begin", text)
+            self.assertIn("governance:core begin", text)
             self.assertNotIn("本地契约：", text)
 
 
@@ -214,15 +215,18 @@ class ContractPackCheckTest(BaseCase):
         repo = self.packaged_repo()
         for name in pack.ENTRYPOINTS:
             (self.root / name).write_text("# 入口\n", encoding="utf-8")
-        failures = repo_check(repo, "contract_pack")
-        self.assertTrue(any("缺少治理主题块" in message for message in failures))
+        # 完备性归 manifest_complete：缺失登记块在这里报错
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(any("缺少登记主题块" in message for message in failures))
+        # contract_pack 只校验已安装内容的漂移，缺失块不重复报告
+        self.assertEqual(repo_check(repo, "contract_pack"), [])
 
     def test_stale_block_fails(self) -> None:
         repo = self.packaged_repo()
         for name in pack.ENTRYPOINTS:
             path = self.root / name
             path.write_text(
-                path.read_text(encoding="utf-8").replace("通用治理规范", "本地规范"),
+                path.read_text(encoding="utf-8").replace("第一性原理", "本地规范"),
                 encoding="utf-8",
             )
         failures = repo_check(repo, "contract_pack")
@@ -232,7 +236,7 @@ class ContractPackCheckTest(BaseCase):
         repo = self.packaged_repo()
         path = self.root / "AGENTS.md"
         path.write_text(
-            path.read_text(encoding="utf-8").replace(pack.CONTRACT_END, ""),
+            path.read_text(encoding="utf-8").replace("governance:intro end", ""),
             encoding="utf-8",
         )
         failures = repo_check(repo, "contract_pack")
@@ -551,6 +555,10 @@ class ScaffoldTest(BaseCase):
             "docs/decisions/ADR-0001-governance-baseline.md",
             "docs/guides/DEVELOPMENT.md",
             "docs/architecture.md",
+            "docs/tech/OPERATION_TIME.md",
+            "docs/guides/DOCUMENT_GOVERNANCE.md",
+            "docs/guides/DOCUMENT_FORMAT.md",
+            "docs/tech/TIME_CONVENTIONS.md",
             "docs/CHANGELOG.md",
             ".pre-commit-config.yaml",
             ".claude/hooks/guard-git-write.py",
@@ -578,9 +586,25 @@ class ScaffoldTest(BaseCase):
         dev = self.root / "docs/guides/DEVELOPMENT.md"
         dev.write_text("# 开发指南\n\n本仓自定义内容。\n", encoding="utf-8")
         pack.sync_repo(self.root)
-        self.assertEqual(
-            dev.read_text(encoding="utf-8"), "# 开发指南\n\n本仓自定义内容。\n"
-        )  # sync 不触碰骨架文档：owner 改写保留
+        text = dev.read_text(encoding="utf-8")
+        self.assertIn("本仓自定义内容。", text)  # 块外 owner 正文保留
+        # 受管章节仍按清单写入，块外结构不被 sync 重写
+        for spec in pack.sections_for("docs/guides/DEVELOPMENT.md"):
+            key, expected = pack.render_section(spec)
+            self.assertEqual(pack.block_state(text, key, expected), "ok")
+
+    def test_section_blocks_filled_and_drift_detected(self) -> None:
+        pack.init_repo(self.root)
+        dev = self.root / "docs/guides/DEVELOPMENT.md"
+        text = dev.read_text(encoding="utf-8")
+        for spec in pack.sections_for("docs/guides/DEVELOPMENT.md"):
+            key, expected = pack.render_section(spec)
+            self.assertEqual(pack.block_state(text, key, expected), "ok")
+        dev.write_text(
+            text.replace("验证结果必须附在完成声明中", "本仓自定义验证"), encoding="utf-8"
+        )
+        failures = repo_check(Repo(self.root), "contract_pack")
+        self.assertTrue(any("verification" in message for message in failures))
 
 
 class ManagedBlocksTest(BaseCase):
@@ -597,18 +621,13 @@ class ManagedBlocksTest(BaseCase):
             (self.root / "CLAUDE.md").read_bytes(),
         )
 
-    def test_blocks_render_from_l0(self) -> None:
-        source = pack.L0_PATH.read_text(encoding="utf-8")
+    def test_blocks_render_from_entry_fragments(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        for line in source.split("\n"):
-            if line.startswith("## "):
+        for spec in pack.manifest().entries:
+            if spec.topic not in pack.ENTRY_TOPICS:
                 continue
-            body = line.strip()
-            if body and body in text:
-                break
-        else:
-            self.fail("主题块内容没有来自 L0 渲染的痕迹")
+            self.assertIn(pack.entry_text(spec.topic), text)
 
     def test_stale_topic_block_fails_check(self) -> None:
         pack.init_repo(self.root)
@@ -617,12 +636,12 @@ class ManagedBlocksTest(BaseCase):
             path.read_text(encoding="utf-8").replace("第一性原理", "本地改写"), encoding="utf-8"
         )
         failures = repo_check(Repo(self.root), "contract_pack")
-        self.assertTrue(any("attribution" in message for message in failures))
+        self.assertTrue(any("core" in message for message in failures))
 
     def test_dangling_topic_block_fails_sync(self) -> None:
         pack.init_repo(self.root)
         target = self.root / "AGENTS.md"
-        broken = target.read_text(encoding="utf-8").replace("governance:intent end", "")
+        broken = target.read_text(encoding="utf-8").replace("governance:core end", "")
         target.write_text(broken, encoding="utf-8")
         with self.assertRaises(ValueError):
             pack.sync_repo(self.root)
@@ -630,31 +649,113 @@ class ManagedBlocksTest(BaseCase):
 
 
 class FullRulesEntryTest(BaseCase):
-    """入口承载全部 L0 章节（规格：docs/plans/P5-full-generic-rules-spec.md §3.1/§4）。"""
+    """入口保持精简并承载核心规范（规格：docs/plans/P6-entry-budget-spec.md §3/§4）。"""
 
-    def test_entry_covers_every_l0_section(self) -> None:
+    def test_entry_topics_match_l0_sections(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        sections = [line for line in pack.L0_PATH.read_text(encoding="utf-8").split("\n") if line.startswith("## ")]
-        self.assertGreaterEqual(len(sections), 15, sections)
         for topic in pack.ENTRY_TOPICS:
             self.assertEqual(
                 pack.block_state(text, topic, pack.render_block(topic)),
                 "ok",
                 f"入口主题块 {topic} 缺失或未按 L0 渲染",
             )
+        for topic in pack.REVIEW_TOPICS:
+            self.assertNotIn(f"governance:{topic} begin", text)
 
-    def test_entry_blocks_carry_full_l0_text(self) -> None:
+    def test_entry_keeps_core_rules(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        for marker in ("ADR 检查与裁决", "为什么会出现", "先判断意图", "分支与 worktree",
-                       "权威文档矩阵", "验收环境与资源"):
+        for marker in ("第一性原理", "先判断意图", "权威文档矩阵",
+                       "docs/guides/SDD.md", "governance sync"):
             self.assertIn(marker, text)
+
+    def test_sdd_full_text_externalized(self) -> None:
+        """方案乙：SDD 全文外移到受管文档，入口只保留指针。"""
+        pack.init_repo(self.root)
+        entry = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertNotIn("## 流程", entry)
+        sdd = self.root / "docs/guides/SDD.md"
+        self.assertTrue(sdd.is_file())
+        self.assertEqual(
+            sdd.read_text(encoding="utf-8"),
+            pack.managed_doc_text("docs/guides/SDD.md"),
+        )
 
     def test_entry_has_owner_section(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("本仓专属", text)
+
+
+class EntryBudgetTest(BaseCase):
+    """入口预算检查（规格：docs/plans/P6-entry-budget-spec.md §3/§4）。"""
+
+    def init(self) -> Repo:
+        pack.init_repo(self.root)
+        return Repo(self.root)
+
+    def test_init_entry_within_budget(self) -> None:
+        self.assertEqual(repo_check(self.init(), "entry_budget"), [])
+
+    def test_over_line_cap_fails(self) -> None:
+        repo = self.init()
+        path = self.root / "AGENTS.md"
+        path.write_text(
+            path.read_text(encoding="utf-8") + "填充\n" * 200, encoding="utf-8"
+        )
+        failures = repo_check(repo, "entry_budget")
+        self.assertTrue(any("超过上限" in message for message in failures))
+
+    def test_unmanaged_h2_fails(self) -> None:
+        repo = self.init()
+        path = self.root / "AGENTS.md"
+        path.write_text(
+            path.read_text(encoding="utf-8") + "\n## 额外章节\n\n长篇论述。\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "entry_budget")
+        self.assertTrue(any("受管块外" in message for message in failures))
+
+    def test_owner_section_cap(self) -> None:
+        repo = self.init()
+        path = self.root / "AGENTS.md"
+        path.write_text(
+            path.read_text(encoding="utf-8") + "补充\n" * 30, encoding="utf-8"
+        )
+        config = Config(entry_max_lines=500, entry_max_owner_lines=10)
+        failures = repo_check(repo, "entry_budget", config=config)
+        self.assertTrue(any("本仓专属" in message for message in failures))
+
+
+class ManagedDocsTest(BaseCase):
+    """通用标准文档随 init 下发并防漂移（规格：docs/plans/P6-entry-budget-spec.md §3/§4）。"""
+
+    def test_init_installs_standard_docs(self) -> None:
+        pack.init_repo(self.root)
+        for relative in pack.MANAGED_DOCS:
+            path = self.root / relative
+            self.assertTrue(path.is_file(), relative)
+            self.assertEqual(
+                path.read_text(encoding="utf-8"), pack.managed_doc_text(relative)
+            )
+
+    def test_standard_doc_drift_fails(self) -> None:
+        pack.init_repo(self.root)
+        target = self.root / pack.MANAGED_DOCS[0]
+        target.write_text("被改\n", encoding="utf-8")
+        failures = repo_check(Repo(self.root), "contract_pack")
+        self.assertTrue(any("不一致" in message for message in failures))
+
+    def test_sync_repairs_standard_doc(self) -> None:
+        pack.init_repo(self.root)
+        relative = pack.MANAGED_DOCS[0]
+        target = self.root / relative
+        target.write_text("被改\n", encoding="utf-8")
+        pack.sync_repo(self.root)
+        self.assertEqual(
+            target.read_text(encoding="utf-8"), pack.managed_doc_text(relative)
+        )
 
 
 class ReviewCommandTest(BaseCase):
@@ -818,6 +919,47 @@ class GuardHookBehaviorTest(BaseCase):
 
     def test_remote_push_asks(self) -> None:
         self.assertIn('"ask"', self.run_hook("git push origin dev"))
+
+
+class ManifestCompleteTest(BaseCase):
+    """清单完备性检查（规格：docs/plans/P0-transport-manifest-spec.md §4）。"""
+
+    def packaged_repo(self) -> Repo:
+        pack.init_repo(self.root)
+        return Repo(self.root)
+
+    def test_clean_repo_passes(self) -> None:
+        self.assertEqual(repo_check(self.packaged_repo(), "manifest_complete"), [])
+
+    def test_unregistered_block_fails(self) -> None:
+        repo = self.packaged_repo()
+        path = self.root / "AGENTS.md"
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            + "<!-- governance:legacy begin -->\n旧块\n<!-- governance:legacy end -->\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(any("未登记主题块 legacy" in message for message in failures))
+
+    def test_missing_registered_topic_fails(self) -> None:
+        repo = self.packaged_repo()
+        for name in pack.ENTRYPOINTS:
+            path = self.root / name
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "<!-- governance:doc-matrix begin -->", "<!-- removed -->\n"
+                ),
+                encoding="utf-8",
+            )
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(any("缺少登记主题块 doc-matrix" in message for message in failures))
+
+    def test_missing_section_host_doc_fails(self) -> None:
+        repo = self.packaged_repo()
+        (self.root / "docs/guides/DEVELOPMENT.md").unlink()
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(any("宿主文档" in message for message in failures))
 
 
 def repo_check(

@@ -1,0 +1,19 @@
+## 3. 权威文档矩阵
+
+开始任务前按变更范围读取对应文档；目标文档尚未建立时先补规范，不得在无规范情况下推断设计。下表是平台保证存在的权威来源；本仓独有的真源在入口文件块外补充。
+
+| 主题 | 唯一权威来源 |
+|---|---|
+| 系统拓扑、组件职责与关键机制 | `docs/architecture.md` |
+| 对外契约 | `docs/contracts/`（`README.md` 为索引） |
+| 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/SDD.md` |
+| 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |
+| 开发环境、命令、验证矩阵、提交粒度、分支闭环 | `docs/guides/DEVELOPMENT.md` |
+| 文档标题、编号、模板与冗余边界 | `docs/guides/DOCUMENT_FORMAT.md` |
+| 文档归属、冲突裁决、事实状态与入口镜像 | `docs/guides/DOCUMENT_GOVERNANCE.md` |
+| 时间与时区：存储、解析、展示与业务时区 | `docs/tech/TIME_CONVENTIONS.md` |
+| 业务运行周期、幂等键与业务日边界 | `docs/tech/OPERATION_TIME.md` |
+| 重要架构决策 | `docs/decisions/README.md`（治理规则与索引；具体决策 `ADR-NNNN-*.md`） |
+| 行为变更记录（按日期追加） | `docs/CHANGELOG.md` |
+
+文档冲突或实现领先于规范时，不自行选择方便实现的一方：先输出裁决候选并取得负责人有效裁决。

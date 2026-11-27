@@ -4,6 +4,19 @@
 
 ## 2026-11-27
 
+- ADR-0007：以 `policy/manifest.toml` 作为分发内容的唯一清单（搬运单元一等化）。
+  `init`/`sync` 与入口渲染全部从清单推导，代码不再枚举受管内容；分发分四类：
+  A 类整份逐字、B 类受管章节、C 类一次性骨架、D 类平台检查器。新增 P0 规格。
+- 入口瘦身（ADR-0006 修订）：SDD 全文外移到受管文档 `docs/guides/SDD.md`，入口只
+  承载 `intro`、`core`、`hard-constraints`、`doc-matrix` 四个主题块，生成后 63 行
+  （原 117 行）；原 `policy/CORE_RULES.md` 拆分为 `policy/entry/` 与
+  `policy/sections/` 渲染源后删除。
+- B 类受管章节落地：`docs/guides/DEVELOPMENT.md` 的 `verification` 与 `resources`
+  两节由 `sync` 按章节标记维护，块外内容归 owner。
+- 新增 `manifest_complete` 检查：清单源存在且非空、宿主主题集合与清单一致、
+  未登记块与缺失块都报错、骨架必须有模板；`contract_pack` 收敛为只校验已登记
+  内容的逐字漂移。检查总数从十项增至十一项。
+- 验收测试从 92 项增至 105 项。
 - ADR-0005：入口文件承载完整通用规范——L0 补齐 SDD 全流程、归因、意图判断，
   新增分支与 worktree 闭环、范围与交付、验收环境与资源、代码审查、权威文档矩阵
   五章（§11–§15）；主题块覆盖全部 L0 章节，入口文件承载除 `review` 外的全部块。

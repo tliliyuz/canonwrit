@@ -51,9 +51,12 @@ tests/                   验收测试与夹具构建器
 `time_conventions`；未声明时跳过。可追加 `[[time.forbid]]` 规则与 `allow_paths`
 豁免，内置规则与验收条件见 [P2 规格](../plans/P2-time-conventions-spec.md)。
 
-## 7. 契约打包
+## 7. 契约打包与骨架
 
-`init` 把配置初稿、[治理配置契约](../contracts/governance-toml.md) 与入口受管块
-打包进消费仓；平台更新后由 `sync` 刷新受管内容。`contract_pack` 检查逐字比对，
-不一致即失败。受管内容归平台所有，消费仓只维护 `governance.toml` 与块外正文，
-流程见 [P3 规格](../plans/P3-init-packaging-spec.md)。
+`init` 在空仓一次搭建治理骨架（决策索引 + ADR-0001、开发指南、架构说明、
+CHANGELOG、`.pre-commit-config.yaml`、guard 钩子与 `.claude/settings.json`），
+并打包配置初稿、[治理配置契约](../contracts/governance-toml.md) 与入口主题受管块；
+执行后 `verify` 立即通过。骨架文档是一次性模板，归 owner 所有，`sync` 不触碰；
+受管内容（契约文档、主题块、guard 钩子）归平台所有，由 `sync` 刷新，
+`contract_pack` 逐字比对。钩子入口统一 `python -m governance_lib`，
+`hook_wiring` 检查校验接线。流程见 [P4 规格](../plans/P4-init-scaffold-spec.md)。

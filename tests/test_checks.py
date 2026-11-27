@@ -108,7 +108,12 @@ class ContractPackTest(BaseCase):
             for path in self.root.rglob("*")
             if path.is_file()
         }
-        self.assertEqual(pack.init_repo(self.root), [])
+        second = pack.init_repo(self.root)
+        self.assertEqual(
+            [a for a in second if "未改动" not in a],
+            [],
+            second,
+        )
         after = {
             path.relative_to(self.root).as_posix(): path.read_bytes()
             for path in self.root.rglob("*")
@@ -123,7 +128,7 @@ class ContractPackTest(BaseCase):
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertTrue(text.startswith(original))
-        self.assertEqual(text.count(pack.CONTRACT_BEGIN), 1)
+        self.assertEqual(text.count("<!-- governance:contract begin -->"), 1)
         self.assertEqual(
             (self.root / "AGENTS.md").read_bytes(),
             (self.root / "CLAUDE.md").read_bytes(),
@@ -145,7 +150,7 @@ class ContractPackTest(BaseCase):
         )
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
-            self.assertIn(pack.CONTRACT_BLOCK, text)
+            self.assertIn("<!-- governance:contract begin -->", text)
             self.assertNotIn("本仓自定义规范", text)
 
     def test_sync_requires_init(self) -> None:
@@ -178,7 +183,7 @@ class ContractPackTest(BaseCase):
         self.assertEqual(config.read_text(encoding="utf-8"), stored)
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
-            self.assertIn("治理契约：", text)
+            self.assertIn("governance:sdd begin", text)
             self.assertNotIn("本地契约：", text)
 
 
@@ -207,7 +212,7 @@ class ContractPackCheckTest(BaseCase):
         for name in pack.ENTRYPOINTS:
             (self.root / name).write_text("# 入口\n", encoding="utf-8")
         failures = repo_check(repo, "contract_pack")
-        self.assertTrue(any("缺少治理契约块" in message for message in failures))
+        self.assertTrue(any("缺少治理主题块" in message for message in failures))
 
     def test_stale_block_fails(self) -> None:
         repo = self.packaged_repo()
@@ -244,12 +249,13 @@ class CliPackagingTest(BaseCase):
         pack.init_repo(self.root)
         self.assertEqual(cli_main(["--repo", str(self.root), "sync"]), 0)
 
-    def test_hooks_emits_platform_script_path(self) -> None:
+    def test_hooks_emits_module_entry(self) -> None:
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             self.assertEqual(cli_main(["hooks"]), 0)
         emitted = output.getvalue()
-        self.assertIn('governance.py" commit-msg', emitted)
+        self.assertIn("python -m governance_lib commit-msg", emitted)
+        self.assertNotIn("governance.py", emitted)
 
 
 class AdrTest(BaseCase):
@@ -526,6 +532,153 @@ class CommitMessageTest(BaseCase):
         path = self.root / "msg.txt"
         path.write_text("feat: 新增\n", encoding="utf-8")
         self.assertEqual(commit_msg(path, quiet=True), 0)
+
+
+class ScaffoldTest(BaseCase):
+    """init 骨架（规格：docs/plans/P4-init-scaffold-spec.md §3.1/§4）。"""
+
+    def test_init_empty_repo_then_verify_passes(self) -> None:
+        pack.init_repo(self.root)
+        self.assertEqual(verify(Repo(self.root), quiet=True), 0)
+
+    def test_init_scaffolds_minimal_docs(self) -> None:
+        pack.init_repo(self.root)
+        for relative in (
+            "docs/decisions/README.md",
+            "docs/decisions/ADR-0001-governance-baseline.md",
+            "docs/guides/DEVELOPMENT.md",
+            "docs/architecture.md",
+            "docs/CHANGELOG.md",
+            ".pre-commit-config.yaml",
+            ".claude/hooks/guard-git-write.py",
+            ".claude/settings.json",
+        ):
+            self.assertTrue((self.root / relative).is_file(), relative)
+
+    def test_scaffold_uses_module_entry(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertIn("python -m governance_lib commit-msg", text)
+        self.assertIn("python -m governance_lib check --staged --fast", text)
+        self.assertIn("python -m governance_lib verify", text)
+        self.assertNotIn("governance.py", text)
+
+    def test_scaffold_stages_are_complete(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertIn("stages: [commit-msg]", text)
+        self.assertIn("stages: [pre-commit]", text)
+        self.assertIn("stages: [pre-push]", text)
+
+    def test_skeleton_docs_are_owner_owned(self) -> None:
+        pack.init_repo(self.root)
+        dev = self.root / "docs/guides/DEVELOPMENT.md"
+        dev.write_text("# 开发指南\n\n本仓自定义内容。\n", encoding="utf-8")
+        pack.sync_repo(self.root)
+        self.assertEqual(
+            dev.read_text(encoding="utf-8"), "# 开发指南\n\n本仓自定义内容。\n"
+        )  # sync 不触碰骨架文档：owner 改写保留
+
+
+class ManagedBlocksTest(BaseCase):
+    """主题受管块（规格：docs/plans/P4-init-scaffold-spec.md §3.2/§4）。"""
+
+    def test_init_installs_all_topics(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for topic in ("contract", "sdd", "attribution", "intent"):
+            self.assertIn(f"<!-- governance:{topic} begin -->", text)
+            self.assertIn(f"<!-- governance:{topic} end -->", text)
+        self.assertEqual(
+            (self.root / "AGENTS.md").read_bytes(),
+            (self.root / "CLAUDE.md").read_bytes(),
+        )
+
+    def test_blocks_render_from_l0(self) -> None:
+        source = pack.L0_PATH.read_text(encoding="utf-8")
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for line in source.split("\n"):
+            if line.startswith("## "):
+                continue
+            body = line.strip()
+            if body and body in text:
+                break
+        else:
+            self.fail("主题块内容没有来自 L0 渲染的痕迹")
+
+    def test_stale_topic_block_fails_check(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / "AGENTS.md"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("第一性原理", "本地改写"), encoding="utf-8"
+        )
+        failures = repo_check(Repo(self.root), "contract_pack")
+        self.assertTrue(any("attribution" in message for message in failures))
+
+    def test_dangling_topic_block_fails_sync(self) -> None:
+        pack.init_repo(self.root)
+        target = self.root / "AGENTS.md"
+        broken = target.read_text(encoding="utf-8").replace("governance:intent end", "")
+        target.write_text(broken, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            pack.sync_repo(self.root)
+        self.assertEqual(target.read_text(encoding="utf-8"), broken)
+
+
+class HookWiringTest(BaseCase):
+    """hook_wiring 检查（规格：docs/plans/P4-init-scaffold-spec.md §3.4/§4）。"""
+
+    def test_no_config_passes(self) -> None:
+        self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
+
+    def test_wired_config_passes(self) -> None:
+        pack.init_repo(self.root)
+        self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
+
+    def test_missing_hooks_fail(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / ".pre-commit-config.yaml").write_text(
+            "repos:\n  - repo: local\n    hooks:\n      - id: other\n", encoding="utf-8"
+        )
+        failures = repo_check(Repo(self.root), "hook_wiring")
+        self.assertTrue(failures)
+
+    def test_absolute_entry_fails(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace(
+                "python -m governance_lib", 'python "D:/somewhere/governance.py"'
+            ),
+            encoding="utf-8",
+        )
+        failures = repo_check(Repo(self.root), "hook_wiring")
+        self.assertTrue(any("python -m governance_lib" in message for message in failures))
+
+
+class GuardHookManagedTest(BaseCase):
+    """guard 钩子托管（规格：docs/plans/P4-init-scaffold-spec.md §3.1/§4）。"""
+
+    def test_guard_hook_matches_platform(self) -> None:
+        pack.init_repo(self.root)
+        installed = (self.root / ".claude/hooks/guard-git-write.py").read_text(encoding="utf-8")
+        self.assertEqual(installed, pack.guard_hook_text())
+
+    def test_drifted_guard_hook_fails(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".claude/hooks/guard-git-write.py"
+        path.write_text(path.read_text(encoding="utf-8") + "# 本地改动\n", encoding="utf-8")
+        failures = repo_check(Repo(self.root), "contract_pack")
+        self.assertTrue(failures)
+
+    def test_existing_settings_not_overwritten(self) -> None:
+        pack.init_repo(self.root)
+        settings = self.root / ".claude/settings.json"
+        custom = '{"hooks": {"PreToolUse": []}}'
+        settings.write_text(custom, encoding="utf-8")
+        pack.init_repo(self.root)
+        self.assertEqual(settings.read_text(encoding="utf-8"), custom)
 
 
 def repo_check(

@@ -4,6 +4,11 @@
 
 ## 2026-11-27
 
+- ADR-0004：`init` 搭建完整治理骨架（空仓执行后 `verify` 立即通过）；入口受管块
+  按主题拆分并从 `policy/CORE_RULES.md` 渲染；钩子入口统一 `python -m governance_lib`；
+  `guard-git-write` 钩子收归平台托管。新增 `hook_wiring` 检查与 P4 规格。
+- 示例配置 `business_timezone` 改为留空，业务时区由 owner 显式声明。
+- 验收测试从 60 项增至 76 项。
 - 新增 `time_conventions` 检查：仓库在 `[time] business_timezone` 声明业务时区后
   启用，内置禁止无时区构造、按进程时区解析裸时间字符串与截取 ISO 时钟位的规则；
   支持 `[[time.forbid]]` 追加规则与 `allow_paths` 豁免，未声明时跳过。

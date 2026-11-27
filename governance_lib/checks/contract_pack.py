@@ -1,4 +1,4 @@
-"""契约漂移检查：契约文档与入口受管块必须与平台版本一致。"""
+"""契约漂移检查：契约文档、主题受管块与 guard 钩子副本必须与平台版本一致。"""
 
 from __future__ import annotations
 
@@ -29,6 +29,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
                     f"{pack.CONTRACT_DOC} 与平台契约不一致；运行 governance sync"
                 )
 
+    blocks = dict(zip([item[0] for item in pack.TOPICS], pack.managed_blocks()))
     for name in pack.ENTRYPOINTS:
         path = root / name
         if not path.exists():
@@ -38,10 +39,27 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         except (OSError, UnicodeError):
             failures.append(f"{name} 无法读取")
             continue
-        state = pack.block_state(text)
-        if state == "missing":
-            failures.append(f"{name} 缺少治理契约块；运行 governance sync")
-        elif state == "dangling":
-            failures.append(f"{name} 治理契约块缺少结束标记；需手动修复后运行 governance sync")
-        elif state == "stale":
-            failures.append(f"{name} 治理契约块与平台版本不一致；运行 governance sync")
+        for topic, expected_block in blocks.items():
+            state = pack.block_state(text, topic, expected_block)
+            if state == "missing":
+                failures.append(f"{name} 缺少治理主题块 {topic}；运行 governance sync")
+            elif state == "dangling":
+                failures.append(
+                    f"{name} 治理主题块 {topic} 缺少结束标记；需手动修复后运行 governance sync"
+                )
+            elif state == "stale":
+                failures.append(
+                    f"{name} 治理主题块 {topic} 与平台版本不一致；运行 governance sync"
+                )
+
+    hook_path = root / pack.GUARD_HOOK_TARGET
+    if hook_path.exists():
+        try:
+            installed = hook_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            failures.append(f"{pack.GUARD_HOOK_TARGET} 无法读取")
+        else:
+            if installed != pack.guard_hook_text():
+                failures.append(
+                    f"{pack.GUARD_HOOK_TARGET} 与平台权威副本不一致；运行 governance sync"
+                )

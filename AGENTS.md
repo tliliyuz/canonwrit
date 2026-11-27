@@ -66,7 +66,28 @@ ADR 检查与裁决
 不再复制进消费仓。接入后 tier 2 只检查暂存文件，tier 3 在每批次末尾全量终验。
 
 <!-- governance:contract begin -->
-> 治理契约：本仓的通用治理规范由 governance-platform 统一维护，配置键集、初始化与
-> 升级流程见 [治理配置契约](docs/contracts/governance-toml.md)。本段由 `governance sync` 生成，
-> 请勿手改；通用规范不要在本仓自行定义，需要变更时先在平台更新后同步。
+> 本仓的通用治理规范由 governance-platform 统一维护，配置键集、初始化与
+> 升级流程见 [治理配置契约](docs/contracts/governance-toml.md)。以下受管块由 `governance sync`
+> 生成，请勿手改；通用规范不要在本仓自行定义，需要变更时先在平台更新后同步。
 <!-- governance:contract end -->
+
+<!-- governance:sdd begin -->
+## 1. 规范驱动开发
+
+任何业务行为先由可审查的规范定义，再由测试转成可执行验收条件，最后写生产实现。
+没有规格不写测试，没有从规格导出的验收测试不写生产代码。
+<!-- governance:sdd end -->
+
+<!-- governance:attribution begin -->
+## 2. 归因与信息沉淀
+
+问题先按第一性原理归因：先问为什么会出现，再判断方案是否解决根因、是否可泛化。
+长期信息必须在同一次变更里落进项目对应位置，不留会话内静默缺口。
+<!-- governance:attribution end -->
+
+<!-- governance:intent begin -->
+## 3. 意图判断
+
+现象描述与原因追问默认只给诊断结论，不自动升级为修复；只有明确要求变更或
+意图清楚指向实现时才动手。
+<!-- governance:intent end -->

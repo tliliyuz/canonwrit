@@ -39,9 +39,10 @@ time_conventions = true
 contract_pack = true
 
 # 时间与时区：声明本仓唯一的业务时区（IANA 名，如 Asia/Shanghai，或 UTC）。
-# 未声明时 time_conventions 整体跳过。存储与接口仍统一 UTC 绝对时刻。
+# 未声明时 time_conventions 整体跳过；由 owner 按本仓业务显式声明，不设默认值。
+# 存储与接口仍统一 UTC 绝对时刻。
 [time]
-business_timezone = "Asia/Shanghai"
+business_timezone = ""
 
 # 追加禁用规则；pattern 为正则，globs 缺省为全部源码后缀。
 # 本段的键必须写在 [[time.forbid]] 之前（TOML 规则）。

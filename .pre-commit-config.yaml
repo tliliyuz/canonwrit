@@ -8,18 +8,18 @@ repos:
     hooks:
       - id: governance-commit-msg
         name: 治理提交信息（tier 1）
-        entry: python governance.py commit-msg
+        entry: python -m governance_lib commit-msg
         language: system
         stages: [commit-msg]
 
       - id: governance-staged-fast
         name: 治理暂存区快速检查（tier 2）
-        entry: python governance.py check --staged --fast
+        entry: python -m governance_lib check --staged --fast
         language: system
         stages: [pre-commit]
 
       - id: governance-verify
         name: 治理批量终验（tier 3）
-        entry: python governance.py verify
+        entry: python -m governance_lib verify
         language: system
         stages: [pre-push]

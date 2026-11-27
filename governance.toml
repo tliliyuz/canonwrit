@@ -1,5 +1,8 @@
 # 顶层键必须出现在任何 [段] 之前（TOML 规则）。
 excluded_prefixes = []
+numbered_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md"]
+authority_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/decisions/README.md"]
+history_docs = ["docs/CHANGELOG.md"]
 
 [repo]
 name = "governance-platform"
@@ -12,10 +15,12 @@ document_format = true
 document_ownership = true
 env_keys = true
 atomic_layers = true
+time_conventions = true
 
-numbered_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md"]
-authority_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/decisions/README.md"]
-history_docs = ["docs/CHANGELOG.md"]
+[time]
+business_timezone = "UTC"
+# 规则定义本身以字符串字面量写出被禁写法，会命中自身；它不构造时间，予以豁免。
+allow_paths = ["governance_lib/checks/time_conventions.py"]
 
 [[atomic.layer]]
 name = "config"

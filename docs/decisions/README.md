@@ -18,6 +18,13 @@
 | 7 | 是否跨规范影响 |
 | 8 | 是否形成长期例外 |
 
+## 记录结构
+
+每条 ADR 必须写全四栏：**选了什么**、**放弃了什么**、**为什么**、**代价是什么**
+（代价栏最易漏，且往往是真实成本所在）。结构性、不可逆或跨批次的改动，还必须在
+「验证方式」写明样本、指标与成本口径；其余写「不适用」并给理由，不得空着。依据见
+[ADR-0010](ADR-0010-decision-record-cost-and-evaluability.md)。
+
 ## 裁决流程
 
 1. 起草 `ADR 候选`：候选标题、命中项、待决问题、至少两个方案、长期影响。
@@ -37,6 +44,7 @@
 | [ADR-0007](ADR-0007-transport-manifest.md) | 以搬运清单作为治理分发的一等对象 | accepted |
 | [ADR-0008](ADR-0008-architecture-under-tech.md) | 架构文档统一归入 docs/tech/ | accepted |
 | [ADR-0009](ADR-0009-platform-self-holding-and-tiering.md) | 平台自持原则与交付物分档 | accepted |
+| [ADR-0010](ADR-0010-decision-record-cost-and-evaluability.md) | 决策记录补「代价与可评估性」 | accepted |
 
 ## 状态词
 

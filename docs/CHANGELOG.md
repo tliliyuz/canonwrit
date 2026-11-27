@@ -4,6 +4,8 @@
 
 ## 2026-11-27
 
+- 治理完备性与钩子运行时契约（规格 `docs/plans/spec/2026-11-27-governance-completeness-spec.md`）：`hook_wiring` 校验 `.claude/settings.json` 的 guard 钩子 matcher 同时覆盖 Bash 与 PowerShell；`DOCUMENT_GOVERNANCE` §9 要求规则搬家同步机器引用；DEVELOPMENT 新增检查器正反例与解释器契约；pre-commit 模板注明解释器依赖；硬约束补「临时停用钩子只改注册、停用态不入库」。
+- ADR-0010：决策记录补「代价与可评估性」——ADR 四栏（选了什么/放弃了什么/为什么/代价），结构性、不可逆或跨批次改动另写「验证方式」（样本、指标、成本口径），其余写不适用并给理由；同步 `decisions/README`、SDD §5 与骨架模板。
 - 变更规格统一命名与位置：`docs/plans/spec/日期-名称-spec.md`（取消 `-plan` 后缀）；平台仓 P0–P6 迁入 `docs/plans/spec/`，全仓引用同步更新。
 - 计划文件路径调整：`docs/plans/日期-名称-plan.md` → `docs/plans/spec/日期-名称-plan.md`（跨批次计划统一收在 `plans/spec/` 子目录）。
 - 补齐 roadmap 自持缺口：`SDD.md` 明确 roadmap 为理想排期（不承诺时间、不作准入门槛）；`init` 为新仓生成 `docs/plans/ROADMAP.md` 骨架；平台仓自身补同结构 ROADMAP。

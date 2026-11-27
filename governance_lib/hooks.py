@@ -14,6 +14,8 @@ PRE_COMMIT_TEMPLATE = """\
 # tier 2 pre-commit：暂存区文件级快速检查；tier 3 pre-push：全量终验。
 # 治理钩子自行读取暂存区与工作树，不接收文件名（pass_filenames: false）；
 # 重工具链（eslint/prettier/mypy/vitest）可另加 file-scoped 钩子。
+# 解释器契约：本地钩子使用 language: system，依赖 PATH 上的 Python 与已激活环境
+# 内的包；治理钩子统一 `python -m governance_lib`，不依赖 venv 激活顺序。
 fail_fast: true
 
 repos:

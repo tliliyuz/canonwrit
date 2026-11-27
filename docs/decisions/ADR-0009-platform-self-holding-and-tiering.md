@@ -40,8 +40,8 @@
 | 档 | 触发 | 载体 | 写进 docs |
 |---|---|---|---|
 | 小 | 单批次、单会话、无跨模块契约变更 | 会话 + 验收测试 + CHANGELOG | 否 |
-| 中 | 够不到 ADR，但跨多会话/多批次或需移交 | 仓外任务跟踪（任务系统或 issue）：范围、验收、批次、进度 | 否；仅需随仓库可见时落 `docs/plans/spec/日期-名称-plan.md` |
-| 大 | 命中 ADR 触发清单 | ADR（+ 可选 `docs/plans/spec/日期-名称-plan.md`） | ADR 必写 |
+| 中 | 够不到 ADR，但跨多会话/多批次或需移交 | 仓外任务跟踪（任务系统或 issue）：范围、验收、批次、进度 | 否；仅需随仓库可见时落 `docs/plans/spec/日期-名称-spec.md` |
+| 大 | 命中 ADR 触发清单 | ADR（+ 可选 `docs/plans/spec/日期-名称-spec.md`） | ADR 必写 |
 
 ### 三、计划文件与 roadmap 的地位
 
@@ -71,4 +71,4 @@
 ## 修订记录
 
 - 2026-11-27：初稿并裁决为 accepted。
-- 2026-11-27：计划文件路径调整为 `docs/plans/spec/日期-名称-plan.md`。
+- 2026-11-27：计划文件路径调整为 `docs/plans/spec/日期-名称-spec.md`。

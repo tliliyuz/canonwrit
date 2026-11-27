@@ -4,6 +4,7 @@
 
 ## 2026-11-27
 
+- 变更规格统一命名与位置：`docs/plans/spec/日期-名称-spec.md`（取消 `-plan` 后缀）；平台仓 P0–P6 迁入 `docs/plans/spec/`，全仓引用同步更新。
 - 计划文件路径调整：`docs/plans/日期-名称-plan.md` → `docs/plans/spec/日期-名称-plan.md`（跨批次计划统一收在 `plans/spec/` 子目录）。
 - 补齐 roadmap 自持缺口：`SDD.md` 明确 roadmap 为理想排期（不承诺时间、不作准入门槛）；`init` 为新仓生成 `docs/plans/ROADMAP.md` 骨架；平台仓自身补同结构 ROADMAP。
 - 修正 ADR-0009/SDD 的工具耦合：中档需求的承载改为「仓外任务跟踪（工具由各仓自选）」，不再绑定具体任务系统。

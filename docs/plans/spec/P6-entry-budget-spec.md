@@ -3,7 +3,7 @@
 | 适用范围 | `entry_budget` 检查、入口主题块收敛、通用标准文档下发 |
 | 不负责 | 消费仓迁移排期；迁移仍按负责人指示暂不执行 |
 
-本规格把 [ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md) 转为可
+本规格把 [ADR-0006](../../decisions/ADR-0006-entry-budget-and-standard-docs.md) 转为可
 执行验收条件。实现只覆盖平台与其 `init` 产物，不改动消费仓。
 
 ## 1. 交付物

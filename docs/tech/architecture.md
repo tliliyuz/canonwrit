@@ -53,7 +53,7 @@ python <治理平台路径>/governance.py verify
 `business_timezone` 统一格式化。`time_conventions` 检查在仓库声明
 `[time] business_timezone` 后才启用，内置禁止无时区构造、按进程时区解析裸时间
 字符串与截取 ISO 时钟位的规则；未声明的仓库不受影响。规则与验收条件见
-[P2 时间与时区规范封装规格](../plans/P2-time-conventions-spec.md)，决策见
+[P2 时间与时区规范封装规格](../plans/spec/P2-time-conventions-spec.md)，决策见
 [ADR-0002](../decisions/ADR-0002-time-conventions.md)。
 
 ## 6. 契约打包
@@ -75,8 +75,8 @@ python <治理平台路径>/governance.py verify
 块），`contract_pack` 校验已登记内容是否逐字漂移。入口短文本住在 `policy/entry/`，
 受管章节住在 `policy/sections/`，平台不持有第二份规则文本；入口总行数与块外结构
 由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `governance.toml` 差异
-与块外正文。规格见 [P0 搬运清单规格](../plans/P0-transport-manifest-spec.md) 与
-[P6 入口预算规格](../plans/P6-entry-budget-spec.md)，决策见
+与块外正文。规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md) 与
+[P6 入口预算规格](../plans/spec/P6-entry-budget-spec.md)，决策见
 [ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md) 与
 [ADR-0007](../decisions/ADR-0007-transport-manifest.md)。
 ## 7. 平台自持

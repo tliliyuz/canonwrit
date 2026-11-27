@@ -1,6 +1,6 @@
 # P5 规格：入口完整通用规范与审查命令受管
 
-决策依据：[ADR-0005](../decisions/ADR-0005-full-generic-rules-in-entry.md)。
+决策依据：[ADR-0005](../../decisions/ADR-0005-full-generic-rules-in-entry.md)。
 本文定义交付物、行为契约与验收条件；消费仓迁移不在本规格内。
 
 ## 1. 交付物

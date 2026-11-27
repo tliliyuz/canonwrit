@@ -1,4 +1,4 @@
-"""治理门禁验收测试（规格：docs/plans/P1-skeleton-spec.md）。
+"""治理门禁验收测试（规格：docs/plans/spec/P1-skeleton-spec.md）。
 
 测试只通过公开接口驱动检查器：`Repo` + `Config` + 各 check 模块与 runner。
 """
@@ -83,7 +83,7 @@ class EntrypointsTest(BaseCase):
 
 
 class ContractPackTest(BaseCase):
-    """初始化与同步（规格：docs/plans/P3-init-packaging-spec.md）。"""
+    """初始化与同步（规格：docs/plans/spec/P3-init-packaging-spec.md）。"""
 
     def test_init_packages_empty_repo(self) -> None:
         pack.init_repo(self.root)
@@ -542,7 +542,7 @@ class CommitMessageTest(BaseCase):
 
 
 class ScaffoldTest(BaseCase):
-    """init 骨架（规格：docs/plans/P4-init-scaffold-spec.md §3.1/§4）。"""
+    """init 骨架（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.1/§4）。"""
 
     def test_init_empty_repo_then_verify_passes(self) -> None:
         pack.init_repo(self.root)
@@ -622,7 +622,7 @@ class ScaffoldTest(BaseCase):
 
 
 class ManagedBlocksTest(BaseCase):
-    """主题受管块（规格：docs/plans/P4-init-scaffold-spec.md §3.2/§4）。"""
+    """主题受管块（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.2/§4）。"""
 
     def test_init_installs_all_topics(self) -> None:
         pack.init_repo(self.root)
@@ -663,7 +663,7 @@ class ManagedBlocksTest(BaseCase):
 
 
 class FullRulesEntryTest(BaseCase):
-    """入口保持精简并承载核心规范（规格：docs/plans/P6-entry-budget-spec.md §3/§4）。"""
+    """入口保持精简并承载核心规范（规格：docs/plans/spec/P6-entry-budget-spec.md §3/§4）。"""
 
     def test_entry_topics_match_l0_sections(self) -> None:
         pack.init_repo(self.root)
@@ -703,7 +703,7 @@ class FullRulesEntryTest(BaseCase):
 
 
 class EntryBudgetTest(BaseCase):
-    """入口预算检查（规格：docs/plans/P6-entry-budget-spec.md §3/§4）。"""
+    """入口预算检查（规格：docs/plans/spec/P6-entry-budget-spec.md §3/§4）。"""
 
     def init(self) -> Repo:
         pack.init_repo(self.root)
@@ -743,7 +743,7 @@ class EntryBudgetTest(BaseCase):
 
 
 class ManagedDocsTest(BaseCase):
-    """通用标准文档随 init 下发并防漂移（规格：docs/plans/P6-entry-budget-spec.md §3/§4）。"""
+    """通用标准文档随 init 下发并防漂移（规格：docs/plans/spec/P6-entry-budget-spec.md §3/§4）。"""
 
     def test_init_installs_standard_docs(self) -> None:
         pack.init_repo(self.root)
@@ -773,7 +773,7 @@ class ManagedDocsTest(BaseCase):
 
 
 class ReviewCommandTest(BaseCase):
-    """审查命令受管（规格：docs/plans/P5-full-generic-rules-spec.md §3.3/§4）。"""
+    """审查命令受管（规格：docs/plans/spec/P5-full-generic-rules-spec.md §3.3/§4）。"""
 
     def test_init_generates_review_command(self) -> None:
         pack.init_repo(self.root)
@@ -812,7 +812,7 @@ class ReviewCommandTest(BaseCase):
 
 
 class HookWiringTest(BaseCase):
-    """hook_wiring 检查（规格：docs/plans/P4-init-scaffold-spec.md §3.4/§4）。"""
+    """hook_wiring 检查（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.4/§4）。"""
 
     def test_no_config_passes(self) -> None:
         self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
@@ -843,7 +843,7 @@ class HookWiringTest(BaseCase):
 
 
 class GuardHookManagedTest(BaseCase):
-    """guard 钩子托管（规格：docs/plans/P4-init-scaffold-spec.md §3.1/§4）。"""
+    """guard 钩子托管（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.1/§4）。"""
 
     def test_guard_hook_matches_platform(self) -> None:
         pack.init_repo(self.root)
@@ -867,7 +867,7 @@ class GuardHookManagedTest(BaseCase):
 
 
 class InitProductTest(BaseCase):
-    """初始化产物修复（规格：docs/plans/P5-full-generic-rules-spec.md §3.4/§4）。"""
+    """初始化产物修复（规格：docs/plans/spec/P5-full-generic-rules-spec.md §3.4/§4）。"""
 
     def test_config_backfills_repo_name(self) -> None:
         pack.init_repo(self.root)
@@ -907,7 +907,7 @@ class InitProductTest(BaseCase):
 
 
 class GuardHookBehaviorTest(BaseCase):
-    """guard 钩子裁决（规格：docs/plans/P5-full-generic-rules-spec.md §3.4/§4 AC-7）。"""
+    """guard 钩子裁决（规格：docs/plans/spec/P5-full-generic-rules-spec.md §3.4/§4 AC-7）。"""
 
     def run_hook(self, command: str) -> str:
         pack.init_repo(self.root)
@@ -936,7 +936,7 @@ class GuardHookBehaviorTest(BaseCase):
 
 
 class ManifestCompleteTest(BaseCase):
-    """清单完备性检查（规格：docs/plans/P0-transport-manifest-spec.md §4）。"""
+    """清单完备性检查（规格：docs/plans/spec/P0-transport-manifest-spec.md §4）。"""
 
     def packaged_repo(self) -> Repo:
         pack.init_repo(self.root)

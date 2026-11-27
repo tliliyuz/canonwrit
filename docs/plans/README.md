@@ -1,7 +1,6 @@
 # 变更规格与实施计划（plans/）
 
-本目录记录**跨批次实施计划**：新计划放在 `spec/` 子目录并按日期命名；P0–P6 为历史
-文件，保留在根下不再新增同类文件。它不是长期真源：变更的长期结论要
+本目录记录**跨批次实施计划**：所有变更规格都在 `spec/` 子目录，按日期或编号命名；P0–P6 已迁入 `spec/`。它不是长期真源：变更的长期结论要
 沉淀进 [`contracts/`](../contracts/README.md)、[`guides/`](../guides/README.md) 与
 [`tech/`](../tech/README.md)，实施历史进 [`CHANGELOG.md`](../CHANGELOG.md) 与
 [`decisions/`](../decisions/README.md)。平台自身的 P 计划不随 `init` 下发；本目录的
@@ -10,13 +9,13 @@
 | 文档 | 主题 | 状态 |
 |---|---|---|
 | [ROADMAP](ROADMAP.md) | 理想排期：方向与阶段划分 | 维护中 |
-| [P0](P0-transport-manifest-spec.md) | 搬运清单（ADR-0007） | 已实施 |
-| [P1](P1-skeleton-spec.md) | 治理检查骨架 | 已实施 |
-| [P2](P2-time-conventions-spec.md) | 时间与时区封装 | 已实施 |
-| [P3](P3-init-packaging-spec.md) | 初始化打包与契约防漂移 | 已实施 |
-| [P4](P4-init-scaffold-spec.md) | 初始化骨架与受管块 | 已实施 |
-| [P5](P5-full-generic-rules-spec.md) | 入口承载通用规范与审查命令 | 已实施 |
-| [P6](P6-entry-budget-spec.md) | 入口预算与通用标准文档（ADR-0006） | 已实施 |
+| [P0](spec/P0-transport-manifest-spec.md) | 搬运清单（ADR-0007） | 已实施 |
+| [P1](spec/P1-skeleton-spec.md) | 治理检查骨架 | 已实施 |
+| [P2](spec/P2-time-conventions-spec.md) | 时间与时区封装 | 已实施 |
+| [P3](spec/P3-init-packaging-spec.md) | 初始化打包与契约防漂移 | 已实施 |
+| [P4](spec/P4-init-scaffold-spec.md) | 初始化骨架与受管块 | 已实施 |
+| [P5](spec/P5-full-generic-rules-spec.md) | 入口承载通用规范与审查命令 | 已实施 |
+| [P6](spec/P6-entry-budget-spec.md) | 入口预算与通用标准文档（ADR-0006） | 已实施 |
 
 ## 阅读顺序
 

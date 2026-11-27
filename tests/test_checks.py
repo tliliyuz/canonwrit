@@ -551,6 +551,11 @@ class ScaffoldTest(BaseCase):
     def test_init_scaffolds_minimal_docs(self) -> None:
         pack.init_repo(self.root)
         for relative in (
+            "docs/README.md",
+            "docs/contracts/README.md",
+            "docs/guides/README.md",
+            "docs/plans/README.md",
+            "docs/tech/README.md",
             "docs/decisions/README.md",
             "docs/decisions/ADR-0001-governance-baseline.md",
             "docs/guides/DEVELOPMENT.md",
@@ -565,6 +570,14 @@ class ScaffoldTest(BaseCase):
             ".claude/settings.json",
         ):
             self.assertTrue((self.root / relative).is_file(), relative)
+
+    def test_init_writes_layer_readmes(self) -> None:
+        """分层 README 属于 init 骨架（DOCUMENT_FORMAT §3.3 的目录索引）。"""
+        pack.init_repo(self.root)
+        for relative in pack.scaffold_paths():
+            if relative.endswith("README.md") and "decisions" not in relative:
+                text = (self.root / relative).read_text(encoding="utf-8")
+                self.assertIn("阅读顺序", text, relative)
 
     def test_scaffold_uses_module_entry(self) -> None:
         pack.init_repo(self.root)

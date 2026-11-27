@@ -78,6 +78,21 @@ topics = ["review"]
 # --- C 类：init 一次性骨架 -------------------------------------------------
 
 [[scaffold]]
+path = "docs/README.md"
+
+[[scaffold]]
+path = "docs/contracts/README.md"
+
+[[scaffold]]
+path = "docs/guides/README.md"
+
+[[scaffold]]
+path = "docs/plans/README.md"
+
+[[scaffold]]
+path = "docs/tech/README.md"
+
+[[scaffold]]
 path = "docs/decisions/README.md"
 
 [[scaffold]]

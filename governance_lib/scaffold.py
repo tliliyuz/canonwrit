@@ -135,7 +135,103 @@ SETTINGS_JSON = """\
 }
 """
 
+DOCS_INDEX = """\
+# 文档中心
+
+本目录按「契约、决策、指南、计划、技术」分层。查约束先看契约与指南，查历史先看决策与
+变更记录，查实施计划看 plans。根入口见 [AGENTS.md](../AGENTS.md)。
+
+## 文档分层
+
+| 目录或文件 | 职责 | 内容规则 |
+|---|---|---|
+| [`contracts/`](contracts/README.md) | 对外契约 | 本仓依赖的平台契约与接口口径 |
+| [`decisions/`](decisions/README.md) | 架构决策记录 | 重要选择的替代方案与后果；不能代替当前规范 |
+| [`guides/`](guides/README.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
+| [`plans/`](plans/README.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
+| [`tech/`](tech/README.md) | 技术架构 | 分层、组件职责与时间口径 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 变更记录 | 只记录已发生的可审查行为变更与实际验证 |
+
+## 阅读顺序
+
+查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/README.md)；
+执行开发与文档变更按 [`guides/`](guides/README.md)；判断某项功能是否已实现以
+[`CHANGELOG.md`](CHANGELOG.md) 为准。
+"""
+
+CONTRACTS_INDEX = """\
+# 对外契约（contracts/）
+
+本目录定义本仓的**对外契约**：其他系统或模块依赖的接口、Schema 与口径。契约变更按
+SDD 先出裁决再实施。
+
+| 文档 | 内容 |
+|---|---|
+| [governance-toml.md](governance-toml.md) | `governance.toml` 键清单、受管文件归属与漂移门禁 |
+
+## 阅读顺序
+
+接入或升级治理平台先读 [governance-toml.md](governance-toml.md)；本仓独有的对外接口
+按主题新增文档并在本表登记。
+"""
+
+GUIDES_INDEX = """\
+# 操作指南（guides/）
+
+本目录说明如何执行开发、文档变更与治理校验，定义「怎么做」，不定义系统行为或对外契约。
+
+| 主题 | 指南 | 覆盖范围 |
+|---|---|---|
+| 规范驱动开发 | [SDD.md](SDD.md) | ADR 检查、规格与验收、RED/GREEN、最小实现 |
+| 文档结构、编号与冗余 | [DOCUMENT_FORMAT.md](DOCUMENT_FORMAT.md) | 仓库内全部 Markdown 文档 |
+| 文档归属、冲突裁决与状态治理 | [DOCUMENT_GOVERNANCE.md](DOCUMENT_GOVERNANCE.md) | 入口镜像、事实状态、裁决顺序 |
+| 开发环境、命令与分支闭环 | [DEVELOPMENT.md](DEVELOPMENT.md) | 本仓的命令、验证矩阵、提交与 worktree 闭环 |
+
+## 阅读顺序
+
+改动前先读 [DOCUMENT_FORMAT](DOCUMENT_FORMAT.md) 与 [DOCUMENT_GOVERNANCE](DOCUMENT_GOVERNANCE.md)；
+业务变更按 [SDD](SDD.md) 走；涉及开发环境、验证与分支按 [DEVELOPMENT](DEVELOPMENT.md)。
+"""
+
+PLANS_INDEX = """\
+# 实施计划（plans/）
+
+本目录记录**跨批次实施计划**：批次划分、依赖、回滚与进度。单批次变更不写计划文件。
+本目录不是长期真源：结论沉淀进权威文档，实施历史进 [CHANGELOG](../CHANGELOG.md)。
+
+| 计划 | 主题 | 状态 |
+|---|---|---|
+| （暂无） | | |
+
+## 阅读顺序
+
+判断当前行为以权威文档为准，判断是否已实现以 [CHANGELOG](../CHANGELOG.md) 为准；
+需要了解某次跨批次变更的拆解与进度时再读本目录。
+"""
+
+TECH_INDEX = """\
+# 技术架构（tech/）
+
+本目录定义本仓的**技术架构与时间口径**。
+
+| 文档 | 内容 |
+|---|---|
+| [architecture.md](architecture.md) | 系统分层、组件职责与关键机制 |
+| [OPERATION_TIME.md](OPERATION_TIME.md) | 业务运行周期、幂等键与业务时区 |
+| [TIME_CONVENTIONS.md](TIME_CONVENTIONS.md) | 时间与时区：存储、解析、展示口径 |
+
+## 阅读顺序
+
+先读 [architecture](architecture.md) 看整体；涉及时间的存储、解析与展示时读
+[TIME_CONVENTIONS](TIME_CONVENTIONS.md)；决策由来见 [`../decisions/`](../decisions/README.md)。
+"""
+
 TEMPLATES: dict[str, str] = {
+    "docs/README.md": DOCS_INDEX,
+    "docs/contracts/README.md": CONTRACTS_INDEX,
+    "docs/guides/README.md": GUIDES_INDEX,
+    "docs/plans/README.md": PLANS_INDEX,
+    "docs/tech/README.md": TECH_INDEX,
     "docs/decisions/README.md": DECISIONS_INDEX,
     "docs/decisions/ADR-0001-governance-baseline.md": ADR_0001,
     "docs/guides/DEVELOPMENT.md": DEVELOPMENT,

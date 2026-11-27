@@ -841,6 +841,16 @@ class HookWiringTest(BaseCase):
         failures = repo_check(Repo(self.root), "hook_wiring")
         self.assertTrue(any("python -m governance_lib" in message for message in failures))
 
+    def test_settings_without_powershell_matcher_fails(self) -> None:
+        pack.init_repo(self.root)
+        settings = self.root / ".claude/settings.json"
+        data = json.loads(settings.read_text(encoding="utf-8"))
+        guard_hooks = data["hooks"]["PreToolUse"][0]["hooks"]
+        data["hooks"]["PreToolUse"] = [{"matcher": "Bash", "hooks": guard_hooks}]
+        settings.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        failures = repo_check(Repo(self.root), "hook_wiring")
+        self.assertTrue(any("PowerShell" in message for message in failures))
+
 
 class GuardHookManagedTest(BaseCase):
     """guard 钩子托管（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.1/§4）。"""

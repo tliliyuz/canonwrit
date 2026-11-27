@@ -81,3 +81,12 @@ CHANGELOG）、D 类检查器由平台执行。`AGENTS.md` 与 `CLAUDE.md` 只�
 `core`、`hard-constraints`、`doc-matrix` 四个主题块；`review` 块只进入审查命令。
 规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md)，决策见
 [ADR-0007](../decisions/ADR-0007-transport-manifest.md)。
+
+## 9. 检查器开发约定
+
+- 每个检查器必须带正例（clean 仓库不报）与反例（构造违规、命中报错）夹具；新增或修改
+  检查器先写失败测试并观察到 RED，再实现。反例失败必须源于目标行为缺失，而非语法或环境。
+- 钩子解释器契约：本地钩子用 `language: system` 时依赖 PATH 上的 Python 与已激活环境内的
+  包；平台治理钩子统一 `python -m governance_lib`，不依赖 venv 激活顺序，禁止硬编码平台路径。
+- 门禁只验执行不验完备，新增判据要同时回答「什么情况会漏」；见
+  [治理完备性规格](../plans/spec/2026-11-27-governance-completeness-spec.md)。

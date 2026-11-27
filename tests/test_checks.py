@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -586,7 +589,7 @@ class ManagedBlocksTest(BaseCase):
     def test_init_installs_all_topics(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        for topic in ("contract", "sdd", "attribution", "intent"):
+        for topic in pack.ENTRY_TOPICS:
             self.assertIn(f"<!-- governance:{topic} begin -->", text)
             self.assertIn(f"<!-- governance:{topic} end -->", text)
         self.assertEqual(
@@ -624,6 +627,73 @@ class ManagedBlocksTest(BaseCase):
         with self.assertRaises(ValueError):
             pack.sync_repo(self.root)
         self.assertEqual(target.read_text(encoding="utf-8"), broken)
+
+
+class FullRulesEntryTest(BaseCase):
+    """入口承载全部 L0 章节（规格：docs/plans/P5-full-generic-rules-spec.md §3.1/§4）。"""
+
+    def test_entry_covers_every_l0_section(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        sections = [line for line in pack.L0_PATH.read_text(encoding="utf-8").split("\n") if line.startswith("## ")]
+        self.assertGreaterEqual(len(sections), 15, sections)
+        for topic in pack.ENTRY_TOPICS:
+            self.assertEqual(
+                pack.block_state(text, topic, pack.render_block(topic)),
+                "ok",
+                f"入口主题块 {topic} 缺失或未按 L0 渲染",
+            )
+
+    def test_entry_blocks_carry_full_l0_text(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for marker in ("ADR 检查与裁决", "为什么会出现", "先判断意图", "分支与 worktree",
+                       "权威文档矩阵", "验收环境与资源"):
+            self.assertIn(marker, text)
+
+    def test_entry_has_owner_section(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("本仓专属", text)
+
+
+class ReviewCommandTest(BaseCase):
+    """审查命令受管（规格：docs/plans/P5-full-generic-rules-spec.md §3.3/§4）。"""
+
+    def test_init_generates_review_command(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / pack.REVIEW_DOC
+        self.assertTrue(path.is_file(), pack.REVIEW_DOC)
+        text = path.read_text(encoding="utf-8")
+        self.assertEqual(
+            pack.block_state(text, "review", pack.render_block("review")), "ok"
+        )
+        self.assertIn("本仓专属检查项", text)
+        self.assertIn("不自行改设计迁就代码", text)
+
+    def test_review_block_drift_fails(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / pack.REVIEW_DOC
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("阻断 / 严重 / 建议", "阻断/建议"),
+            encoding="utf-8",
+        )
+        failures = repo_check(Repo(self.root), "contract_pack")
+        self.assertTrue(any("review" in message for message in failures))
+
+    def test_sync_preserves_review_owner_content(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / pack.REVIEW_DOC
+        owner = "\n## 本仓模块\n\n| 路径 | 模块 |\n|---|---|\n| app/ | 服务 |\n"
+        path.write_text(path.read_text(encoding="utf-8") + owner, encoding="utf-8")
+        pack.sync_repo(self.root)
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("| app/ | 服务 |", text)
+
+    def test_missing_review_command_is_not_an_error(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / pack.REVIEW_DOC).unlink()
+        self.assertEqual(repo_check(Repo(self.root), "contract_pack"), [])
 
 
 class HookWiringTest(BaseCase):
@@ -679,6 +749,75 @@ class GuardHookManagedTest(BaseCase):
         settings.write_text(custom, encoding="utf-8")
         pack.init_repo(self.root)
         self.assertEqual(settings.read_text(encoding="utf-8"), custom)
+
+
+class InitProductTest(BaseCase):
+    """初始化产物修复（规格：docs/plans/P5-full-generic-rules-spec.md §3.4/§4）。"""
+
+    def test_config_backfills_repo_name(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / "governance.toml").read_text(encoding="utf-8")
+        expected = f'name = {json.dumps(self.root.name, ensure_ascii=False)}'
+        self.assertIn(expected, text)
+        self.assertNotIn('name = "example"', text)
+
+    def test_config_declares_hook_wiring(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / "governance.toml").read_text(encoding="utf-8")
+        self.assertIn("hook_wiring = true", text)
+
+    def test_generated_config_is_not_a_copy_instruction(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / "governance.toml").read_text(encoding="utf-8")
+        self.assertNotIn("复制为 governance.toml", text)
+
+    def test_governance_hooks_do_not_receive_filenames(self) -> None:
+        pack.init_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        staged = text.split("id: governance-staged-fast")[1].split("- id:")[0]
+        verify_block = text.split("id: governance-verify")[1]
+        commit_msg_block = text.split("id: governance-commit-msg")[1].split("- id:")[0]
+        self.assertIn("pass_filenames: false", staged)
+        self.assertIn("pass_filenames: false", verify_block)
+        self.assertNotIn("pass_filenames: false", commit_msg_block)
+
+    def test_init_output_gives_actionable_next_step(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
+        emitted = output.getvalue()
+        self.assertNotIn("把 `governance hooks` 的输出", emitted)
+        self.assertIn("pre-commit install", emitted)
+        self.assertIn("--hook-type pre-push", emitted)
+
+
+class GuardHookBehaviorTest(BaseCase):
+    """guard 钩子裁决（规格：docs/plans/P5-full-generic-rules-spec.md §3.4/§4 AC-7）。"""
+
+    def run_hook(self, command: str) -> str:
+        pack.init_repo(self.root)
+        payload = json.dumps(
+            {"tool_name": "Bash", "tool_input": {"command": command}}, ensure_ascii=False
+        )
+        proc = subprocess.run(
+            [sys.executable, str(self.root / pack.GUARD_HOOK_TARGET)],
+            input=payload.encode("utf-8"),
+            capture_output=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+        return proc.stdout.decode("utf-8")
+
+    def test_no_verify_asks(self) -> None:
+        self.assertIn('"ask"', self.run_hook("git commit -m 'x' --no-verify"))
+
+    def test_short_n_asks(self) -> None:
+        self.assertIn('"ask"', self.run_hook("git commit -n -m 'x'"))
+
+    def test_plain_commit_is_allowed(self) -> None:
+        self.assertEqual(self.run_hook("git commit -m 'fix: 正常提交'"), "")
+
+    def test_remote_push_asks(self) -> None:
+        self.assertIn('"ask"', self.run_hook("git push origin dev"))
 
 
 def repo_check(

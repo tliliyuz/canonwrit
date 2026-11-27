@@ -54,9 +54,16 @@ tests/                   验收测试与夹具构建器
 ## 7. 契约打包与骨架
 
 `init` 在空仓一次搭建治理骨架（决策索引 + ADR-0001、开发指南、架构说明、
-CHANGELOG、`.pre-commit-config.yaml`、guard 钩子与 `.claude/settings.json`），
-并打包配置初稿、[治理配置契约](../contracts/governance-toml.md) 与入口主题受管块；
-执行后 `verify` 立即通过。骨架文档是一次性模板，归 owner 所有，`sync` 不触碰；
-受管内容（契约文档、主题块、guard 钩子）归平台所有，由 `sync` 刷新，
-`contract_pack` 逐字比对。钩子入口统一 `python -m governance_lib`，
-`hook_wiring` 检查校验接线。流程见 [P4 规格](../plans/P4-init-scaffold-spec.md)。
+CHANGELOG、`.pre-commit-config.yaml`、guard 钩子、`.claude/settings.json` 与
+审查命令），并打包配置初稿、[治理配置契约](../contracts/governance-toml.md) 与
+入口主题受管块；执行后 `verify` 立即通过。骨架文档是一次性模板，归 owner 所有，
+`sync` 不触碰；受管内容（契约文档、主题块、guard 钩子）归平台所有，由 `sync`
+刷新，`contract_pack` 逐字比对。
+
+主题块覆盖 L0 全部章节：入口文件承载全部主题，
+`.claude/commands/review.md` 另承载 `review` 块。L0 是唯一规则文本来源，块正文
+从 `policy/CORE_RULES.md` 对应章节渲染，平台不维护第二份规则副本；新增或修改
+通用规则时只改 L0，再 `sync` 各仓。钩子入口统一 `python -m governance_lib`，
+`hook_wiring` 检查校验接线。流程见
+[P4 规格](../plans/P4-init-scaffold-spec.md)与
+[P5 规格](../plans/P5-full-generic-rules-spec.md)。

@@ -1,8 +1,10 @@
 """初始化与同步：把治理受管内容打包进消费仓，并搭建一次性骨架。
 
-受管内容有三类（ADR-0004）：
+受管内容有四类（ADR-0004、ADR-0005）：
 - `docs/contracts/governance-toml.md`：由平台发布，消费仓只读；
-- `AGENTS.md` 与 `CLAUDE.md` 内的主题受管块：正文由 policy/CORE_RULES.md 渲染；
+- `AGENTS.md` 与 `CLAUDE.md` 内的主题受管块：正文由 policy/CORE_RULES.md 渲染，
+  覆盖全部 L0 章节；
+- `.claude/commands/review.md` 内的 `review` 受管块：公共审查口径，块外归 owner；
 - `.claude/hooks/guard-git-write.py`：平台权威副本（hooks/guard-git-write.py）。
 
 骨架（决策索引、开发指南、架构说明、CHANGELOG、pre-commit 接线等）是一次性
@@ -13,17 +15,20 @@
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 from . import scaffold
-from .hooks import MODULE_ENTRY, emit_pre_commit
+from .hooks import emit_pre_commit
 
 CONTRACT_DOC = "docs/contracts/governance-toml.md"
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
+REVIEW_DOC = ".claude/commands/review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
-GUARD_HOOK_SOURCE = PLATFORM_HOOK = Path(__file__).resolve().parents[1] / "hooks" / "guard-git-write.py"
-L0_SOURCE = str(Path("policy") / "CORE_RULES.md")
 PLATFORM_ROOT = Path(__file__).resolve().parents[1]
+GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
+L0_SOURCE = str(Path("policy") / "CORE_RULES.md")
 CONTRACT_SOURCE = PLATFORM_ROOT / CONTRACT_DOC
 L0_PATH = PLATFORM_ROOT / "policy" / "CORE_RULES.md"
 EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
@@ -52,7 +57,30 @@ TOPICS: tuple[tuple[str, str, str], ...] = (
     ("contract", "0", "治理契约"),
     ("sdd", "1", "规范驱动开发（SDD）"),
     ("attribution", "2", "归因与信息沉淀"),
-    ("intent", "3", "意图判断"),
+    ("intent", "3", "意图判断与响应边界"),
+    ("secrets", "4", "密钥与环境变量"),
+    ("git", "5", "Git 授权边界"),
+    ("atomic", "6", "原子提交"),
+    ("commit-message", "7", "提交信息"),
+    ("docs", "8", "文档治理"),
+    ("truth-source", "9", "真源边界"),
+    ("time", "10", "时间与时区"),
+    ("branch", "11", "分支与 worktree 闭环"),
+    ("scope", "12", "范围与交付"),
+    ("environment", "13", "验收环境与资源"),
+    ("review", "14", "代码审查"),
+    ("doc-matrix", "15", "权威文档矩阵"),
+)
+
+REVIEW_TOPIC = "review"
+ENTRY_TOPICS: tuple[str, ...] = tuple(item[0] for item in TOPICS)
+REVIEW_TOPICS: tuple[str, ...] = (REVIEW_TOPIC,)
+
+# 受管块宿主：入口文件承载全部 L0 章节（编号连续可读）；审查命令另承载 review 块。
+HOSTS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (ENTRYPOINTS[0], ENTRY_TOPICS),
+    (ENTRYPOINTS[1], ENTRY_TOPICS),
+    (REVIEW_DOC, REVIEW_TOPICS),
 )
 
 
@@ -93,9 +121,21 @@ def topic_block(topic: str, number: str, title: str) -> str:
     return f"{begin}\n{sections[number]}\n{end}"
 
 
-def managed_blocks() -> tuple[str, ...]:
-    """按注册表顺序渲染全部主题块。"""
-    return tuple(topic_block(*item) for item in TOPICS)
+def _topic_spec(topic: str) -> tuple[str, str, str]:
+    for item in TOPICS:
+        if item[0] == topic:
+            return item
+    raise KeyError(f"未注册的主题：{topic}")
+
+
+def render_block(topic: str) -> str:
+    """按主题名渲染期望块文本（检查与测试的唯一口径）。"""
+    return topic_block(*_topic_spec(topic))
+
+
+def managed_blocks(topics: tuple[str, ...] = ENTRY_TOPICS) -> tuple[str, ...]:
+    """按注册表顺序渲染指定主题集合。"""
+    return tuple(render_block(topic) for topic in topics)
 
 
 # ---------------------------------------------------------------------------
@@ -129,7 +169,7 @@ def block_state(text: str, topic: str, expected: str) -> str:
 
 
 def install_managed(root: str | Path) -> list[str]:
-    """写入契约文档、guard 钩子与入口主题块；只在内容变化时写文件。"""
+    """写入契约文档、guard 钩子、入口主题块与审查主题块；只在内容变化时写文件。"""
     root = Path(root)
     actions: list[str] = []
 
@@ -145,16 +185,27 @@ def install_managed(root: str | Path) -> list[str]:
         _write(hook_target, hook_expected)
         actions.append(f"写入 {GUARD_HOOK_TARGET}")
 
-    blocks = managed_blocks()
-    for name in ENTRYPOINTS:
+    for name, topics in HOSTS:
         path = root / name
         existed = path.exists()
         current = _read_text(path) if existed else ""
-        updated = _upsert_blocks(current, repo_name=root.name, create=not existed)
+        updated = _upsert_blocks(
+            current, name=name, topics=topics, repo_name=root.name, create=not existed
+        )
         if not existed or updated != current:
             _write(path, updated)
             actions.append(f"{'创建' if not existed else '更新'} {name}")
     return actions
+
+
+def config_draft(repo_name: str) -> str:
+    """governance.toml 初稿：回填仓名，其余取自平台示例。"""
+    text = EXAMPLE_CONFIG.read_text(encoding="utf-8")
+    value = json.dumps(repo_name, ensure_ascii=False)
+    updated, count = re.subn(r'(?m)^name = ".*"$', f"name = {value}", text, count=1)
+    if count != 1:
+        raise RuntimeError("governance.toml.example 缺少 [repo] name 键，无法生成初稿")
+    return updated
 
 
 def init_repo(root: str | Path) -> list[str]:
@@ -168,14 +219,14 @@ def init_repo(root: str | Path) -> list[str]:
             actions.append(f"搭建 {relative}")
     config = root / "governance.toml"
     if not config.exists():
-        _write(config, EXAMPLE_CONFIG.read_text(encoding="utf-8"))
+        _write(config, config_draft(root.name))
         actions.append("生成 governance.toml")
     pre_commit = root / scaffold.PRE_COMMIT_FILE
     if not pre_commit.exists():
         _write(pre_commit, scaffold.pre_commit_config())
         actions.append(f"写入 {scaffold.PRE_COMMIT_FILE}")
     else:
-        actions.append(f"{scaffold.PRE_COMMIT_FILE} 已存在，未改动；治理钩子片段见 governance hooks 输出")
+        actions.append(f"{scaffold.PRE_COMMIT_FILE} 已存在，未改动")
     settings = root / scaffold.SETTINGS_FILE
     if not settings.exists():
         _write(settings, scaffold.SETTINGS_JSON)
@@ -192,20 +243,23 @@ def sync_repo(root: str | Path) -> list[str]:
     return install_managed(root)
 
 
-def _upsert_blocks(text: str, *, repo_name: str, create: bool) -> str:
-    """替换已有主题块或追加缺失主题块；返回完整的新入口文件文本。"""
-    blocks = managed_blocks()
+def _upsert_blocks(
+    text: str,
+    *,
+    name: str,
+    topics: tuple[str, ...],
+    repo_name: str,
+    create: bool,
+) -> str:
+    """替换已有主题块或追加缺失主题块；返回完整的新文件文本。"""
+    blocks = managed_blocks(topics)
     if create:
-        return f"# {repo_name} Agent 指南\n\n" + "\n\n".join(blocks) + "\n"
+        if name == REVIEW_DOC:
+            return scaffold.review_command(blocks)
+        return scaffold.entry_document(repo_name, blocks)
     updated = text
-    for item in TOPICS:
-        topic = item[0]
-        expected = blocks[TOPICS.index(item)]
-        try:
-            span = find_block(updated, topic)
-        except ValueError:
-            # 残缺块：不能安全重写，原样返回由检查报错。
-            raise
+    for topic, expected in zip(topics, blocks):
+        span = find_block(updated, topic)
         if span is None:
             updated = updated.rstrip("\n") + "\n\n" + expected + "\n"
         else:

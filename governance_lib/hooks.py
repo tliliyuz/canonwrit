@@ -10,9 +10,10 @@ MODULE_ENTRY = "python -m governance_lib"
 
 PRE_COMMIT_TEMPLATE = """\
 # 治理三层钩子（governance-platform）。
-# tier 1 commit-msg：只查提交信息；tier 2 pre-commit：暂存区文件级快速检查；
-# tier 3 pre-push：全量终验。重工具链（eslint/prettier/mypy/vitest）在 tier 2
-# 只接收暂存文件名，在 tier 3 全量执行。
+# tier 1 commit-msg：只查提交信息，接收 pre-commit 传入的消息文件路径；
+# tier 2 pre-commit：暂存区文件级快速检查；tier 3 pre-push：全量终验。
+# 治理钩子自行读取暂存区与工作树，不接收文件名（pass_filenames: false）；
+# 重工具链（eslint/prettier/mypy/vitest）可另加 file-scoped 钩子。
 fail_fast: true
 
 repos:
@@ -28,12 +29,14 @@ repos:
         name: 治理暂存区快速检查（tier 2）
         entry: {entry} check --staged --fast
         language: system
+        pass_filenames: false
         stages: [pre-commit]
 
       - id: governance-verify
         name: 治理批量终验（tier 3）
         entry: {entry} verify
         language: system
+        pass_filenames: false
         stages: [pre-push]
 """
 

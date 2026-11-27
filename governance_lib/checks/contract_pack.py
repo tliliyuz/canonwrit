@@ -29,17 +29,18 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
                     f"{pack.CONTRACT_DOC} 与平台契约不一致；运行 governance sync"
                 )
 
-    blocks = dict(zip([item[0] for item in pack.TOPICS], pack.managed_blocks()))
-    for name in pack.ENTRYPOINTS:
+    for name, topics in pack.HOSTS:
         path = root / name
         if not path.exists():
-            continue  # 缺失由 entrypoints 检查报告，避免重复
+            # 入口文件缺失由 entrypoints 检查报告；审查命令缺失属于 owner 的选择。
+            continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             failures.append(f"{name} 无法读取")
             continue
-        for topic, expected_block in blocks.items():
+        for topic in topics:
+            expected_block = pack.render_block(topic)
             state = pack.block_state(text, topic, expected_block)
             if state == "missing":
                 failures.append(f"{name} 缺少治理主题块 {topic}；运行 governance sync")

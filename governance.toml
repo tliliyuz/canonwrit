@@ -22,6 +22,7 @@ env_keys = true
 atomic_layers = true
 time_conventions = true
 contract_pack = true
+hook_wiring = true
 
 [time]
 business_timezone = "UTC"

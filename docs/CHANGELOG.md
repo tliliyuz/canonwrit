@@ -4,6 +4,16 @@
 
 ## 2026-11-27
 
+- ADR-0005：入口文件承载完整通用规范——L0 补齐 SDD 全流程、归因、意图判断，
+  新增分支与 worktree 闭环、范围与交付、验收环境与资源、代码审查、权威文档矩阵
+  五章（§11–§15）；主题块覆盖全部 L0 章节，入口文件承载除 `review` 外的全部块。
+- `.claude/commands/review.md` 纳入受管：`review` 块取自 L0 §14，块外归 owner；
+  `init` 生成完整审查命令，`contract_pack` 在文件存在时校验块状态。
+- 初始化产物修复：`governance.toml` 的 `[repo] name` 回填目录名、`[checks]` 补
+  `hook_wiring`、头注释改为初稿语义；`init` 尾行改为安装 git 钩子的可执行下一步；
+  第 2、3 层钩子加 `pass_filenames: false`；`guard-git-write` 对 `--no-verify`
+  与 `commit -n` 返回 `ask`。
+- 验收测试从 76 项增至 92 项。
 - ADR-0004：`init` 搭建完整治理骨架（空仓执行后 `verify` 立即通过）；入口受管块
   按主题拆分并从 `policy/CORE_RULES.md` 渲染；钩子入口统一 `python -m governance_lib`；
   `guard-git-write` 钩子收归平台托管。新增 `hook_wiring` 检查与 P4 规格。

@@ -1,4 +1,4 @@
-# 治理平台仓库配置。复制为 governance.toml 后按本仓调整。
+# 治理平台仓库配置（L2 仓库事实）。init 生成的初稿，之后按本仓调整。
 # 三层：L0 基线规则（policy/）为文本约束；L1 技术包（packs/<pack>.toml）
 # 提供工具链与原子层默认值；本文件是 L2 仓库事实，覆盖同名键。
 # 键的完整语义见 docs/contracts/governance-toml.md（init 会一并打包到消费仓）。
@@ -37,6 +37,7 @@ env_keys = true
 atomic_layers = true
 time_conventions = true
 contract_pack = true
+hook_wiring = true
 
 # 时间与时区：声明本仓唯一的业务时区（IANA 名，如 Asia/Shanghai，或 UTC）。
 # 未声明时 time_conventions 整体跳过；由 owner 按本仓业务显式声明，不设默认值。

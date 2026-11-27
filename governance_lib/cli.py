@@ -83,7 +83,11 @@ def _init(root: Path) -> int:
     print("\n".join(actions) if actions else "已是最新，无需改动")
     config = load_config(root)
     print(f"已识别技术包：{config.pack}；当前层定义 {len(config.layers)} 个")
-    print("把 `governance hooks` 的输出加入 .pre-commit-config.yaml 即可启用三层钩子。")
+    print(
+        "下一步：安装 git 钩子——`pre-commit install` 与 "
+        "`pre-commit install --hook-type commit-msg --hook-type pre-push`；"
+        "配置片段可随时用 `governance hooks` 查看。"
+    )
     return 0
 
 

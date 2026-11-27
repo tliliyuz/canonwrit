@@ -130,6 +130,65 @@ PRE_COMMIT_FILE = ".pre-commit-config.yaml"
 GUARD_HOOK_FILE = ".claude/hooks/guard-git-write.py"
 SETTINGS_FILE = ".claude/settings.json"
 
+ENTRY_INTRO = """\
+本文件是 Agent 的入口索引：只保留核心规范、门禁兜不住的硬约束和权威文档矩阵。
+目录分层、命令、验证矩阵、提交粒度、分支闭环等工程约束归
+[开发指南](docs/guides/DEVELOPMENT.md)；产品与架构口径以本文件矩阵指定的来源为准。
+`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致；主题块由 `governance sync` 维护，
+块之外的「本仓专属」内容归本仓所有。
+"""
+
+ENTRY_OWNER = """\
+## 本仓专属
+
+> 本节归本仓所有，`governance sync` 不触碰。
+
+- 真源位置：按本仓补充（数据库表、外部系统、采集入口）。
+- 模块与目录：按本仓补充。
+- 额外硬约束：按本仓补充。
+"""
+
+REVIEW_INTRO = """\
+按本文件审查当前分支或用户指定范围的改动，输出有证据的分级问题清单。`review`
+主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。
+"""
+
+REVIEW_OWNER = """\
+## 本仓专属检查项
+
+> 本节归本仓所有，`governance sync` 不触碰。
+
+### 模块与权威文档
+
+| 路径 | 模块 | 权威文档 |
+|---|---|---|
+| （按本仓补充） | | |
+
+### 额外检查项
+
+- （按本仓补充：数据口径、契约形状、分层边界等）
+"""
+
+
+def entry_document(repo_name: str, blocks: tuple[str, ...]) -> str:
+    """入口文件初次生成：标题 + 通用前言 + 主题块 + 本仓专属占位。"""
+    return (
+        f"# {repo_name} Agent 指南\n\n"
+        f"{ENTRY_INTRO}\n"
+        + "\n\n".join(blocks)
+        + f"\n\n{ENTRY_OWNER}"
+    )
+
+
+def review_command(blocks: tuple[str, ...]) -> str:
+    """审查命令初次生成：标题 + 职责 + review 块 + 本仓专属占位。"""
+    return (
+        "# /review — 代码审查\n\n"
+        f"{REVIEW_INTRO}\n"
+        + "\n\n".join(blocks)
+        + f"\n\n{REVIEW_OWNER}"
+    )
+
 
 def pre_commit_config() -> str:
     """三层钩子配置；入口统一 `python -m governance_lib`（ADR-0004）。"""

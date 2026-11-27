@@ -4,6 +4,9 @@
 
 ## 2026-11-27
 
+- ADR-0008：架构文档统一归入 `docs/tech/`——平台仓与 `init` 默认产物的架构文档
+  从 `docs/architecture.md` 迁到 `docs/tech/architecture.md`，manifest、scaffold、
+  入口矩阵与配置引用同步更新。
 - ADR-0007：以 `policy/manifest.toml` 作为分发内容的唯一清单（搬运单元一等化）。
   `init`/`sync` 与入口渲染全部从清单推导，代码不再枚举受管内容；分发分四类：
   A 类整份逐字、B 类受管章节、C 类一次性骨架、D 类平台检查器。新增 P0 规格。

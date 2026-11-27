@@ -39,7 +39,7 @@ governance-platform 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致�
 
 | 主题 | 唯一权威来源 |
 |---|---|
-| 系统拓扑、组件职责与关键机制 | `docs/architecture.md` |
+| 系统拓扑、组件职责与关键机制 | `docs/tech/architecture.md` |
 | 对外契约 | `docs/contracts/`（`README.md` 为索引） |
 | 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/SDD.md` |
 | 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |
@@ -60,4 +60,4 @@ governance-platform 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致�
 
 - 本仓是规则与检查器的唯一实现源；规则改动先改 `policy/manifest.toml` 与对应源文件，再 `sync` 入口。
 - 检查器只自动化可机械裁决的边界，不用正则替代负责人对产品语义的裁决。
-- 搬运清单：[`policy/manifest.toml`](policy/manifest.toml)；平台架构：[docs/architecture.md](docs/architecture.md)；接入方式：[README.md](README.md)。
+- 搬运清单：[`policy/manifest.toml`](policy/manifest.toml)；平台架构：[docs/tech/architecture.md](docs/tech/architecture.md)；接入方式：[README.md](README.md)。

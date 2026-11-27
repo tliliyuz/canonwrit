@@ -4,7 +4,7 @@
 
 | 主题 | 唯一权威来源 |
 |---|---|
-| 系统拓扑、组件职责与关键机制 | `docs/architecture.md` |
+| 系统拓扑、组件职责与关键机制 | `docs/tech/architecture.md` |
 | 对外契约 | `docs/contracts/`（`README.md` 为索引） |
 | 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/SDD.md` |
 | 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |

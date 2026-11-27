@@ -87,7 +87,7 @@ path = "docs/decisions/ADR-0001-governance-baseline.md"
 path = "docs/guides/DEVELOPMENT.md"
 
 [[scaffold]]
-path = "docs/architecture.md"
+path = "docs/tech/architecture.md"
 
 [[scaffold]]
 path = "docs/tech/OPERATION_TIME.md"

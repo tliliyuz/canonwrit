@@ -1,7 +1,12 @@
 # 顶层键必须出现在任何 [段] 之前（TOML 规则）。
 excluded_prefixes = []
 numbered_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md"]
-authority_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/decisions/README.md"]
+authority_docs = [
+    "docs/architecture.md",
+    "docs/guides/DEVELOPMENT.md",
+    "docs/contracts/governance-toml.md",
+    "docs/decisions/README.md",
+]
 history_docs = ["docs/CHANGELOG.md"]
 
 [repo]
@@ -16,6 +21,7 @@ document_ownership = true
 env_keys = true
 atomic_layers = true
 time_conventions = true
+contract_pack = true
 
 [time]
 business_timezone = "UTC"

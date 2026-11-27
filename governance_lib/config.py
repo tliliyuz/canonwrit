@@ -102,8 +102,9 @@ def _layers_from_toml(data: dict) -> tuple[tuple[str, tuple[str, ...]], ...] | N
     )
 
 
-def load_config(repo_root: Path) -> Config:
+def load_config(repo_root: str | Path) -> Config:
     """读取仓库治理配置；缺失时回落到默认技术包。"""
+    repo_root = Path(repo_root).resolve()
     repo_data: dict = {}
     governance = repo_root / "governance.toml"
     if governance.exists():
@@ -113,6 +114,13 @@ def load_config(repo_root: Path) -> Config:
     pack = repo_section.get("pack", "python-service")
     pack_path = Path(__file__).resolve().parents[1] / "packs" / f"{pack}.toml"
     pack_data = _read_toml(pack_path) if pack_path.exists() else {}
+    # 仓库文件的顶层键优先；pack 与仓库文件中「误写在 [checks] 等段内」的顶层键
+    # 也被兼容读取，避免 TOML 键序错误导致配置静默丢失。
+    for section in (pack_data, repo_data):
+        for key in ("excluded_prefixes", "numbered_docs", "authority_docs", "history_docs",
+                    "deprecated_docs", "decisions_dir", "env_example", "environment_doc"):
+            if key not in repo_data and key in section.get("checks", {}):
+                repo_data.setdefault(key, section["checks"][key])
 
     atomic_section = repo_data.get("atomic", {})
     pack_atomic = pack_data.get("atomic", {})
@@ -131,19 +139,23 @@ def load_config(repo_root: Path) -> Config:
     toolchain = dict(pack_data.get("toolchain", {}))
     toolchain.update(repo_data.get("toolchain", {}))
 
+    def _key(name: str, default):
+        value = repo_data.get(name)
+        if value is None:
+            value = pack_data.get(name)
+        return default if value is None else value
+
     return Config(
         name=repo_section.get("name", repo_root.name),
         pack=pack,
-        excluded_prefixes=tuple(repo_data.get("excluded_prefixes", ())),
-        numbered_docs=tuple(repo_data.get("numbered_docs", ())),
-        authority_docs=tuple(repo_data.get("authority_docs", ())),
-        history_docs=tuple(
-            repo_data.get("history_docs", Config.history_docs)
-        ),
-        deprecated_docs=tuple(repo_data.get("deprecated_docs", ())),
-        decisions_dir=repo_data.get("decisions_dir", Config.decisions_dir),
-        env_example=repo_data.get("env_example", Config.env_example),
-        environment_doc=repo_data.get("environment_doc", Config.environment_doc),
+        excluded_prefixes=tuple(_key("excluded_prefixes", ())),
+        numbered_docs=tuple(_key("numbered_docs", ())),
+        authority_docs=tuple(_key("authority_docs", ())),
+        history_docs=tuple(_key("history_docs", Config.history_docs)),
+        deprecated_docs=tuple(_key("deprecated_docs", ())),
+        decisions_dir=_key("decisions_dir", Config.decisions_dir),
+        env_example=_key("env_example", Config.env_example),
+        environment_doc=_key("environment_doc", Config.environment_doc),
         layers=layers,
         closing_layers=frozenset(closing),
         max_implementation_layers=int(max_layers),

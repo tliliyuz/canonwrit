@@ -30,6 +30,7 @@ pack = "python-service"
 
 [checks]
 entrypoints = true
+entry_budget = true
 adr = true
 document_format = true
 document_ownership = true
@@ -37,7 +38,14 @@ env_keys = true
 atomic_layers = true
 time_conventions = true
 contract_pack = true
+manifest_complete = true
 hook_wiring = true
+
+# 入口预算是硬上限：通用标准放 docs/ 权威文档，入口只保留硬约束与索引。
+# 超过 max_lines 或块外出现「## 本仓专属」以外的二级标题时检查失败。
+[entrypoints]
+max_lines = 120
+max_owner_lines = 40
 
 # 时间与时区：声明本仓唯一的业务时区（IANA 名，如 Asia/Shanghai，或 UTC）。
 # 未声明时 time_conventions 整体跳过；由 owner 按本仓业务显式声明，不设默认值。

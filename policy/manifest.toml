@@ -1,0 +1,96 @@
+# 治理搬运清单（ADR-0007）
+#
+# 平台分发内容的唯一来源：init/sync 与入口渲染都从这里推导，不在代码中枚举。
+# source 相对平台根目录；path / doc 相对消费仓根目录。
+
+version = 1
+
+# --- 入口短文本：渲染成 AGENTS.md / CLAUDE.md 的主题块 ---------------------
+
+[[entry]]
+topic = "intro"
+source = "policy/entry/intro.md"
+
+[[entry]]
+topic = "core"
+source = "policy/entry/core.md"
+
+[[entry]]
+topic = "hard-constraints"
+source = "policy/entry/hard-constraints.md"
+
+[[entry]]
+topic = "doc-matrix"
+source = "policy/entry/doc-matrix.md"
+
+[[entry]]
+topic = "review"
+source = "policy/entry/review.md"
+
+# --- A 类：整份逐字下发 ----------------------------------------------------
+
+[[managed_doc]]
+path = "docs/contracts/governance-toml.md"
+source = "docs/contracts/governance-toml.md"
+
+[[managed_doc]]
+path = "docs/guides/SDD.md"
+source = "docs/guides/SDD.md"
+
+[[managed_doc]]
+path = "docs/guides/DOCUMENT_FORMAT.md"
+source = "docs/guides/DOCUMENT_FORMAT.md"
+
+[[managed_doc]]
+path = "docs/guides/DOCUMENT_GOVERNANCE.md"
+source = "docs/guides/DOCUMENT_GOVERNANCE.md"
+
+[[managed_doc]]
+path = "docs/tech/TIME_CONVENTIONS.md"
+source = "docs/tech/TIME_CONVENTIONS.md"
+
+# --- B 类：写入 owner 文档的受管章节 ---------------------------------------
+
+[[section]]
+doc = "docs/guides/DEVELOPMENT.md"
+topic = "verification"
+source = "policy/sections/development-verification.md"
+
+[[section]]
+doc = "docs/guides/DEVELOPMENT.md"
+topic = "resources"
+source = "policy/sections/development-resources.md"
+
+# --- 受管块宿主 ------------------------------------------------------------
+
+[[host]]
+path = "AGENTS.md"
+topics = ["intro", "core", "hard-constraints", "doc-matrix"]
+
+[[host]]
+path = "CLAUDE.md"
+topics = ["intro", "core", "hard-constraints", "doc-matrix"]
+
+[[host]]
+path = ".claude/commands/review.md"
+topics = ["review"]
+
+# --- C 类：init 一次性骨架 -------------------------------------------------
+
+[[scaffold]]
+path = "docs/decisions/README.md"
+
+[[scaffold]]
+path = "docs/decisions/ADR-0001-governance-baseline.md"
+
+[[scaffold]]
+path = "docs/guides/DEVELOPMENT.md"
+
+[[scaffold]]
+path = "docs/architecture.md"
+
+[[scaffold]]
+path = "docs/tech/OPERATION_TIME.md"
+
+[[scaffold]]
+path = "docs/CHANGELOG.md"

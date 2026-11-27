@@ -9,7 +9,7 @@
 
 | 层 | 载体 | 内容 |
 |---|---|---|
-| L0 基线 | `policy/CORE_RULES.md` | 所有仓共同遵守的文本规则，不可按仓裁剪 |
+| L0 基线 | 平台 `policy/`（`manifest.toml` 与规则文本） | 所有仓共同遵守的文本规则与分发清单，不可按仓裁剪 |
 | L1 技术包 | `packs/<pack>.toml` | 工具链命令与原子层默认值，按技术栈选择 |
 | L2 仓库事实 | `governance.toml` | 排除前缀、编号文档、权威文档、层覆盖等差异 |
 
@@ -19,8 +19,9 @@
   `init`、`sync`。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
 - `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；非 Git 目录回落为全量内容。
-- `governance_lib/pack.py`：初始化与同步，写入契约文档、主题块与受管钩子。
-- `governance_lib/checks/`：八项可机械裁决的检查，互不依赖，全部返回失败消息列表。
+- `governance_lib/pack.py`：按 `policy/manifest.toml` 初始化与同步，写入受管文档、
+  主题块、受管章节与受管钩子。
+- `governance_lib/checks/`：十一项可机械裁决的检查，互不依赖，全部返回失败消息列表。
 - `governance_lib/runner.py`：单进程串行执行检查，供两种模式复用。
 
 ## 3. 三层钩子
@@ -57,14 +58,24 @@ python <治理平台路径>/governance.py verify
 
 ## 6. 契约打包
 
-`init` 与 `sync` 把四类受管内容写进消费仓：配置契约文档
-[治理配置契约](contracts/governance-toml.md)、`AGENTS.md`/`CLAUDE.md` 内按主题
-界定的一组受管块（`<!-- governance:<主题> begin -->`，覆盖 L0 全部章节）、
-`.claude/commands/review.md` 的 `review` 块，以及 `.claude/hooks/guard-git-write.py`
-权威副本。`contract_pack` 检查逐字比对上述内容与平台版本，漂移即失败并提示运行
-`sync`；块正文由平台从 `policy/CORE_RULES.md` 对应章节渲染，平台不持有第二份
-规则文本。受管内容归平台所有，消费仓只维护 `governance.toml` 差异与块外正文。
-规格见 [P4 初始化骨架规格](plans/P4-init-scaffold-spec.md)、
-[P5 完整通用规范规格](plans/P5-full-generic-rules-spec.md)，决策见
-[ADR-0004](decisions/ADR-0004-init-scaffold-managed-blocks.md) 与
-[ADR-0005](decisions/ADR-0005-full-generic-rules-in-entry.md)。
+`policy/manifest.toml` 是分发内容的唯一清单（ADR-0007）。`init` 与 `sync` 按清单把
+四类内容写进消费仓：
+
+- A 类，整份逐字：[治理配置契约](contracts/governance-toml.md)、`docs/guides/SDD.md`、
+  `docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、
+  `docs/tech/TIME_CONVENTIONS.md`；
+- B 类，受管章节：`docs/guides/DEVELOPMENT.md` 内的 `verification` 与 `resources`
+  两节，块外内容归 owner；
+- C 类，一次性骨架：决策索引与 ADR-0001、开发指南、架构说明、运行周期、CHANGELOG；
+- 入口与审查命令：`AGENTS.md`/`CLAUDE.md` 承载 `intro`、`core`、`hard-constraints`、
+  `doc-matrix` 四个主题块，`.claude/commands/review.md` 承载 `review` 块；
+  `.claude/hooks/guard-git-write.py` 为平台权威副本。
+
+`manifest_complete` 校验清单与安装结果一一对应（源存在、主题集合一致、无未登记
+块），`contract_pack` 校验已登记内容是否逐字漂移。入口短文本住在 `policy/entry/`，
+受管章节住在 `policy/sections/`，平台不持有第二份规则文本；入口总行数与块外结构
+由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `governance.toml` 差异
+与块外正文。规格见 [P0 搬运清单规格](plans/P0-transport-manifest-spec.md) 与
+[P6 入口预算规格](plans/P6-entry-budget-spec.md)，决策见
+[ADR-0006](decisions/ADR-0006-entry-budget-and-standard-docs.md) 与
+[ADR-0007](decisions/ADR-0007-transport-manifest.md)。

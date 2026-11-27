@@ -9,15 +9,19 @@ from . import (
     contract_pack,
     document_format,
     document_ownership,
+    entry_budget,
     entrypoints,
     env_keys,
     hook_wiring,
+    manifest_complete,
     time_conventions,
 )
 
 CHECK_REGISTRY: list[Check] = [
     Check("entrypoints", entrypoints.run),
+    Check("entry_budget", entry_budget.run),
     Check("contract_pack", contract_pack.run),
+    Check("manifest_complete", manifest_complete.run),
     Check("adr", adr.run),
     Check("document_format", document_format.run),
     Check("document_ownership", document_ownership.run),

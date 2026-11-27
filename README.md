@@ -16,11 +16,12 @@
 - `policy/CORE_RULES.md`：L0 文本约束。
 - `packs/*.toml`：L1 技术包，提供工具链与原子层默认值。
 - `governance.toml`：本仓的 L2 配置；消费仓在各自根目录维护同类文件。
-- `governance_lib/checks/`：六项可机械裁决的检查。
+- `governance_lib/checks/`：七项可机械裁决的检查。
 - `docs/decisions/`：本平台的 ADR 与索引。
 - `tests/`：验收测试；`python -m unittest discover -s tests -t .` 运行。
 
 ## 设计边界
 
 只自动化可机械裁决的边界，不尝试用正则替代负责人对产品语义的裁决。规格与验收
-条件见 `docs/plans/P1-skeleton-spec.md`。
+条件见 `docs/plans/P1-skeleton-spec.md` 与
+`docs/plans/P2-time-conventions-spec.md`。

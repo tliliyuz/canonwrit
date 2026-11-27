@@ -56,6 +56,28 @@ DEVELOPMENT_DOC = """# 开发指南
 内容。
 """
 
+SERVICE_PY = """from datetime import UTC, datetime
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+"""
+
+TIME_TS = """const shanghai = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  dateStyle: 'short',
+  timeStyle: 'short',
+})
+
+export function format(value: Date): string {
+  return shanghai.format(value)
+}
+
+export function isoNow(): string {
+  return new Date().toISOString()
+}
+"""
+
 
 def build_clean(root: Path) -> Path:
     """构建一个全部门禁可通过的最小仓。"""
@@ -72,6 +94,12 @@ def build_clean(root: Path) -> Path:
     guides = root / "docs" / "guides"
     guides.mkdir(parents=True, exist_ok=True)
     (guides / "DEVELOPMENT.md").write_text(DEVELOPMENT_DOC, encoding="utf-8")
+    src = root / "src"
+    src.mkdir(parents=True, exist_ok=True)
+    (src / "service.py").write_text(SERVICE_PY, encoding="utf-8")
+    web = root / "web" / "src"
+    web.mkdir(parents=True, exist_ok=True)
+    (web / "time.ts").write_text(TIME_TS, encoding="utf-8")
     return root
 
 

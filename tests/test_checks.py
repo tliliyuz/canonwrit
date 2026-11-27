@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tests.fixtures import build_clean, build_violating
 
-from governance_lib.config import Config
+from governance_lib.config import Config, load_config
 from governance_lib.repo import Repo
 from governance_lib.runner import commit_msg, staged_fast, verify
 
@@ -190,6 +190,146 @@ class AtomicLayersTest(BaseCase):
             staged=["app/services/a.py", "tests/test_a.py"],
         )
         self.assertEqual(failures, [])
+
+
+class TimeConventionsTest(BaseCase):
+    def enabled(self, **overrides) -> Config:
+        return Config(business_timezone="Asia/Shanghai", **overrides)
+
+    def write(self, relative: str, content: str) -> Repo:
+        repo = self.clean_repo()
+        path = repo.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return repo
+
+    def test_unset_timezone_skips(self) -> None:
+        repo = self.write(
+            "src/bad.py", "from datetime import datetime\nnow = datetime.utcnow()\n"
+        )
+        self.assertEqual(repo_check(repo, "time_conventions"), [])
+
+    def test_invalid_timezone_fails(self) -> None:
+        failures = repo_check(
+            self.clean_repo(),
+            "time_conventions",
+            config=Config(business_timezone="Shanghai"),
+        )
+        self.assertTrue(any("非法" in message for message in failures))
+
+    def test_naive_now_fails(self) -> None:
+        repo = self.write(
+            "src/bad.py", "from datetime import datetime\nnow = datetime.now()\n"
+        )
+        failures = repo_check(repo, "time_conventions", config=self.enabled())
+        self.assertTrue(any("datetime.now()" in message for message in failures))
+
+    def test_utcnow_fails(self) -> None:
+        repo = self.write(
+            "src/bad.py", "from datetime import datetime\nnow = datetime.utcnow()\n"
+        )
+        failures = repo_check(repo, "time_conventions", config=self.enabled())
+        self.assertTrue(any("utcnow" in message for message in failures))
+
+    def test_date_today_fails(self) -> None:
+        repo = self.write(
+            "src/bad.py", "from datetime import date\ntoday = date.today()\n"
+        )
+        failures = repo_check(repo, "time_conventions", config=self.enabled())
+        self.assertTrue(any("date.today()" in message for message in failures))
+
+    def test_clean_source_passes(self) -> None:
+        self.assertEqual(
+            repo_check(self.clean_repo(), "time_conventions", config=self.enabled()),
+            [],
+        )
+
+    def test_process_timezone_parse_fails(self) -> None:
+        repo = self.write(
+            "web/src/bad.ts", "const parsed = new Date(value.replace(' ', 'T'))\n"
+        )
+        failures = repo_check(repo, "time_conventions", config=self.enabled())
+        self.assertTrue(any("裸时间字符串" in message for message in failures))
+
+    def test_iso_clock_slice_fails(self) -> None:
+        repo = self.write(
+            "web/src/bad.ts", "export const clock = (iso: string) => iso.slice(11, 19)\n"
+        )
+        failures = repo_check(repo, "time_conventions", config=self.enabled())
+        self.assertTrue(any("时钟位" in message for message in failures))
+
+    def test_raw_iso_display_fails(self) -> None:
+        repo = self.write(
+            "web/src/bad.ts", "const shown = serverNow.replace('T', ' ')\n"
+        )
+        failures = repo_check(repo, "time_conventions", config=self.enabled())
+        self.assertTrue(any("空格" in message for message in failures))
+
+    def test_tests_are_allowed(self) -> None:
+        repo = self.write(
+            "tests/test_time.py", "from datetime import datetime\nnow = datetime.now()\n"
+        )
+        self.assertEqual(
+            repo_check(repo, "time_conventions", config=self.enabled()), []
+        )
+
+    def test_allow_paths_appends(self) -> None:
+        repo = self.write(
+            "scripts/legacy.py", "from datetime import datetime\nnow = datetime.now()\n"
+        )
+        config = Config(business_timezone="UTC", time_allow_paths=("scripts/",))
+        self.assertEqual(repo_check(repo, "time_conventions", config=config), [])
+
+    def test_staged_mode_only_scans_staged(self) -> None:
+        repo = self.write(
+            "src/bad.py", "from datetime import datetime\nnow = datetime.now()\n"
+        )
+        self.assertEqual(
+            repo_check(
+                repo,
+                "time_conventions",
+                staged=["docs/guides/DEVELOPMENT.md"],
+                config=self.enabled(),
+            ),
+            [],
+        )
+        failures = repo_check(
+            repo, "time_conventions", staged=["src/bad.py"], config=self.enabled()
+        )
+        self.assertTrue(failures)
+
+    def test_repo_config_loads_time_section(self) -> None:
+        (self.root / "governance.toml").write_text(
+            """[repo]
+name = "sample"
+pack = "python-service"
+
+[time]
+business_timezone = "Asia/Shanghai"
+allow_paths = ["scripts/"]
+
+[[time.forbid]]
+pattern = "CUSTOM_TIME"
+globs = ["*.py"]
+message = "自定义"
+""",
+            encoding="utf-8",
+        )
+        config = load_config(self.root)
+        self.assertEqual(config.business_timezone, "Asia/Shanghai")
+        self.assertEqual(config.time_allow_paths, ("scripts/",))
+        self.assertEqual(
+            config.time_forbid, (("CUSTOM_TIME", ("*.py",), "自定义"),)
+        )
+
+    def test_custom_forbid_rule(self) -> None:
+        repo = self.write("src/bad.py", "VALUE = 'TODO_TIME'\n")
+        config = Config(
+            business_timezone="UTC",
+            time_forbid=((r"TODO_TIME", ("*.py",), "自定义禁止"),),
+        )
+        failures = repo_check(repo, "time_conventions", config=config)
+        self.assertTrue(any("自定义禁止" in message for message in failures))
 
 
 class CommitMessageTest(BaseCase):

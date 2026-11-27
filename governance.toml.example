@@ -1,18 +1,8 @@
 # 治理平台仓库配置。复制为 governance.toml 后按本仓调整。
 # 三层：L0 基线规则（policy/）为文本约束；L1 技术包（packs/<pack>.toml）
 # 提供工具链与原子层默认值；本文件是 L2 仓库事实，覆盖同名键。
-
-[repo]
-name = "example"
-pack = "python-service"
-
-[checks]
-entrypoints = true
-adr = true
-document_format = true
-document_ownership = true
-env_keys = true
-atomic_layers = true
+#
+# 顶层键必须出现在任何 [段] 之前（TOML 规则）。
 
 # 不适用治理文档结构规则的目录（知识产出、抽取 profile 等）
 excluded_prefixes = []
@@ -32,6 +22,34 @@ deprecated_docs = []
 decisions_dir = "docs/decisions"
 env_example = ".env.example"
 environment_doc = "docs/tech/ENVIRONMENT.md"
+
+[repo]
+name = "example"
+pack = "python-service"
+
+[checks]
+entrypoints = true
+adr = true
+document_format = true
+document_ownership = true
+env_keys = true
+atomic_layers = true
+time_conventions = true
+
+# 时间与时区：声明本仓唯一的业务时区（IANA 名，如 Asia/Shanghai，或 UTC）。
+# 未声明时 time_conventions 整体跳过。存储与接口仍统一 UTC 绝对时刻。
+[time]
+business_timezone = "Asia/Shanghai"
+
+# 追加禁用规则；pattern 为正则，globs 缺省为全部源码后缀。
+# 本段的键必须写在 [[time.forbid]] 之前（TOML 规则）。
+# allow_paths 在默认测试豁免之外追加豁免前缀或 glob。
+# allow_paths = ["scripts/"]
+#
+# [[time.forbid]]
+# pattern = "CUSTOM_TIME"
+# globs = ["*.py"]
+# message = "为什么禁止这段写法"
 
 # 原子提交层。未在此定义的文件归入 other，仍按实现层计。
 [[atomic.layer]]

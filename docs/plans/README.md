@@ -1,0 +1,21 @@
+# 变更规格与实施计划（plans/）
+
+本目录记录**单次变更的验收契约与跨批次实施计划**。它不是长期真源：变更的长期结论要
+沉淀进 [`contracts/`](../contracts/README.md)、[`guides/`](../guides/README.md) 与
+[`tech/`](../tech/README.md)，实施历史进 [`CHANGELOG.md`](../CHANGELOG.md) 与
+[`decisions/`](../decisions/README.md)。本目录不随 `init` 下发，只描述平台自身。
+
+| 计划 | 主题 | 状态 |
+|---|---|---|
+| [P0](P0-transport-manifest-spec.md) | 搬运清单（ADR-0007） | 已实施 |
+| [P1](P1-skeleton-spec.md) | 治理检查骨架 | 已实施 |
+| [P2](P2-time-conventions-spec.md) | 时间与时区封装 | 已实施 |
+| [P3](P3-init-packaging-spec.md) | 初始化打包与契约防漂移 | 已实施 |
+| [P4](P4-init-scaffold-spec.md) | 初始化骨架与受管块 | 已实施 |
+| [P5](P5-full-generic-rules-spec.md) | 入口承载通用规范与审查命令 | 已实施 |
+| [P6](P6-entry-budget-spec.md) | 入口预算与通用标准文档（ADR-0006） | 已实施 |
+
+## 阅读顺序
+
+判断某项行为当前是什么，读对应权威文档而非本目录；判断某项功能是否已实现，读
+[CHANGELOG](../CHANGELOG.md)；需要追溯某次变更的设计取舍时再读对应计划与其关联 ADR。

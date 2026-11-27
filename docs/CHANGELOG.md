@@ -4,6 +4,7 @@
 
 ## 2026-11-27
 
+- 补齐分层目录 README：`docs/` 及 `contracts/`、`guides/`、`plans/`、`tech/` 增加目录索引（职责、文件索引、阅读顺序），符合 DOCUMENT_FORMAT §3.3；补上入口矩阵引用的 `docs/contracts/README.md`。
 - ADR-0008：架构文档统一归入 `docs/tech/`——平台仓与 `init` 默认产物的架构文档
   从 `docs/architecture.md` 迁到 `docs/tech/architecture.md`，manifest、scaffold、
   入口矩阵与配置引用同步更新。

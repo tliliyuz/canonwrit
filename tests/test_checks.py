@@ -5,12 +5,16 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import tempfile
 import unittest
 from pathlib import Path
 
 from tests.fixtures import build_clean, build_violating
 
+from governance_lib import pack
+from governance_lib.cli import main as cli_main
 from governance_lib.config import Config, load_config
 from governance_lib.repo import Repo
 from governance_lib.runner import commit_msg, staged_fast, verify
@@ -51,8 +55,12 @@ class RunnerTest(BaseCase):
         self.assertEqual(verify(self.violating_repo(), quiet=True), 1)
 
     def test_authority_doc_missing_metadata_fails(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "docs/guides/DEVELOPMENT.md").write_text(
+            "# 开发指南\n\n## 1. 入门\n\n内容。\n", encoding="utf-8"
+        )
         config = Config(authority_docs=("docs/guides/DEVELOPMENT.md",))
-        exit_code = verify(self.clean_repo(), config=config, quiet=True)
+        exit_code = verify(repo, config=config, quiet=True)
         self.assertEqual(exit_code, 1)
 
     def test_disabled_check_is_skipped(self) -> None:
@@ -69,6 +77,179 @@ class EntrypointsTest(BaseCase):
 
     def test_clean_entrypoints_pass(self) -> None:
         self.assertEqual(repo_check(self.clean_repo(), "entrypoints"), [])
+
+
+class ContractPackTest(BaseCase):
+    """初始化与同步（规格：docs/plans/P3-init-packaging-spec.md）。"""
+
+    def test_init_packages_empty_repo(self) -> None:
+        pack.init_repo(self.root)
+        self.assertTrue((self.root / "governance.toml").is_file())
+        doc = self.root / pack.CONTRACT_DOC
+        self.assertEqual(doc.read_text(encoding="utf-8"), pack.contract_doc_text())
+        for name in pack.ENTRYPOINTS:
+            text = (self.root / name).read_text(encoding="utf-8")
+            self.assertIn(pack.CONTRACT_BEGIN, text)
+            self.assertIn(pack.CONTRACT_END, text)
+        self.assertEqual(
+            (self.root / "AGENTS.md").read_bytes(),
+            (self.root / "CLAUDE.md").read_bytes(),
+        )
+
+    def test_init_then_verify_passes(self) -> None:
+        build_clean(self.root)
+        pack.init_repo(self.root)
+        self.assertEqual(verify(Repo(self.root), quiet=True), 0)
+
+    def test_init_is_idempotent(self) -> None:
+        pack.init_repo(self.root)
+        before = {
+            path.relative_to(self.root).as_posix(): path.read_bytes()
+            for path in self.root.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(pack.init_repo(self.root), [])
+        after = {
+            path.relative_to(self.root).as_posix(): path.read_bytes()
+            for path in self.root.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(before, after)
+
+    def test_init_preserves_existing_entrypoints(self) -> None:
+        original = "# 自定义入口\n\n本仓自己的前言。\n"
+        (self.root / "AGENTS.md").write_text(original, encoding="utf-8")
+        (self.root / "CLAUDE.md").write_text(original, encoding="utf-8")
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(original))
+        self.assertEqual(text.count(pack.CONTRACT_BEGIN), 1)
+        self.assertEqual(
+            (self.root / "AGENTS.md").read_bytes(),
+            (self.root / "CLAUDE.md").read_bytes(),
+        )
+
+    def test_sync_repairs_drift(self) -> None:
+        pack.init_repo(self.root)
+        for name in pack.ENTRYPOINTS:
+            path = self.root / name
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("通用治理规范", "本仓自定义规范"),
+                encoding="utf-8",
+            )
+        (self.root / pack.CONTRACT_DOC).write_text("被改", encoding="utf-8")
+        self.assertTrue(pack.sync_repo(self.root))
+        self.assertEqual(
+            (self.root / pack.CONTRACT_DOC).read_text(encoding="utf-8"),
+            pack.contract_doc_text(),
+        )
+        for name in pack.ENTRYPOINTS:
+            text = (self.root / name).read_text(encoding="utf-8")
+            self.assertIn(pack.CONTRACT_BLOCK, text)
+            self.assertNotIn("本仓自定义规范", text)
+
+    def test_sync_requires_init(self) -> None:
+        with self.assertRaises(RuntimeError):
+            pack.sync_repo(self.root)
+
+    def test_sync_rejects_dangling_block(self) -> None:
+        pack.init_repo(self.root)
+        target = self.root / "AGENTS.md"
+        broken = target.read_text(encoding="utf-8").replace(pack.CONTRACT_END, "")
+        target.write_text(broken, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            pack.sync_repo(self.root)
+        self.assertEqual(target.read_text(encoding="utf-8"), broken)
+
+    def test_sync_leaves_config_and_surrounding_content(self) -> None:
+        pack.init_repo(self.root)
+        config = self.root / "governance.toml"
+        config.write_text(
+            config.read_text(encoding="utf-8") + "\n# owner 注释\n", encoding="utf-8"
+        )
+        stored = config.read_text(encoding="utf-8")
+        for name in pack.ENTRYPOINTS:
+            path = self.root / name
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("治理契约：", "本地契约："),
+                encoding="utf-8",
+            )
+        pack.sync_repo(self.root)
+        self.assertEqual(config.read_text(encoding="utf-8"), stored)
+        for name in pack.ENTRYPOINTS:
+            text = (self.root / name).read_text(encoding="utf-8")
+            self.assertIn("治理契约：", text)
+            self.assertNotIn("本地契约：", text)
+
+
+class ContractPackCheckTest(BaseCase):
+    def packaged_repo(self) -> Repo:
+        pack.init_repo(self.root)
+        return Repo(self.root)
+
+    def test_packaged_repo_passes(self) -> None:
+        self.assertEqual(repo_check(self.packaged_repo(), "contract_pack"), [])
+
+    def test_missing_doc_fails(self) -> None:
+        repo = self.packaged_repo()
+        (self.root / pack.CONTRACT_DOC).unlink()
+        failures = repo_check(repo, "contract_pack")
+        self.assertTrue(any("缺失" in message for message in failures))
+
+    def test_modified_doc_fails(self) -> None:
+        repo = self.packaged_repo()
+        (self.root / pack.CONTRACT_DOC).write_text("被改", encoding="utf-8")
+        failures = repo_check(repo, "contract_pack")
+        self.assertTrue(any("不一致" in message for message in failures))
+
+    def test_missing_block_fails(self) -> None:
+        repo = self.packaged_repo()
+        for name in pack.ENTRYPOINTS:
+            (self.root / name).write_text("# 入口\n", encoding="utf-8")
+        failures = repo_check(repo, "contract_pack")
+        self.assertTrue(any("缺少治理契约块" in message for message in failures))
+
+    def test_stale_block_fails(self) -> None:
+        repo = self.packaged_repo()
+        for name in pack.ENTRYPOINTS:
+            path = self.root / name
+            path.write_text(
+                path.read_text(encoding="utf-8").replace("通用治理规范", "本地规范"),
+                encoding="utf-8",
+            )
+        failures = repo_check(repo, "contract_pack")
+        self.assertTrue(any("不一致" in message for message in failures))
+
+    def test_dangling_block_fails(self) -> None:
+        repo = self.packaged_repo()
+        path = self.root / "AGENTS.md"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace(pack.CONTRACT_END, ""),
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "contract_pack")
+        self.assertTrue(any("结束标记" in message for message in failures))
+
+
+class CliPackagingTest(BaseCase):
+    def test_init_command_packages(self) -> None:
+        self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
+        self.assertTrue((self.root / "governance.toml").is_file())
+        self.assertTrue((self.root / pack.CONTRACT_DOC).is_file())
+
+    def test_sync_command_requires_init(self) -> None:
+        self.assertEqual(cli_main(["--repo", str(self.root), "sync"]), 1)
+
+    def test_sync_command_after_init(self) -> None:
+        pack.init_repo(self.root)
+        self.assertEqual(cli_main(["--repo", str(self.root), "sync"]), 0)
+
+    def test_hooks_emits_platform_script_path(self) -> None:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(cli_main(["hooks"]), 0)
+        emitted = output.getvalue()
+        self.assertIn('governance.py" commit-msg', emitted)
 
 
 class AdrTest(BaseCase):
@@ -136,8 +317,11 @@ class DocumentOwnershipTest(BaseCase):
         self.assertTrue(any("密钥" in message for message in failures))
 
     def test_missing_metadata_fails(self) -> None:
-        config = Config(authority_docs=("docs/guides/DEVELOPMENT.md",))
         repo = self.clean_repo()
+        (self.root / "docs/guides/DEVELOPMENT.md").write_text(
+            "# 开发指南\n\n## 1. 入门\n\n内容。\n", encoding="utf-8"
+        )
+        config = Config(authority_docs=("docs/guides/DEVELOPMENT.md",))
         failures = repo_check(repo, "document_ownership", staged=None, config=config)
         self.assertTrue(any("适用范围" in message for message in failures))
 

@@ -14,7 +14,8 @@
 python -m unittest discover -s tests -t .   # 全部验收测试
 python governance.py verify                  # 对本仓执行全量终验
 python governance.py hooks                   # 输出三层 pre-commit 配置
-python governance.py init --repo <目标仓>    # 在目标仓初始化 governance.toml
+python governance.py init --repo <目标仓>    # 初始化：配置初稿 + 契约文档 + 入口块
+python governance.py sync --repo <目标仓>    # 同步契约文档与入口受管块
 ```
 
 ## 3. 验证矩阵
@@ -37,7 +38,7 @@ python governance.py init --repo <目标仓>    # 在目标仓初始化 governan
 ```text
 governance.py            命令行入口
 governance_lib/          配置、仓库事实、检查器与执行器
-governance_lib/checks/   七项可机械裁决的检查
+governance_lib/checks/   八项可机械裁决的检查
 packs/                   L1 技术包
 policy/                  L0 基线文本
 docs/                    架构、开发指南、决策与变更记录
@@ -49,3 +50,10 @@ tests/                   验收测试与夹具构建器
 消费仓在 `governance.toml` 声明 `[time] business_timezone` 后启用
 `time_conventions`；未声明时跳过。可追加 `[[time.forbid]]` 规则与 `allow_paths`
 豁免，内置规则与验收条件见 [P2 规格](../plans/P2-time-conventions-spec.md)。
+
+## 7. 契约打包
+
+`init` 把配置初稿、[治理配置契约](../contracts/governance-toml.md) 与入口受管块
+打包进消费仓；平台更新后由 `sync` 刷新受管内容。`contract_pack` 检查逐字比对，
+不一致即失败。受管内容归平台所有，消费仓只维护 `governance.toml` 与块外正文，
+流程见 [P3 规格](../plans/P3-init-packaging-spec.md)。

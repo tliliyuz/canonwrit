@@ -64,3 +64,9 @@ ADR 检查与裁决
 
 消费仓只维护自己的 `governance.toml`，用生成的钩子配置接入三层门禁；检查脚本
 不再复制进消费仓。接入后 tier 2 只检查暂存文件，tier 3 在每批次末尾全量终验。
+
+<!-- governance:contract begin -->
+> 治理契约：本仓的通用治理规范由 governance-platform 统一维护，配置键集、初始化与
+> 升级流程见 [治理配置契约](docs/contracts/governance-toml.md)。本段由 `governance sync` 生成，
+> 请勿手改；通用规范不要在本仓自行定义，需要变更时先在平台更新后同步。
+<!-- governance:contract end -->

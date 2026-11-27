@@ -15,10 +15,12 @@
 
 ## 2. 组件
 
-- `governance.py`：命令行入口，提供 `check`、`verify`、`commit-msg`、`hooks`、`init`。
+- `governance.py`：命令行入口，提供 `check`、`verify`、`commit-msg`、`hooks`、
+  `init`、`sync`。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
 - `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；非 Git 目录回落为全量内容。
-- `governance_lib/checks/`：七项可机械裁决的检查，互不依赖，全部返回失败消息列表。
+- `governance_lib/pack.py`：初始化与同步，写入契约文档与入口受管块。
+- `governance_lib/checks/`：八项可机械裁决的检查，互不依赖，全部返回失败消息列表。
 - `governance_lib/runner.py`：单进程串行执行检查，供两种模式复用。
 
 ## 3. 三层钩子
@@ -52,3 +54,13 @@ python <治理平台路径>/governance.py verify
 字符串与截取 ISO 时钟位的规则；未声明的仓库不受影响。规则与验收条件见
 [P2 时间与时区规范封装规格](plans/P2-time-conventions-spec.md)，决策见
 [ADR-0002](decisions/ADR-0002-time-conventions.md)。
+
+## 6. 契约打包
+
+`init` 与 `sync` 把两类受管内容写进消费仓：配置契约文档
+[治理配置契约](contracts/governance-toml.md)，以及 `AGENTS.md`、`CLAUDE.md` 末尾
+由 `<!-- governance:contract begin -->` 界定的受管块。`contract_pack` 检查逐字
+比对两者与平台版本，漂移即失败并提示运行 `sync`。受管内容归平台所有，消费仓只
+维护 `governance.toml` 差异与块外正文。规格见
+[P3 初始化打包规格](plans/P3-init-packaging-spec.md)，决策见
+[ADR-0003](decisions/ADR-0003-contract-packaging.md)。

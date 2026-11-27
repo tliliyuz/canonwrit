@@ -1,3 +1,6 @@
+# 顶层键必须出现在任何 [段] 之前（TOML 规则）。
+excluded_prefixes = []
+
 [repo]
 name = "governance-platform"
 pack = "python-service"
@@ -10,12 +13,8 @@ document_ownership = true
 env_keys = true
 atomic_layers = true
 
-excluded_prefixes = []
-
 numbered_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md"]
-
 authority_docs = ["docs/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/decisions/README.md"]
-
 history_docs = ["docs/CHANGELOG.md"]
 
 [[atomic.layer]]

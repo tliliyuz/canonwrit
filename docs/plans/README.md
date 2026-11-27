@@ -1,6 +1,7 @@
 # 变更规格与实施计划（plans/）
 
-本目录记录**单次变更的验收契约与跨批次实施计划**。它不是长期真源：变更的长期结论要
+本目录记录**跨批次实施计划**：新计划放在 `spec/` 子目录并按日期命名；P0–P6 为历史
+文件，保留在根下不再新增同类文件。它不是长期真源：变更的长期结论要
 沉淀进 [`contracts/`](../contracts/README.md)、[`guides/`](../guides/README.md) 与
 [`tech/`](../tech/README.md)，实施历史进 [`CHANGELOG.md`](../CHANGELOG.md) 与
 [`decisions/`](../decisions/README.md)。平台自身的 P 计划不随 `init` 下发；本目录的

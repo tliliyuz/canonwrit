@@ -199,9 +199,10 @@ PLANS_INDEX = """\
 本目录记录**跨批次实施计划**：批次划分、依赖、回滚与进度。单批次变更不写计划文件。
 本目录不是长期真源：结论沉淀进权威文档，实施历史进 [CHANGELOG](../CHANGELOG.md)。
 
-| 计划 | 主题 | 状态 |
-|---|---|---|
-| （暂无） | | |
+| 文档 | 内容 |
+|---|---|
+| [ROADMAP.md](ROADMAP.md) | 理想排期：大致方向与阶段划分，不承诺时间、不作准入门槛 |
+| （暂无） | 其余为跨批次实施计划 |
 
 ## 阅读顺序
 
@@ -226,11 +227,32 @@ TECH_INDEX = """\
 [TIME_CONVENTIONS](TIME_CONVENTIONS.md)；决策由来见 [`../decisions/`](../decisions/README.md)。
 """
 
+ROADMAP_TEMPLATE = """# 理想排期
+
+| 适用范围 | 本仓的方向与阶段划分：大致要去哪，不承诺时间 |
+| 不负责 | 具体任务进度与验收；进度以 CHANGELOG 为准 |
+
+> 本文是**理想排期**，不是承诺也不是准入关卡：临时需求随时可插入；某项功能是否已
+> 实现以 [CHANGELOG](../CHANGELOG.md) 为准；单次变更不要求回填本文。
+
+## 阶段总览
+
+| 阶段 | 目标 | 状态 |
+|---|---|---|
+| （暂无） | | |
+
+## 维护约定
+
+- 只在方向或阶段划分变化时更新；日常需求与单个变更不必写进本文。
+- 跨多批次的实施拆解见同目录计划文件，或记在仓外任务跟踪。
+"""
+
 TEMPLATES: dict[str, str] = {
     "docs/README.md": DOCS_INDEX,
     "docs/contracts/README.md": CONTRACTS_INDEX,
     "docs/guides/README.md": GUIDES_INDEX,
     "docs/plans/README.md": PLANS_INDEX,
+    "docs/plans/ROADMAP.md": ROADMAP_TEMPLATE,
     "docs/tech/README.md": TECH_INDEX,
     "docs/decisions/README.md": DECISIONS_INDEX,
     "docs/decisions/ADR-0001-governance-baseline.md": ADR_0001,

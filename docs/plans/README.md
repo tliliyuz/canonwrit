@@ -3,10 +3,12 @@
 本目录记录**单次变更的验收契约与跨批次实施计划**。它不是长期真源：变更的长期结论要
 沉淀进 [`contracts/`](../contracts/README.md)、[`guides/`](../guides/README.md) 与
 [`tech/`](../tech/README.md)，实施历史进 [`CHANGELOG.md`](../CHANGELOG.md) 与
-[`decisions/`](../decisions/README.md)。本目录不随 `init` 下发，只描述平台自身。
+[`decisions/`](../decisions/README.md)。平台自身的 P 计划不随 `init` 下发；本目录的
+[`README.md`](README.md) 与 [`ROADMAP.md`](ROADMAP.md) 是 init 骨架，会下发到新仓。
 
-| 计划 | 主题 | 状态 |
+| 文档 | 主题 | 状态 |
 |---|---|---|
+| [ROADMAP](ROADMAP.md) | 理想排期：方向与阶段划分 | 维护中 |
 | [P0](P0-transport-manifest-spec.md) | 搬运清单（ADR-0007） | 已实施 |
 | [P1](P1-skeleton-spec.md) | 治理检查骨架 | 已实施 |
 | [P2](P2-time-conventions-spec.md) | 时间与时区封装 | 已实施 |

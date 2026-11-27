@@ -32,6 +32,7 @@
 | [ADR-0002](ADR-0002-time-conventions.md) | 时间与时区规范以可配置检查落地 | accepted |
 | [ADR-0003](ADR-0003-contract-packaging.md) | 治理契约随初始化打包并以检查防漂移 | accepted |
 | [ADR-0004](ADR-0004-init-scaffold-managed-blocks.md) | 初始化搭建完整治理骨架并按主题拆分受管块 | accepted |
+| [ADR-0005](ADR-0005-full-generic-rules-in-entry.md) | 入口文件承载完整通用规范并把审查命令纳入受管块 | accepted |
 
 ## 状态词
 

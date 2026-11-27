@@ -19,7 +19,7 @@
   `init`、`sync`。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
 - `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；非 Git 目录回落为全量内容。
-- `governance_lib/pack.py`：初始化与同步，写入契约文档与入口受管块。
+- `governance_lib/pack.py`：初始化与同步，写入契约文档、主题块与受管钩子。
 - `governance_lib/checks/`：八项可机械裁决的检查，互不依赖，全部返回失败消息列表。
 - `governance_lib/runner.py`：单进程串行执行检查，供两种模式复用。
 
@@ -57,10 +57,14 @@ python <治理平台路径>/governance.py verify
 
 ## 6. 契约打包
 
-`init` 与 `sync` 把两类受管内容写进消费仓：配置契约文档
-[治理配置契约](contracts/governance-toml.md)，以及 `AGENTS.md`、`CLAUDE.md` 末尾
-由 `<!-- governance:contract begin -->` 界定的受管块。`contract_pack` 检查逐字
-比对两者与平台版本，漂移即失败并提示运行 `sync`。受管内容归平台所有，消费仓只
-维护 `governance.toml` 差异与块外正文。规格见
-[P3 初始化打包规格](plans/P3-init-packaging-spec.md)，决策见
-[ADR-0003](decisions/ADR-0003-contract-packaging.md)。
+`init` 与 `sync` 把四类受管内容写进消费仓：配置契约文档
+[治理配置契约](contracts/governance-toml.md)、`AGENTS.md`/`CLAUDE.md` 内按主题
+界定的一组受管块（`<!-- governance:<主题> begin -->`，覆盖 L0 全部章节）、
+`.claude/commands/review.md` 的 `review` 块，以及 `.claude/hooks/guard-git-write.py`
+权威副本。`contract_pack` 检查逐字比对上述内容与平台版本，漂移即失败并提示运行
+`sync`；块正文由平台从 `policy/CORE_RULES.md` 对应章节渲染，平台不持有第二份
+规则文本。受管内容归平台所有，消费仓只维护 `governance.toml` 差异与块外正文。
+规格见 [P4 初始化骨架规格](plans/P4-init-scaffold-spec.md)、
+[P5 完整通用规范规格](plans/P5-full-generic-rules-spec.md)，决策见
+[ADR-0004](decisions/ADR-0004-init-scaffold-managed-blocks.md) 与
+[ADR-0005](decisions/ADR-0005-full-generic-rules-in-entry.md)。

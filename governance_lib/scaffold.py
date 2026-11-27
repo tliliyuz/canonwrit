@@ -139,7 +139,7 @@ TEMPLATES: dict[str, str] = {
     "docs/decisions/README.md": DECISIONS_INDEX,
     "docs/decisions/ADR-0001-governance-baseline.md": ADR_0001,
     "docs/guides/DEVELOPMENT.md": DEVELOPMENT,
-    "docs/architecture.md": ARCHITECTURE,
+    "docs/tech/architecture.md": ARCHITECTURE,
     "docs/tech/OPERATION_TIME.md": OPERATION_TIME,
     "docs/CHANGELOG.md": CHANGELOG,
 }

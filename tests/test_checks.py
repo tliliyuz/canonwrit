@@ -554,7 +554,7 @@ class ScaffoldTest(BaseCase):
             "docs/decisions/README.md",
             "docs/decisions/ADR-0001-governance-baseline.md",
             "docs/guides/DEVELOPMENT.md",
-            "docs/architecture.md",
+            "docs/tech/architecture.md",
             "docs/tech/OPERATION_TIME.md",
             "docs/guides/DOCUMENT_GOVERNANCE.md",
             "docs/guides/DOCUMENT_FORMAT.md",

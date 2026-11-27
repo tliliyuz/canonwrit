@@ -28,7 +28,7 @@ ADR-0004 裁决：`init` 要对空仓库一次搭出能通过 `verify` 的治理
    - `docs/decisions/README.md`（含触发清单、裁决流程、ADR-0001 索引行与元数据）
    - `docs/decisions/ADR-0001-governance-baseline.md`（状态 accepted）
    - `docs/guides/DEVELOPMENT.md`（含「适用范围/不负责」元数据）
-   - `docs/architecture.md`（含元数据）
+   - `docs/tech/architecture.md`（含元数据）
    - `docs/CHANGELOG.md`（空记录头）
    - `docs/tech/ENVIRONMENT.md` 与 `.env.example` **不生成**：两侧键集为空时
      `env_keys` 检查按现状跳过，owner 有真实键时再按契约创建两侧。

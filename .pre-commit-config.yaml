@@ -16,10 +16,12 @@ repos:
         name: 治理暂存区快速检查（tier 2）
         entry: python -m governance_lib check --staged --fast
         language: system
+        pass_filenames: false
         stages: [pre-commit]
 
       - id: governance-verify
         name: 治理批量终验（tier 3）
         entry: python -m governance_lib verify
         language: system
+        pass_filenames: false
         stages: [pre-push]

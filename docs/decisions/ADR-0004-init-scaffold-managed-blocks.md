@@ -106,4 +106,4 @@ smb-leads 的 `.sh` 版本依赖本机缺失的 `jq`，门禁静默失效。
 ## 关联
 
 - 上一决策：[ADR-0003 治理契约随初始化打包并以检查防漂移](ADR-0003-contract-packaging.md)
-- 规格：[docs/plans/P4-init-scaffold-spec.md](../plans/P4-init-scaffold-spec.md)
+- 规格：[docs/plans/spec/P4-init-scaffold-spec.md](../plans/spec/P4-init-scaffold-spec.md)

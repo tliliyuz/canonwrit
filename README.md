@@ -35,6 +35,6 @@
 ## 设计边界
 
 只自动化可机械裁决的边界，不尝试用正则替代负责人对产品语义的裁决。规格与验收
-条件见 `docs/plans/P0-transport-manifest-spec.md`、
-`docs/plans/P1-skeleton-spec.md`、`docs/plans/P2-time-conventions-spec.md` 与
-`docs/plans/P6-entry-budget-spec.md`。
+条件见 `docs/plans/spec/P0-transport-manifest-spec.md`、
+`docs/plans/spec/P1-skeleton-spec.md`、`docs/plans/spec/P2-time-conventions-spec.md` 与
+`docs/plans/spec/P6-entry-budget-spec.md`。

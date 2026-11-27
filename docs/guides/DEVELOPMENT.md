@@ -66,7 +66,7 @@ tests/                   验收测试与夹具构建器
 
 消费仓在 `governance.toml` 声明 `[time] business_timezone` 后启用
 `time_conventions`；未声明时跳过。可追加 `[[time.forbid]]` 规则与 `allow_paths`
-豁免，内置规则与验收条件见 [P2 规格](../plans/P2-time-conventions-spec.md)。
+豁免，内置规则与验收条件见 [P2 规格](../plans/spec/P2-time-conventions-spec.md)。
 
 ## 8. 搬运清单与分发
 
@@ -79,5 +79,5 @@ tests/                   验收测试与夹具构建器
 章节（本指南 §3、§4）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、
 CHANGELOG）、D 类检查器由平台执行。`AGENTS.md` 与 `CLAUDE.md` 只承载 `intro`、
 `core`、`hard-constraints`、`doc-matrix` 四个主题块；`review` 块只进入审查命令。
-规格见 [P0 搬运清单规格](../plans/P0-transport-manifest-spec.md)，决策见
+规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md)，决策见
 [ADR-0007](../decisions/ADR-0007-transport-manifest.md)。

@@ -6,7 +6,7 @@
 收敛成治理平台内可配置、可机械裁决的检查。消费仓只声明自己的业务时区，不再
 各自维护一套时间口径。
 
-相关决策：[ADR-0002](../decisions/ADR-0002-time-conventions.md)。
+相关决策：[ADR-0002](../../decisions/ADR-0002-time-conventions.md)。
 
 ## 2. 两条轴
 

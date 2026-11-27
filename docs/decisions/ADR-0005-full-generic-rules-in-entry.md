@@ -92,4 +92,4 @@ ADR-0004 让 `init` 在空仓库产出完整骨架，但产出的入口文件只
 ## 关联
 
 - 上一决策：[ADR-0004 初始化搭建完整治理骨架并按主题拆分受管块](ADR-0004-init-scaffold-managed-blocks.md)
-- 规格：[docs/plans/P5-full-generic-rules-spec.md](../plans/P5-full-generic-rules-spec.md)
+- 规格：[docs/plans/spec/P5-full-generic-rules-spec.md](../plans/spec/P5-full-generic-rules-spec.md)

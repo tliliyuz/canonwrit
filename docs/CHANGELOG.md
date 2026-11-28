@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-11-28
+
+- 资源约束补齐容器与 VM：`DEVELOPMENT` 受管章节 §4 要求验收前查看本仓占用的容器与 VM，结束后停止本次启动的容器（`docker compose down` 或等价方式）、关闭本次启动的 VM 并清理端口映射、卷与网络；启动前确认归属，不关闭负责人常驻的 daemon/宿主机服务；并发多开会话前取得确认。入口硬约束同步更新。
+
 ## 2026-11-27
 
 - 治理完备性与钩子运行时契约（规格 `docs/plans/spec/2026-11-27-governance-completeness-spec.md`）：`hook_wiring` 校验 `.claude/settings.json` 的 guard 钩子 matcher 同时覆盖 Bash 与 PowerShell；`DOCUMENT_GOVERNANCE` §9 要求规则搬家同步机器引用；DEVELOPMENT 新增检查器正反例与解释器契约；pre-commit 模板注明解释器依赖；硬约束补「临时停用钩子只改注册、停用态不入库」。

@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .adopt import adopt_repo
 from .checks.commit_message import commit_msg
 from .config import load_config
 from .hooks import emit_pre_commit
@@ -55,6 +56,9 @@ def _run(argv: list[str]) -> int:
     sync_parser = sub.add_parser("sync", help="同步平台契约文档与入口受管块")
     _repo_option(sync_parser)
 
+    adopt_parser = sub.add_parser("adopt", help="存量仓一次性接入：init + 钩子合并 + 入口重建")
+    _repo_option(adopt_parser)
+
     args = parser.parse_args(argv)
     root = Path(getattr(args, "repo", ".")).resolve()
 
@@ -71,6 +75,8 @@ def _run(argv: list[str]) -> int:
         return _init(root)
     if args.command == "sync":
         return _sync(root)
+    if args.command == "adopt":
+        return _adopt(root)
     return 2
 
 
@@ -101,4 +107,20 @@ def _sync(root: Path) -> int:
         print(f"同步失败：{exc}", file=sys.stderr)
         return 1
     print("\n".join(actions) if actions else "已是最新，无需改动")
+    return 0
+
+
+def _adopt(root: Path) -> int:
+    try:
+        actions = adopt_repo(root)
+    except (OSError, ValueError) as exc:
+        print(f"接入失败：{exc}", file=sys.stderr)
+        return 1
+    print("\n".join(actions) if actions else "已是最新，无需改动")
+    candidates_file = root / ".governance-adopt-candidates.txt"
+    if candidates_file.exists():
+        print(candidates_file.read_text(encoding="utf-8"))
+        print("以上为需要负责人裁决的候选；本文件不入库。")
+    code = verify(Repo(root))
+    print("提示：语义项未裁决前 verify 可能失败，属预期；按候选清单逐项处理。")
     return 0

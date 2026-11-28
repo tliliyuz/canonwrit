@@ -45,6 +45,7 @@
 | [ADR-0008](ADR-0008-architecture-under-tech.md) | 架构文档统一归入 docs/tech/ | accepted |
 | [ADR-0009](ADR-0009-platform-self-holding-and-tiering.md) | 平台自持原则与交付物分档 | accepted |
 | [ADR-0010](ADR-0010-decision-record-cost-and-evaluability.md) | 决策记录补「代价与可评估性」 | accepted |
+| [ADR-0011](ADR-0011-adopt-existing-repos.md) | 存量仓接入用 adopt 自动化 | accepted |
 
 ## 状态词
 

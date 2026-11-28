@@ -192,6 +192,15 @@ class AdoptTest(unittest.TestCase):
         # 旧 H1 标题不得作为内容残留。
         self.assertNotIn("旧仓 Agent 指南", owner)
 
+    def test_repo_name_from_worktree_gitfile(self) -> None:
+        # adopt 按工作流在 worktree 中执行，仓名必须取主仓目录而非工作副本名。
+        (self.root / ".git").write_text(
+            "gitdir: C:/work/main-repo/.git/worktrees/demo\n", encoding="utf-8"
+        )
+        adopt_repo(self.root)
+        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        self.assertEqual(data["repo"]["name"], "main-repo")
+
     def test_entry_dedups_list_items_individually(self) -> None:
         (self.root / "AGENTS.md").write_text(
             LEGACY_AGENTS.replace(

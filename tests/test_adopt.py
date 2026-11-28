@@ -1,0 +1,196 @@
+"""adopt 存量仓接入自动化验收测试。"""
+
+from __future__ import annotations
+
+import tomllib
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from governance_lib.adopt import adopt_repo
+
+LEGACY_AGENTS = """# 旧仓 Agent 指南
+
+本文件是 Agent 的入口索引：只保留核心规范、硬性约束和权威文档矩阵。
+
+## 1. 核心规范
+
+- 任何业务行为先有可审查的规范，再由测试转成可验收条件，最后才写实现。
+- 修改任何 Markdown 前完整阅读 DOCUMENT_FORMAT 与 DOCUMENT_GOVERNANCE。
+
+## 2. 硬性约束
+
+- Git 本地写操作一律直接执行，仅远端操作需要明确授权。
+- 评测执行面默认离线：用例与夹具一律走 Fake，禁止真实外部副作用。
+- 指标口径以指标注册表为唯一权威。
+
+## 3. 权威文档矩阵
+
+| 主题 | 唯一权威来源 |
+|---|---|
+| 环境变量 | `docs/tech/ENVIRONMENT.md` |
+"""
+
+LEGACY_PRE_COMMIT = """repos:
+  - repo: local
+    hooks:
+      - id: document-format
+        name: 文档格式检查
+        entry: python scripts/check_document_format.py --staged
+        language: system
+        pass_filenames: false
+      - id: commit-message
+        name: 提交信息检查
+        entry: python scripts/check_commit_message.py
+        language: system
+        stages: [commit-msg]
+      - id: no-sync-io
+        name: 禁止同步 I/O
+        entry: python scripts/check_async_io.py
+        language: system
+        pass_filenames: false
+        files: '^src/'
+"""
+
+
+def _write_legacy_repo(root: Path) -> None:
+    """构造 eval 形态的存量仓：旧入口、旧钩子、重号 ADR、worktree 与 out 目录。"""
+    (root / "AGENTS.md").write_text(LEGACY_AGENTS, encoding="utf-8")
+    (root / "CLAUDE.md").write_text(LEGACY_AGENTS, encoding="utf-8")
+    (root / ".pre-commit-config.yaml").write_text(LEGACY_PRE_COMMIT, encoding="utf-8")
+    decisions = root / "docs" / "decisions"
+    decisions.mkdir(parents=True, exist_ok=True)
+    (root / "docs" / "tech").mkdir(parents=True, exist_ok=True)
+    (decisions / "ADR-0001-existing-decision.md").write_text(
+        "# ADR-0001 — 存量决策\n\n## 决策\n\n已有取舍。\n", encoding="utf-8"
+    )
+    (root / "docs" / "tech" / "ENVIRONMENT.md").write_text(
+        "# ENVIRONMENT\n\n| 适用范围 | 键 |\n| 不负责 | 值 |\n\n## 1. 键清单\n",
+        encoding="utf-8",
+    )
+    (root / ".env.example").write_text("KEY=\n", encoding="utf-8")
+    (root / "docs" / "guides").mkdir(parents=True, exist_ok=True)
+    (root / "docs" / "guides" / "DEVELOPMENT.md").write_text(
+        "# DEVELOPMENT\n\n| 适用范围 | 流程 |\n| 不负责 | 行为 |\n\n## 1. 入门\n",
+        encoding="utf-8",
+    )
+    (root / ".claude" / "worktree" / "demo" / "docs").mkdir(parents=True, exist_ok=True)
+    (root / ".claude" / "worktree" / "demo" / "docs" / "CHANGELOG.md").write_text(
+        "# CHANGELOG\n\n- 通过 passed 2026-01-01\n", encoding="utf-8"
+    )
+    (root / "out").mkdir(parents=True, exist_ok=True)
+    (root / "out" / "notes.md").write_text("# notes\n", encoding="utf-8")
+
+
+class AdoptTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name) / "repo"
+        self.root.mkdir()
+        _write_legacy_repo(self.root)
+
+    def test_adopt_creates_config_and_managed_docs(self) -> None:
+        actions = adopt_repo(self.root)
+        self.assertTrue((self.root / "governance.toml").exists())
+        self.assertTrue((self.root / "docs" / "contracts" / "governance-toml.md").exists())
+        self.assertTrue((self.root / "docs" / "guides" / "SDD.md").exists())
+        self.assertTrue(actions)
+
+    def test_config_gets_repo_name_and_exclusions(self) -> None:
+        adopt_repo(self.root)
+        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        self.assertEqual(data["repo"]["name"], "repo")
+        self.assertIn(".claude/worktree/", data["excluded_prefixes"])
+        self.assertIn("out/", data["excluded_prefixes"])
+
+    def test_pre_commit_merges_governance_hooks_and_removes_synonyms(self) -> None:
+        adopt_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertIn("governance-commit-msg", text)
+        self.assertIn("governance-staged-fast", text)
+        self.assertIn("governance-verify", text)
+        self.assertNotIn("check_document_format.py", text)
+        self.assertNotIn("check_commit_message.py", text)
+        # 同义名单之外的钩子保留
+        self.assertIn("check_async_io.py", text)
+
+    def test_eof_fixer_gets_managed_exclude(self) -> None:
+        (self.root / ".pre-commit-config.yaml").write_text(
+            LEGACY_PRE_COMMIT
+            + """
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: end-of-file-fixer
+""",
+            encoding="utf-8",
+        )
+        adopt_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertIn("guard-git-write", text)
+        self.assertIn("governance-toml", text)
+
+    def test_ruff_hooks_get_hooks_dir_exclude(self) -> None:
+        (self.root / ".pre-commit-config.yaml").write_text(
+            LEGACY_PRE_COMMIT
+            + """
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+""",
+            encoding="utf-8",
+        )
+        adopt_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertEqual(text.count(r"exclude: ^\.claude/hooks/"), 2)
+
+    def test_atomic_layers_gain_governance_layer(self) -> None:
+        adopt_repo(self.root)
+        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        layers = {layer["name"] for layer in data["atomic"]["layer"]}
+        self.assertIn("governance", layers)
+
+    def test_entry_rebuilt_with_owner_section(self) -> None:
+        adopt_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- governance:intro begin -->", text)
+        self.assertIn("## 本仓专属", text)
+        # 本仓特有内容保留
+        self.assertIn("评测执行面默认离线", text)
+        # 与平台重复的通用内容被去重（相似度 >= 阈值）
+        self.assertNotIn("本文件是 Agent 的入口索引", text)
+        self.assertEqual(
+            (self.root / "AGENTS.md").read_text(encoding="utf-8"),
+            (self.root / "CLAUDE.md").read_text(encoding="utf-8"),
+        )
+        # 候选清单文件落盘
+        self.assertTrue((self.root / ".governance-adopt-candidates.txt").exists())
+
+    def test_conflicting_baseline_adr_renumbered(self) -> None:
+        adopt_repo(self.root)
+        decisions = self.root / "docs" / "decisions"
+        self.assertFalse((decisions / "ADR-0001-governance-baseline.md").exists())
+        self.assertTrue((decisions / "ADR-0002-governance-baseline.md").exists())
+        text = (decisions / "ADR-0002-governance-baseline.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("# ADR-0002"))
+        # 存量 ADR 未被动过
+        self.assertTrue((decisions / "ADR-0001-existing-decision.md").exists())
+
+    def test_adopt_is_idempotent(self) -> None:
+        adopt_repo(self.root)
+        snapshot = {
+            path: path.read_text(encoding="utf-8")
+            for path in sorted(self.root.rglob("*"))
+            if path.is_file() and ".governance-adopt-candidates" not in path.name
+        }
+        adopt_repo(self.root)
+        for path, before in snapshot.items():
+            self.assertEqual(before, path.read_text(encoding="utf-8"), path.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

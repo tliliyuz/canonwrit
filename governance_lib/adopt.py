@@ -6,10 +6,13 @@
 
 from __future__ import annotations
 
+import json
 import re
+import tomllib
 from pathlib import Path
 
 from . import pack
+from .config import load_config
 from .pack import init_repo
 
 # 与平台检查同义的存量 pre-commit 钩子：id 或 entry 命中即移除。
@@ -29,6 +32,16 @@ CANDIDATES_FILE = ".governance-adopt-candidates.txt"
 
 COVERED_SIMILARITY = 0.7
 GRAY_SIMILARITY = 0.3
+
+HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
+TABLE_ROW_RE = re.compile(r"^\s*\|")
+FENCE_RE = re.compile(r"^\s*(```|~~~)")
+
+GOVERNANCE_LAYER = (
+    '[[atomic.layer]]\nname = "governance"\n'
+    'patterns = ["governance.toml", ".pre-commit-config.yaml", ".claude/"]'
+)
 
 
 def adopt_repo(root: str | Path) -> list[str]:
@@ -215,6 +228,17 @@ def _converge_config(root: Path) -> list[str]:
     updated = text
     actions: list[str] = []
 
+    detected = _detect_pack(root)
+    updated, pack_changed = _set_pack(updated, detected)
+    if pack_changed:
+        actions.append(f"[repo] pack 设为 {detected}")
+
+    layers = _render_pack_layers(detected)
+    with_layers = _replace_atomic_layers(updated, layers)
+    if with_layers != updated:
+        actions.append(f"原子层重建为 {detected} 包定义并追加 governance 层")
+    updated = with_layers
+
     missing = [
         prefix
         for prefix in DETECTABLE_EXCLUSIONS
@@ -224,14 +248,59 @@ def _converge_config(root: Path) -> list[str]:
         updated = _append_excluded_prefixes(updated, missing)
         actions.append(f"excluded_prefixes 追加 {', '.join(missing)}")
 
-    if 'name = "governance"' not in updated and "name = \"governance\"" not in updated:
-        layer_block = '\n[[atomic.layer]]\nname = "governance"\npatterns = ["governance.toml", ".pre-commit-config.yaml", ".claude/"]\n'
-        updated = updated.rstrip("\n") + "\n" + layer_block
-        actions.append("原子层追加 governance 层")
-
     if updated != text:
         path.write_text(updated, encoding="utf-8", newline="\n")
     return actions
+
+
+def _detect_pack(root: Path) -> str:
+    """按仓内信号选择技术包；无法判断时沿用 python-service 默认。"""
+    if (root / "pnpm-workspace.yaml").exists() or (root / "turbo.json").exists():
+        return "ts-monorepo"
+    if (root / "package.json").exists() and (
+        (root / "apps").is_dir() or (root / "packages").is_dir()
+    ):
+        return "ts-monorepo"
+    return "python-service"
+
+
+def _set_pack(text: str, pack_name: str) -> tuple[str, bool]:
+    updated, count = re.subn(r'(?m)^pack = ".*"$', f'pack = "{pack_name}"', text, count=1)
+    if count == 0:
+        return text, False
+    return updated, updated != text
+
+
+def _render_pack_layers(pack_name: str) -> str:
+    pack_path = pack.PLATFORM_ROOT / "packs" / f"{pack_name}.toml"
+    data = tomllib.loads(pack_path.read_text(encoding="utf-8"))
+    blocks: list[str] = []
+    for layer in data.get("atomic", {}).get("layer", ()):
+        patterns = ", ".join(json.dumps(item, ensure_ascii=False) for item in layer["patterns"])
+        name = json.dumps(layer["name"], ensure_ascii=False)
+        blocks.append(f"[[atomic.layer]]\nname = {name}\npatterns = [{patterns}]")
+    blocks.append(GOVERNANCE_LAYER)
+    return "\n\n".join(blocks)
+
+
+def _strip_atomic_layers(text: str) -> str:
+    out: list[str] = []
+    skipping = False
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if stripped == "[[atomic.layer]]":
+            skipping = True
+            continue
+        if skipping and stripped.startswith("[") and stripped != "[[atomic.layer]]":
+            skipping = False
+        if skipping:
+            continue
+        out.append(line)
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def _replace_atomic_layers(text: str, layers: str) -> str:
+    return _strip_atomic_layers(text).rstrip("\n") + "\n\n" + layers + "\n"
 
 
 def _append_excluded_prefixes(text: str, prefixes: list[str]) -> str:
@@ -260,39 +329,132 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
     if "<!-- governance:intro begin -->" in text and "## 本仓专属" in text:
         return []
 
-    paragraphs = _split_paragraphs(text)
-    platform_text = "\n".join(
-        block for block in pack.managed_blocks()
-    ) + "\n" + "\n".join(
-        pack.managed_doc_text(spec.path)
-        for spec in pack.managed_docs()
-    )
-    owner_parts: list[str] = []
-    for paragraph in paragraphs:
-        score = _similarity(paragraph, platform_text)
-        if score >= COVERED_SIMILARITY:
-            continue
-        if score < GRAY_SIMILARITY:
-            owner_parts.append(paragraph)
-        else:
-            owner_parts.append(paragraph)
-            candidates.append(f"入口段落与平台内容相似度处于灰区（{score:.2f}），已保留原文待裁决：{paragraph[:40]}…")
+    corpus = _platform_corpus()
+    owner_blocks = _owner_blocks(text, corpus, candidates)
+    owner = "\n\n".join(owner_blocks).strip()
 
-    blocks = "\n\n".join(pack.render_block(topic) for topic in pack.ENTRY_TOPICS)
-    owner = "\n\n".join(owner_parts)
+    config = load_config(root)
+    owner_body = owner if owner else "- 无。"
     owner_section = (
-        "## 本仓专属\n\n> 本节由 `governance sync` 跳过，只写本仓差异。\n\n" + owner
-        if owner
-        else "## 本仓专属\n\n> 本节由 `governance sync` 跳过，只写本仓差异。\n\n- 无。\n"
+        "## 本仓专属\n\n> 本节由 `governance sync` 跳过，只写本仓差异。\n\n" + owner_body
     )
+    blocks = "\n\n".join(pack.render_block(topic) for topic in pack.ENTRY_TOPICS)
     content = f"# Agent 指南\n\n{blocks}\n\n{owner_section}"
+
+    owner_lines = len(owner_section.splitlines())
+    if owner_lines > config.entry_max_owner_lines:
+        candidates.append(
+            f"「本仓专属」共 {owner_lines} 行，超过上限 {config.entry_max_owner_lines}；"
+            "请把详细说明迁到 docs/ 下的权威文档，入口只保留硬约束与索引"
+        )
+    total_lines = len(content.splitlines())
+    if total_lines > config.entry_max_lines:
+        candidates.append(
+            f"入口共 {total_lines} 行，超过上限 {config.entry_max_lines}；请精简本仓专属或外移通用内容"
+        )
+
     for name in ("AGENTS.md", "CLAUDE.md"):
         (root / name).write_text(content, encoding="utf-8", newline="\n")
     return [f"重建 {name} 为受管块加本仓专属" for name in ("AGENTS.md", "CLAUDE.md")]
 
 
-def _split_paragraphs(text: str) -> list[str]:
-    return [paragraph for paragraph in re.split(r"\n\s*\n", text) if paragraph.strip()]
+def _platform_corpus() -> str:
+    return "\n".join(pack.managed_blocks()) + "\n" + "\n".join(
+        pack.managed_doc_text(spec.path) for spec in pack.managed_docs()
+    )
+
+
+def _owner_blocks(text: str, corpus: str, candidates: list[str]) -> list[str]:
+    """按标题分块、按条目去重，产出不含 H1/H2 的本仓专属正文。
+
+    旧入口的标题由平台受管块提供：H1 直接丢弃，其余标题在正文存活时统一
+    降为 H3，避免块外出现第二个二级标题。列表项逐条比对，整段列表不再被
+    少量本仓条目稀释成一个「未覆盖」大段。
+    """
+    blocks: list[str] = []
+    seen: set[str] = set()
+    for heading, body in _split_heading_units(text):
+        kept: list[str] = []
+        for item in _split_items(body):
+            score = _similarity(item, corpus)
+            if score >= COVERED_SIMILARITY:
+                continue
+            normalized = re.sub(r"\s+", "", item)
+            if normalized in seen:
+                continue
+            seen.add(normalized)
+            kept.append(item)
+            if score >= GRAY_SIMILARITY:
+                preview = re.sub(r"\s+", " ", item).strip()[:40]
+                candidates.append(
+                    f"入口段落与平台内容相似度处于灰区（{score:.2f}），已保留原文待裁决：{preview}…"
+                )
+        if not kept:
+            continue
+        rendered = "\n\n".join(kept)
+        if heading and not heading.startswith("# "):
+            _, title = _heading_parts(heading)
+            rendered = f"### {title}\n\n{rendered}"
+        blocks.append(rendered)
+    return blocks
+
+
+def _split_heading_units(text: str) -> list[tuple[str | None, list[str]]]:
+    """按任意级别标题切块；每块是标题行（或 None）与其后到下一个标题前的正文。"""
+    units: list[tuple[str | None, list[str]]] = []
+    heading: str | None = None
+    body: list[str] = []
+    for line in text.split("\n"):
+        if HEADING_RE.match(line):
+            if heading is not None or any(item.strip() for item in body):
+                units.append((heading, body))
+            heading = line
+            body = []
+        else:
+            body.append(line)
+    if heading is not None or any(item.strip() for item in body):
+        units.append((heading, body))
+    return units
+
+
+def _heading_parts(line: str) -> tuple[int, str]:
+    match = HEADING_RE.match(line)
+    if match is None:
+        return (0, line)
+    return (len(match.group(1)), match.group(2).strip())
+
+
+def _split_items(lines: list[str]) -> list[str]:
+    """把正文切成独立条目：空行分段、列表项逐条、表格整体、代码块整体。"""
+    items: list[str] = []
+    current: list[str] = []
+    in_fence = False
+    in_table = False
+    for line in lines:
+        if FENCE_RE.match(line):
+            in_fence = not in_fence
+            current.append(line)
+            continue
+        if in_fence:
+            current.append(line)
+            continue
+        if not line.strip():
+            if current:
+                items.append("\n".join(current))
+                current = []
+            in_table = False
+            continue
+        is_list = bool(LIST_ITEM_RE.match(line))
+        is_table = bool(TABLE_ROW_RE.match(line))
+        if is_list or (is_table and not in_table):
+            if current:
+                items.append("\n".join(current))
+                current = []
+        in_table = is_table
+        current.append(line)
+    if current:
+        items.append("\n".join(current))
+    return items
 
 
 def _similarity(paragraph: str, corpus: str) -> float:

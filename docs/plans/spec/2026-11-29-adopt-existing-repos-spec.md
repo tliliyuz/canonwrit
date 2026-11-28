@@ -41,14 +41,18 @@ governance adopt --repo <仓>
   exclude 时取并集。
 - ruff / ruff-format 追加 `exclude: ^\.claude/hooks/`，避免平台托管的
   `guard-git-write.py` 被格式化改写；已有 exclude 时跳过。
-- 原子层：config 中追加 `[[atomic.layer]] name="governance"`，patterns 为
-  `governance.toml`、`.pre-commit-config.yaml`、`.claude/`；已存在同名层跳过。
+- 原子层：删除初稿中的示例层，按探测到的技术包重建 `[[atomic.layer]]`，并
+  追加 `governance` 层（patterns 为 `governance.toml`、
+  `.pre-commit-config.yaml`、`.claude/`）。
 
 ### 2.3 配置收敛
 
 对生成的 `governance.toml`：
 
 - `[repo] name` 回填目标仓目录名（init 已做，adopt 校验）。
+- 技术包探测：存在 `pnpm-workspace.yaml` 或 `turbo.json`，或同时存在
+  `package.json` 与 `apps/`/`packages/` 目录时判为 `ts-monorepo`；否则沿用
+  初稿的 `python-service`。探测结果写入 `[repo] pack`，原子层按该包定义重建。
 - 探测目录并追加 `excluded_prefixes`：`.claude/worktree/`、`out/`、
   `artifacts/`、`runs/` 存在即加入；已登记的前缀不重复。
 
@@ -56,16 +60,19 @@ governance adopt --repo <仓>
 
 输入为旧 `AGENTS.md` 正文（缺失时跳过本步）：
 
-1. 把旧正文按空行切分为段落。
-2. 对每段与平台受管文本（入口块全文与受管文档正文）做相似度：
-   归一化空白后字符 3-gram 的 containment（段落 3-gram 被语料覆盖的占比）
+1. 按任意级别标题切块，每块是标题行与其后到下一个标题前的正文；块内再按
+   空行、列表项、表格与代码块切成条目——列表必须逐条比对，否则少量本仓
+   条目会把整段列表稀释成「未覆盖」。
+2. 对每个条目与平台受管文本（入口块全文与受管文档正文）做相似度：
+   归一化空白后字符 3-gram 的 containment（条目 3-gram 被语料覆盖的占比）
    ≥ 0.7 判为「平台已覆盖」，丢弃；< 0.3 判为本仓特有，保留；其余进入灰区，
-   保留并记入候选。用 containment 而非 Jaccard，是因为旧入口段落远短于语料，
-   Jaccard 会被整体语料稀释到接近 0，无法识别真正重复的段落。
-3. 保留段落全部迁入 `## 本仓专属`（含引导行）；总入口行数超
-   `max_lines` 或专属块超 `max_owner_lines` 时保留原文并输出超限候选，
-   不截断、不删除。
-4. 重建后写入 AGENTS.md 与 CLAUDE.md（同内容）。
+   保留并记入候选。用 containment 而非 Jaccard，是因为旧入口条目远短于语料，
+   Jaccard 会被整体语料稀释到接近 0，无法识别真正重复的条目。
+3. 旧 H1 标题由平台提供，丢弃；其余标题仅在该块存在保留条目时保留，并统一
+   降为 H3，避免受管块外出现第二个二级标题或孤立标题。
+4. 保留条目迁入 `## 本仓专属`（含引导行）；专属块超 `max_owner_lines` 或总
+   入口行数超 `max_lines` 时保留原文并输出超限候选，不截断、不删除。
+5. 重建后写入 AGENTS.md 与 CLAUDE.md（同内容）。
 
 已符合「四受管块 + 本仓专属」结构的入口直接跳过（幂等）。
 

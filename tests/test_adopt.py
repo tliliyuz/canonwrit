@@ -180,6 +180,59 @@ class AdoptTest(unittest.TestCase):
         # 存量 ADR 未被动过
         self.assertTrue((decisions / "ADR-0001-existing-decision.md").exists())
 
+    def test_entry_has_single_h1_and_no_owner_h2(self) -> None:
+        adopt_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        h1_lines = [line for line in text.splitlines() if line.startswith("# ")]
+        self.assertEqual(len(h1_lines), 1)
+        self.assertTrue(text.startswith("# Agent 指南"))
+        owner = text.split("## 本仓专属", 1)[1]
+        # 本仓专属内不得出现二级标题（受管块之外只允许本仓专属一个 H2）。
+        self.assertNotIn("\n## ", owner)
+        # 旧 H1 标题不得作为内容残留。
+        self.assertNotIn("旧仓 Agent 指南", owner)
+
+    def test_entry_dedups_list_items_individually(self) -> None:
+        (self.root / "AGENTS.md").write_text(
+            LEGACY_AGENTS.replace(
+                "- 指标口径以指标注册表为唯一权威。",
+                "- 指标口径以指标注册表为唯一权威。\n- 评测执行面默认离线：用例与夹具一律走 Fake。",
+            ),
+            encoding="utf-8",
+        )
+        adopt_repo(self.root)
+        owner = (self.root / "AGENTS.md").read_text(encoding="utf-8").split(
+            "## 本仓专属", 1
+        )[1]
+        # 平台已覆盖的条目按行去重，本仓特有条目保留。
+        self.assertNotIn("任何业务行为先有可审查的规范", owner)
+        self.assertIn("评测执行面默认离线", owner)
+        self.assertIn("指标口径以指标注册表为唯一权威", owner)
+
+    def test_ts_monorepo_pack_detected(self) -> None:
+        (self.root / "pnpm-workspace.yaml").write_text(
+            "packages:\n  - 'apps/*'\n", encoding="utf-8"
+        )
+        (self.root / "packages").mkdir()
+        adopt_repo(self.root)
+        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        self.assertEqual(data["repo"]["pack"], "ts-monorepo")
+        layers = [layer["name"] for layer in data["atomic"]["layer"]]
+        self.assertIn("web", layers)
+        self.assertIn("governance", layers)
+
+    def test_over_budget_owner_content_reported(self) -> None:
+        extra = "\n\n## 4. 本仓专属约束\n\n" + "\n".join(
+            f"- 本仓唯一约束 {index}：不可被平台通用规范覆盖的内容。" for index in range(45)
+        )
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            (self.root / name).write_text(LEGACY_AGENTS + extra, encoding="utf-8")
+        adopt_repo(self.root)
+        candidates = (self.root / ".governance-adopt-candidates.txt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("超过上限", candidates)
+
     def test_adopt_is_idempotent(self) -> None:
         adopt_repo(self.root)
         snapshot = {

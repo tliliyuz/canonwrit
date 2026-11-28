@@ -49,6 +49,10 @@ source = "docs/guides/DOCUMENT_GOVERNANCE.md"
 path = "docs/tech/TIME_CONVENTIONS.md"
 source = "docs/tech/TIME_CONVENTIONS.md"
 
+[[managed_doc]]
+path = "docs/tech/ENVIRONMENT_CONVENTIONS.md"
+source = "docs/tech/ENVIRONMENT_CONVENTIONS.md"
+
 # --- B 类：写入 owner 文档的受管章节 ---------------------------------------
 
 [[section]]

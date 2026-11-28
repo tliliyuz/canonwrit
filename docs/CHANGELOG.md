@@ -4,7 +4,7 @@
 
 ## 2026-11-29
 
-- 环境变量落盘闭环：`env_keys` 在 `.env.example` 与 `ENVIRONMENT.md` 双向一致之外，新增「本机 `.env` 存在时须覆盖 `.env.example` 全部键」的校验，键行必须存在、值可为空；`.env` 不存在时跳过，CI 与新克隆不受影响。新增配置键 `env_local`（默认 `.env`）。入口硬约束的密钥条改为「触发即落盘」：值无论来自会话口述、peer 还是外部文档，同一会话内写入本机 `.env`，并在 `.env.example` 与 `ENVIRONMENT.md` 登记键名与读取方，之后只按名引用，不把字面值留在命令或会话中。
+- 环境变量落盘闭环：`env_keys` 在 `.env.example` 与 `ENVIRONMENT.md` 双向一致之外，新增「本机 `.env` 存在时须覆盖 `.env.example` 全部键」的校验，键行必须存在、值可为空；`.env` 不存在时跳过，CI 与新克隆不受影响。新增配置键 `env_local`（默认 `.env`）。新增受管文档 `docs/tech/ENVIRONMENT_CONVENTIONS.md`，承载密钥从「被提供」到「被引用」的落盘与登记流程；入口硬约束只保留「只经 `.env` 注入、不进仓库」并指向该文档。
 
 ## 2026-11-28
 

@@ -7,8 +7,10 @@
 |---|---|
 | [architecture.md](architecture.md) | 三层模型、组件职责、三层钩子、契约打包与分发四类 |
 | [TIME_CONVENTIONS.md](TIME_CONVENTIONS.md) | 时间与时区：存储、解析、展示与业务时区口径 |
+| [ENVIRONMENT_CONVENTIONS.md](ENVIRONMENT_CONVENTIONS.md) | 环境变量与密钥：键登记、本机落盘与按名引用 |
 
 ## 阅读顺序
 
 先读 [architecture](architecture.md) 看分层与组件；涉及时间的存储、解析与展示时读
-[TIME_CONVENTIONS](TIME_CONVENTIONS.md)。决策由来见 [`../decisions/`](../decisions/README.md)。
+[TIME_CONVENTIONS](TIME_CONVENTIONS.md)，涉及密钥等敏感值时读
+[ENVIRONMENT_CONVENTIONS](ENVIRONMENT_CONVENTIONS.md)。决策由来见 [`../decisions/`](../decisions/README.md)。

@@ -229,9 +229,14 @@ def _converge_config(root: Path) -> list[str]:
     actions: list[str] = []
 
     detected = _detect_pack(root)
-    updated, pack_changed = _set_pack(updated, detected)
+    updated, pack_changed = _set_repo_value(updated, "pack", detected)
     if pack_changed:
         actions.append(f"[repo] pack 设为 {detected}")
+
+    name = _repo_name(root)
+    updated, name_changed = _set_repo_value(updated, "name", name)
+    if name_changed:
+        actions.append(f"[repo] name 回填为 {name}")
 
     layers = _render_pack_layers(detected)
     with_layers = _replace_atomic_layers(updated, layers)
@@ -264,11 +269,32 @@ def _detect_pack(root: Path) -> str:
     return "python-service"
 
 
-def _set_pack(text: str, pack_name: str) -> tuple[str, bool]:
-    updated, count = re.subn(r'(?m)^pack = ".*"$', f'pack = "{pack_name}"', text, count=1)
+def _repo_name(root: Path) -> str:
+    """仓名取主仓目录：adopt 在 worktree 中执行时不能用工作副本目录名。"""
+    dot_git = root / ".git"
+    if dot_git.is_file():
+        content = dot_git.read_text(encoding="utf-8", errors="replace").strip()
+        if content.startswith("gitdir:"):
+            gitdir = Path(content.split(":", 1)[1].strip())
+            if not gitdir.is_absolute():
+                gitdir = (root / gitdir).resolve()
+            # worktree 的 gitdir 形如 <主仓>/.git/worktrees/<名称>。
+            if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
+                return gitdir.parent.parent.parent.name
+    return root.name
+
+
+def _set_repo_value(text: str, key: str, value: str) -> tuple[str, bool]:
+    """只改 [repo] 段内指定键，避免误改原子层的 name 键。"""
+    section = re.search(r"(?ms)^\[repo\]\n(.*?)(?=^\[|\Z)", text)
+    if section is None:
+        return text, False
+    body, count = re.subn(
+        rf'(?m)^{key} = ".*"$', f'{key} = "{value}"', section.group(0), count=1
+    )
     if count == 0:
         return text, False
-    return updated, updated != text
+    return text[: section.start()] + body + text[section.end() :], body != section.group(0)
 
 
 def _render_pack_layers(pack_name: str) -> str:

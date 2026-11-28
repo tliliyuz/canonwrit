@@ -49,7 +49,8 @@ governance adopt --repo <仓>
 
 对生成的 `governance.toml`：
 
-- `[repo] name` 回填目标仓目录名（init 已做，adopt 校验）。
+- `[repo] name` 回填主仓目录名：adopt 按工作流在 worktree 中执行，名称取
+  `.git` 文件指向的主仓目录，而非工作副本目录。
 - 技术包探测：存在 `pnpm-workspace.yaml` 或 `turbo.json`，或同时存在
   `package.json` 与 `apps/`/`packages/` 目录时判为 `ts-monorepo`；否则沿用
   初稿的 `python-service`。探测结果写入 `[repo] pack`，原子层按该包定义重建。

@@ -43,9 +43,10 @@
    检查同义的存量钩子（文档格式、归属、ADR 治理、入口镜像、commit-msg 署名）
    按已知的 id/entry 名单移除；`end-of-file-fixer` 与 ruff 类格式化钩子对受管
    文档与 `.claude/hooks/` 加 exclude；原子层追加 `governance` 层。
-3. **配置收敛**：`[repo] name` 回填为目标仓名；按仓内信号探测技术包（Python
-   服务仓 / TypeScript 单仓）写入 `[repo] pack` 并按该包重建原子层；按目录
-   探测自动补 `excluded_prefixes`（存在 `.claude/worktree/`、`out/` 等即排除）。
+3. **配置收敛**：`[repo] name` 回填为主仓目录名（worktree 中不取工作副本名）；
+   按仓内信号探测技术包（Python 服务仓 / TypeScript 单仓）写入 `[repo] pack`
+   并按该包重建原子层；按目录探测自动补 `excluded_prefixes`（存在
+   `.claude/worktree/`、`out/` 等即排除）。
 4. **ADR 重号**：init 生成的治理基线 ADR 与存量编号冲突时自动改号为下一
    空闲编号，并同步正文 H1；索引登记留作失败项提示。
 5. **候选清单**：无法机械裁决的项（受管章节固定编号与 owner 章节冲突、

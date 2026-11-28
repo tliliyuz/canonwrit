@@ -4,7 +4,7 @@
 
 ## 2026-11-29
 
-- 新增 `governance adopt --repo <仓>`：面向已有自建治理文档与钩子的存量仓一次性接入。复用 `init` 的全部分发能力后，再做机械迁移——钩子合并（注入 governance 三层钩子、按名单移除同义钩子、`end-of-file-fixer` 与 ruff 类钩子对受管文档与 `.claude/hooks/` 加 exclude）、配置收敛（探测技术包并写入 `[repo] pack`、按该包重建原子层、探测 `.claude/worktree/`、`out/` 等目录补 `excluded_prefixes`）、入口重建（按标题分块、列表逐条比对平台受管文本做 3-gram containment 去重，旧 H1 丢弃、保留标题降为 H3，其余迁入 `## 本仓专属`）、ADR 重号（治理基线 ADR 与存量编号冲突时改号）。无法机械裁决的语义项（灰区条目、专属块超预算、索引未登记）写入 `.governance-adopt-candidates.txt` 交负责人裁决，`adopt` 不伪造 `verify` 通过。验收测试从 112 项增至 125 项，规格 `docs/plans/spec/2026-11-29-adopt-existing-repos-spec.md`，决策 [ADR-0011](decisions/ADR-0011-adopt-existing-repos.md)。
+- 新增 `governance adopt --repo <仓>`：面向已有自建治理文档与钩子的存量仓一次性接入。复用 `init` 的全部分发能力后，再做机械迁移——钩子合并（注入 governance 三层钩子、按名单移除同义钩子、`end-of-file-fixer` 与 ruff 类钩子对受管文档与 `.claude/hooks/` 加 exclude）、配置收敛（`[repo] name` 取主仓目录名而非 worktree 目录、探测技术包并写入 `[repo] pack`、按该包重建原子层、探测 `.claude/worktree/`、`out/` 等目录补 `excluded_prefixes`）、入口重建（按标题分块、列表逐条比对平台受管文本做 3-gram containment 去重，旧 H1 丢弃、保留标题降为 H3，其余迁入 `## 本仓专属`）、ADR 重号（治理基线 ADR 与存量编号冲突时改号）。无法机械裁决的语义项（灰区条目、专属块超预算、索引未登记）写入 `.governance-adopt-candidates.txt` 交负责人裁决，`adopt` 不伪造 `verify` 通过。验收测试从 112 项增至 126 项，规格 `docs/plans/spec/2026-11-29-adopt-existing-repos-spec.md`，决策 [ADR-0011](decisions/ADR-0011-adopt-existing-repos.md)。
 - 环境变量落盘闭环：`env_keys` 在 `.env.example` 与 `ENVIRONMENT.md` 双向一致之外，新增「本机 `.env` 存在时须覆盖 `.env.example` 全部键」的校验，键行必须存在、值可为空；`.env` 不存在时跳过，CI 与新克隆不受影响。新增配置键 `env_local`（默认 `.env`）。新增受管文档 `docs/tech/ENVIRONMENT_CONVENTIONS.md`，承载密钥从「被提供」到「被引用」的落盘与登记流程；入口硬约束只保留「只经 `.env` 注入、不进仓库」并指向该文档。
 
 ## 2026-11-28

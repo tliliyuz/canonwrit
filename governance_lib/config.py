@@ -81,6 +81,7 @@ class Config:
     decisions_dir: str = "docs/decisions"
     env_example: str = ".env.example"
     environment_doc: str = "docs/tech/ENVIRONMENT.md"
+    env_local: str = ".env"
     layers: tuple[tuple[str, tuple[str, ...]], ...] = DEFAULT_LAYERS
     closing_layers: frozenset[str] = frozenset({"tests", "docs"})
     max_implementation_layers: int = 1
@@ -123,7 +124,8 @@ def load_config(repo_root: str | Path) -> Config:
     # 也被兼容读取，避免 TOML 键序错误导致配置静默丢失。
     for section in (pack_data, repo_data):
         for key in ("excluded_prefixes", "numbered_docs", "authority_docs", "history_docs",
-                    "deprecated_docs", "decisions_dir", "env_example", "environment_doc"):
+                    "deprecated_docs", "decisions_dir", "env_example", "environment_doc",
+                    "env_local"):
             if key not in repo_data and key in section.get("checks", {}):
                 repo_data.setdefault(key, section["checks"][key])
 
@@ -185,6 +187,7 @@ def load_config(repo_root: str | Path) -> Config:
         decisions_dir=_key("decisions_dir", Config.decisions_dir),
         env_example=_key("env_example", Config.env_example),
         environment_doc=_key("environment_doc", Config.environment_doc),
+        env_local=_key("env_local", Config.env_local),
         layers=layers,
         closing_layers=frozenset(closing),
         max_implementation_layers=int(max_layers),

@@ -363,6 +363,41 @@ class EnvKeysTest(BaseCase):
         failures = repo_check(repo, "env_keys")
         self.assertTrue(any("不存在" in message for message in failures))
 
+    def test_local_env_covering_declared_keys_passes(self) -> None:
+        repo = self.clean_repo()
+        (repo.root / ".env").write_text("MEMHUB_KB_DB_URL=\n", encoding="utf-8")
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+    def test_local_env_absent_skips_local_side(self) -> None:
+        """本机 .env 不存在（新克隆或 CI）时只做入库文件比对。"""
+        self.assertEqual(repo_check(self.clean_repo(), "env_keys"), [])
+
+    def test_local_env_missing_declared_key_fails(self) -> None:
+        repo = self.clean_repo()
+        (repo.root / ".env").write_text("OTHER_KEY=value\n", encoding="utf-8")
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(
+            any("MEMHUB_KB_DB_URL" in message and ".env" in message for message in failures),
+            failures,
+        )
+
+    def test_local_env_extra_keys_pass(self) -> None:
+        repo = self.clean_repo()
+        (repo.root / ".env").write_text(
+            "MEMHUB_KB_DB_URL=\nLOCAL_ONLY=dev\n", encoding="utf-8"
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+    def test_env_local_config_override(self) -> None:
+        repo = self.clean_repo()
+        (repo.root / ".env.local").write_text("OTHER=\n", encoding="utf-8")
+        failures = repo_check(
+            repo, "env_keys", config=Config(env_local=".env.local")
+        )
+        self.assertTrue(
+            any("MEMHUB_KB_DB_URL" in message for message in failures), failures
+        )
+
 
 class AtomicLayersTest(BaseCase):
     def test_single_layer_passes(self) -> None:

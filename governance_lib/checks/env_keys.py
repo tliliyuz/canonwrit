@@ -1,12 +1,16 @@
-"""`.env.example` 与 `docs/tech/ENVIRONMENT.md` 键集双向一致检查。
+"""环境变量键集的入库一致与本地落盘检查。
 
-两侧都不存在时视为该仓没有环境变量面，跳过而不判失败；只存在一侧说明
-部署侧或事实侧缺失，判失败。
+三层约束：
+- `.env.example`（键清单）与 `docs/tech/ENVIRONMENT.md`（读取方事实）双向一致；
+- 本机 `.env` 存在时，其键集须覆盖 `.env.example` 声明的全部键，值可为空但键行
+  必须存在；`.env` 不存在（新克隆或 CI）时跳过本地侧。
+- `.env.example` 与 `ENVIRONMENT.md` 都不存在时视为该仓没有环境变量面，跳过。
 """
 
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from ..context import CheckContext
 
@@ -40,13 +44,42 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
     for key in sorted(doc_keys - env_keys):
         failures.append(f"{ctx.config.environment_doc} 的 {key} 未出现在 {ctx.config.env_example} 中")
 
+    _check_local(
+        ctx.config.env_local,
+        ctx.repo.root / ctx.config.env_local,
+        ctx.config.env_example,
+        env_keys,
+        failures,
+    )
 
-def _read_keys(path, pattern, label, failures) -> set[str]:
+
+def _check_local(
+    label: str, path: Path, declared_in: str, declared: set[str], failures: list[str]
+) -> None:
+    if not path.exists():
+        return
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        failures.append(f"{label} 无法读取：{exc}")
+        return
+    local_keys = _keys_from_text(text, ENV_KEY_RE)
+    for key in sorted(declared - local_keys):
+        failures.append(
+            f"本机 {label} 缺少 {declared_in} 声明的键 {key}（值可为空，但键行必须存在）"
+        )
+
+
+def _read_keys(path: Path, pattern: re.Pattern[str], label: str, failures: list[str]) -> set[str]:
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
         failures.append(f"{label} 无法读取：{exc}")
         return set()
+    return _keys_from_text(text, pattern)
+
+
+def _keys_from_text(text: str, pattern: re.Pattern[str]) -> set[str]:
     keys: set[str] = set()
     for raw_line in text.split("\n"):
         match = pattern.match(raw_line.rstrip("\r"))

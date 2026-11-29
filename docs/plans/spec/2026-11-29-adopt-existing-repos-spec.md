@@ -55,7 +55,9 @@ governance adopt --repo <仓>
   `package.json` 与 `apps/`/`packages/` 目录时判为 `ts-monorepo`；否则沿用
   初稿的 `python-service`。探测结果写入 `[repo] pack`，原子层按该包定义重建。
 - 探测目录并追加 `excluded_prefixes`：`.claude/worktree/`、`out/`、
-  `artifacts/`、`runs/` 存在即加入；已登记的前缀不重复。
+  `artifacts/`、`runs/` 在主仓或工作副本存在即加入；worktree 中未跟踪的
+  本地目录只存在于主仓，探测必须同时看 `.git` 文件指向的主仓目录。已登记的
+  前缀不重复。
 
 ### 2.4 入口重建
 
@@ -86,7 +88,9 @@ init 写入的 `docs/decisions/ADR-0001-governance-baseline.md` 若与存量 ADR
 ### 2.6 候选清单
 
 收集本次产生的裁决候选，按「文档裁决候选」格式打印到 stdout 并写入
-`.governance-adopt-candidates.txt`（Git 忽略，仅会话内使用）。固定候选：
+`.governance-adopt-candidates.txt`；写入后把文件名追加到 `.gitignore`
+（不存在则创建），确保候选文件不入库。上一轮候选已消解时删除残留文件。
+固定候选：
 
 - 灰区段落及其所属文件、行号。
 - 受管章节宿主文档（DEVELOPMENT）出现在 `numbered_docs` 中，提示固定
@@ -106,6 +110,7 @@ init 写入的 `docs/decisions/ADR-0001-governance-baseline.md` 若与存量 ADR
 | 场景 | 预期 |
 |---|---|
 | eval 形态样例仓（旧入口 + 自建钩子 + 重号 ADR + worktree） | 机械项全消，verify 只剩语义项，候选清单非空 |
+| worktree 执行且本地目录只在主仓（`.claude/worktree/`、`out/`） | `excluded_prefixes` 含两者；候选文件被 `.gitignore` 忽略 |
 | 对 adopt 过的仓再次 adopt | 无文件改动 |
 | 空仓 | 等价于 init |
 | 平台自测 | 全部通过 |

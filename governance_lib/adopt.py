@@ -244,10 +244,12 @@ def _converge_config(root: Path) -> list[str]:
         actions.append(f"原子层重建为 {detected} 包定义并追加 governance 层")
     updated = with_layers
 
+    bases = (root, _main_repo_root(root))
     missing = [
         prefix
         for prefix in DETECTABLE_EXCLUSIONS
-        if (root / prefix.rstrip("/")).exists() and f'"{prefix}"' not in updated
+        if any((base / prefix.rstrip("/")).exists() for base in bases)
+        and f'"{prefix}"' not in updated
     ]
     if missing:
         updated = _append_excluded_prefixes(updated, missing)
@@ -269,8 +271,8 @@ def _detect_pack(root: Path) -> str:
     return "python-service"
 
 
-def _repo_name(root: Path) -> str:
-    """仓名取主仓目录：adopt 在 worktree 中执行时不能用工作副本目录名。"""
+def _main_repo_root(root: Path) -> Path:
+    """主仓目录：adopt 在 worktree 中执行时，未跟踪的本地目录只存在于主仓。"""
     dot_git = root / ".git"
     if dot_git.is_file():
         content = dot_git.read_text(encoding="utf-8", errors="replace").strip()
@@ -280,8 +282,13 @@ def _repo_name(root: Path) -> str:
                 gitdir = (root / gitdir).resolve()
             # worktree 的 gitdir 形如 <主仓>/.git/worktrees/<名称>。
             if gitdir.parent.name == "worktrees" and gitdir.parent.parent.name == ".git":
-                return gitdir.parent.parent.parent.name
-    return root.name
+                return gitdir.parent.parent.parent
+    return root
+
+
+def _repo_name(root: Path) -> str:
+    """仓名取主仓目录：adopt 在 worktree 中执行时不能用工作副本目录名。"""
+    return _main_repo_root(root).name
 
 
 def _set_repo_value(text: str, key: str, value: str) -> tuple[str, bool]:
@@ -547,8 +554,26 @@ def _renumber_baseline_adr(root: Path, candidates: list[str]) -> list[str]:
 
 
 def _write_candidates(root: Path, candidates: list[str]) -> None:
+    path = root / CANDIDATES_FILE
     if not candidates:
+        if path.exists():
+            path.unlink()  # 上一轮的候选已消解，删除残留文件
         return
     lines = ["# 文档裁决候选（adopt 生成；本文件不入库）", ""]
     lines.extend(f"- {item}" for item in candidates)
-    (root / CANDIDATES_FILE).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    _ensure_gitignore_line(root, CANDIDATES_FILE)
+
+
+def _ensure_gitignore_line(root: Path, name: str) -> None:
+    """候选文件只供会话内裁决，必须被 Git 忽略。"""
+    path = root / ".gitignore"
+    if path.exists():
+        text = path.read_text(encoding="utf-8")
+        if name in {line.strip() for line in text.splitlines()}:
+            return
+        if text and not text.endswith("\n"):
+            text += "\n"
+        path.write_text(text + name + "\n", encoding="utf-8", newline="\n")
+        return
+    path.write_text(name + "\n", encoding="utf-8", newline="\n")

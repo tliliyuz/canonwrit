@@ -242,6 +242,36 @@ class AdoptTest(unittest.TestCase):
         )
         self.assertIn("超过上限", candidates)
 
+    def test_worktree_adopt_detects_main_repo_local_dirs(self) -> None:
+        # adopt 在 worktree 中执行时，未跟踪的 .claude/worktree/ 与 out/ 只存在于主仓；
+        # 排除前缀必须按主仓目录探测，否则 verify 会扫到其他 worktree 与本地产物。
+        import shutil
+
+        shutil.rmtree(self.root / ".claude" / "worktree")
+        shutil.rmtree(self.root / "out")
+        main = Path(self._tmp.name) / "main-repo"
+        (main / ".git" / "worktrees" / "demo").mkdir(parents=True)
+        (main / ".claude" / "worktree" / "other").mkdir(parents=True)
+        (main / "out").mkdir()
+        (self.root / ".git").write_text(
+            f"gitdir: {main}/.git/worktrees/demo\n", encoding="utf-8"
+        )
+        self.assertFalse((self.root / ".claude" / "worktree").exists())
+        self.assertFalse((self.root / "out").exists())
+        adopt_repo(self.root)
+        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        self.assertIn(".claude/worktree/", data["excluded_prefixes"])
+        self.assertIn("out/", data["excluded_prefixes"])
+
+    def test_candidates_file_is_gitignored(self) -> None:
+        adopt_repo(self.root)
+        self.assertTrue((self.root / ".governance-adopt-candidates.txt").exists())
+        gitignore = (self.root / ".gitignore").read_text(encoding="utf-8")
+        self.assertIn(".governance-adopt-candidates.txt", gitignore.splitlines())
+        adopt_repo(self.root)
+        lines = (self.root / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines.count(".governance-adopt-candidates.txt"), 1)
+
     def test_adopt_is_idempotent(self) -> None:
         adopt_repo(self.root)
         snapshot = {

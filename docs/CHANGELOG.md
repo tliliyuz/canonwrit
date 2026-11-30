@@ -4,6 +4,7 @@
 
 ## 2026-11-30
 
+- 修复平台内容源解析歧义：目标仓自身是平台检出（含 `policy/manifest.toml`，如并行修改 policy 的 worktree）时，`init`/`sync`/`adopt`/`verify` 一律以该检出的 policy 源为准，不再按模块安装位置解析导致用其他检出的受管内容覆盖本仓修改；本地检出的清单为权威，缺失的源文件回退到安装位置（部分拷贝容错）。`manifest_complete` 同步按激活根加载清单。验收测试从 112 项增至 114 项，另以双 worktree 端到端验证：主仓 cwd 下对另一 worktree 执行 sync，worktree 本地 policy 改动正确进入其入口镜像。
 - 新增「参照材料与产物边界」规范：受管 `SDD.md` 增 §6，区分开发期参照材料与项目正式产物——参照只校准做法，不得固化为运行时产物、平台功能或正式验收样本；SDD 新增 Agent 视角纪律（执行前先明确角色，需求含糊时先确认参照的是做法还是数据）。入口硬约束同步新增一条，`sync` 后 AGENTS.md/CLAUDE.md 一致。验收：`governance verify` 批量终验通过。
 
 ## 2026-11-29

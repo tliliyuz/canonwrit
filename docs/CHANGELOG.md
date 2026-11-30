@@ -4,6 +4,7 @@
 
 ## 2026-11-30
 
+- 精简入口硬性约束：14 条压缩为 8 条，入口 70 → 64 行。删去的细则由权威文档承接——任务范围与依赖纪律进 SDD §2，临时草稿只放 Git 忽略目录进 SDD §5，会话正文与用户内容边界进 SDD §6，未经批准不新增权威文档进 DOCUMENT_GOVERNANCE §7；文档元数据与历史规则因已被 DOCUMENT_FORMAT、DOCUMENT_GOVERNANCE 完整覆盖而直接从入口删除。规则语义不变，未新增权威文档与检查器。验收：`sync` 后入口镜像一致，全量测试与 `governance verify` 通过。
 - 新增受管规范 `docs/guides/COMMUNICATION.md`：所有 Agent 输出按接收方需要的抽象层级组织——结论先行、面向决策、证据摘要；通用技术词正常使用，项目缩写与自造词首次出现给全称与解释，函数名/文件名/键名不作叙述主体；附反例与 worker 指令、评审、完成声明口径。入口硬约束加一行，`/review` 受管块补评审输出要求，文档矩阵加行。决策 [ADR-0013](decisions/ADR-0013-communication-baseline.md)。验收：`governance verify` 与全量测试通过。
 - 新增受管规范 `docs/guides/ARCHITECTURE_BASELINE.md`：`init` 后先写架构基线（系统边界与非目标、模块与依赖、数据与持久化、接口与接线、质量属性假设、扩展点）再开始实现；「最小实现」定义为贯通真实存储、真实读写、真实接口、真实接线并附端到端证据的纵切，列出静态页面冒充功能、示例数据当业务数据、死接口、临时脚本接线等反例；分阶段交付按 DOCUMENT_GOVERNANCE §5 登记迁移态。入口核心规范与文档矩阵各增一行，SDD 最小实现改为链接引用，`init` 架构骨架模板升级为六节必填；人工兜底，不新增检查器。决策 [ADR-0012](decisions/ADR-0012-architecture-baseline.md)。验收：`governance verify` 与全量测试通过。
 - 修复平台内容源解析歧义：目标仓自身是平台检出（含 `policy/manifest.toml`，如并行修改 policy 的 worktree）时，`init`/`sync`/`adopt`/`verify` 一律以该检出的 policy 源为准，不再按模块安装位置解析导致用其他检出的受管内容覆盖本仓修改；本地检出的清单为权威，缺失的源文件回退到安装位置（部分拷贝容错）。`manifest_complete` 同步按激活根加载清单。验收测试从 112 项增至 114 项，另以双 worktree 端到端验证：主仓 cwd 下对另一 worktree 执行 sync，worktree 本地 policy 改动正确进入其入口镜像。

@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-11-30
+
+- 新增「参照材料与产物边界」规范：受管 `SDD.md` 增 §6，区分开发期参照材料与项目正式产物——参照只校准做法，不得固化为运行时产物、平台功能或正式验收样本；SDD 新增 Agent 视角纪律（执行前先明确角色，需求含糊时先确认参照的是做法还是数据）。入口硬约束同步新增一条，`sync` 后 AGENTS.md/CLAUDE.md 一致。验收：`governance verify` 批量终验通过。
+
 ## 2026-11-29
 
 - 新增 `governance adopt --repo <仓>`：面向已有自建治理文档与钩子的存量仓一次性接入。复用 `init` 的全部分发能力后，再做机械迁移——钩子合并（注入 governance 三层钩子、按名单移除同义钩子、`end-of-file-fixer` 与 ruff 类钩子对受管文档与 `.claude/hooks/` 加 exclude）、配置收敛（`[repo] name` 取主仓目录名而非 worktree 目录、探测技术包并写入 `[repo] pack`、按该包重建原子层、探测 `.claude/worktree/`、`out/` 等目录补 `excluded_prefixes`）、入口重建（按标题分块、列表逐条比对平台受管文本做 3-gram containment 去重，旧 H1 丢弃、保留标题降为 H3，其余迁入 `## 本仓专属`）、ADR 重号（治理基线 ADR 与存量编号冲突时改号）。无法机械裁决的语义项（灰区条目、专属块超预算、索引未登记）写入 `.governance-adopt-candidates.txt` 交负责人裁决，`adopt` 不伪造 `verify` 通过。验收测试从 112 项增至 126 项，规格 `docs/plans/spec/2026-11-29-adopt-existing-repos-spec.md`，决策 [ADR-0011](decisions/ADR-0011-adopt-existing-repos.md)。

@@ -10,6 +10,7 @@ governance-platform 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致�
 ## 1. 核心规范
 
 - 任何业务行为先有可审查的规范，再由测试转成可验收条件，最后才写实现；流程、RED/GREEN 规则与 ADR 检查见 [SDD 指南](docs/guides/SDD.md)。
+- 新仓 `init` 后先写架构基线再写实现；「最小实现」是贯通真实存储、真实接口与真实接线的纵切，不得以静态页面、假数据或临时脚本替代；细则见 [ARCHITECTURE_BASELINE](docs/guides/ARCHITECTURE_BASELINE.md)。
 - 修改任何 Markdown 前完整阅读 [DOCUMENT_FORMAT](docs/guides/DOCUMENT_FORMAT.md) 与 [DOCUMENT_GOVERNANCE](docs/guides/DOCUMENT_GOVERNANCE.md)，改后按 [DEVELOPMENT](docs/guides/DEVELOPMENT.md) 的验证矩阵执行检查。
 - 任何问题先按第一性原理归因并消除产生机制；长期事实当次落盘；接消息先判断意图，诊断只给结论，明确要求变更才动手。
 <!-- governance:core end -->
@@ -44,6 +45,7 @@ governance-platform 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致�
 | 系统拓扑、组件职责与关键机制 | `docs/tech/architecture.md` |
 | 对外契约 | `docs/contracts/`（`README.md` 为索引） |
 | 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/SDD.md` |
+| 架构基线与最小实现的最小边界 | `docs/guides/ARCHITECTURE_BASELINE.md` |
 | 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |
 | 密钥等敏感值的键登记、本机落盘与按名引用 | `docs/tech/ENVIRONMENT_CONVENTIONS.md` |
 | 开发环境、命令、验证矩阵、提交粒度、分支闭环 | `docs/guides/DEVELOPMENT.md` |

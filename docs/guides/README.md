@@ -7,6 +7,7 @@
 |---|---|---|
 | 规范驱动开发 | [SDD.md](SDD.md) | ADR 检查、规格与验收、RED/GREEN、最小实现 |
 | 架构基线与最小实现边界 | [ARCHITECTURE_BASELINE.md](ARCHITECTURE_BASELINE.md) | init 后的架构基线、设计原则、真实链路纵切 |
+| 汇报与沟通 | [COMMUNICATION.md](COMMUNICATION.md) | 输出层级、术语与标识符、评审与指令口径 |
 | 文档结构、编号与冗余 | [DOCUMENT_FORMAT.md](DOCUMENT_FORMAT.md) | 仓库内全部 Markdown 文档 |
 | 文档归属、冲突裁决与状态治理 | [DOCUMENT_GOVERNANCE.md](DOCUMENT_GOVERNANCE.md) | 入口镜像、事实状态、裁决顺序 |
 | 开发环境、命令与分支闭环 | [DEVELOPMENT.md](DEVELOPMENT.md) | 本仓的命令、验证矩阵、提交与 worktree 闭环 |

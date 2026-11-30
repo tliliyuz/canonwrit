@@ -42,6 +42,9 @@ def _execute(
 ) -> int:
     if config is None:
         config = load_config(repo.root)
+    from .pack import activate_platform_root
+
+    activate_platform_root(repo.root)
     context = CheckContext(repo=repo, config=config, staged=staged)
     total = 0
     for check in CHECK_REGISTRY:

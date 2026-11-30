@@ -47,6 +47,7 @@ GOVERNANCE_LAYER = (
 def adopt_repo(root: str | Path) -> list[str]:
     """存量仓一次性接入；返回动作清单，空清单表示已接入且无改动。"""
     root = Path(root)
+    pack.activate_platform_root(root)
     actions: list[str] = []
     candidates: list[str] = []
 
@@ -305,7 +306,7 @@ def _set_repo_value(text: str, key: str, value: str) -> tuple[str, bool]:
 
 
 def _render_pack_layers(pack_name: str) -> str:
-    pack_path = pack.PLATFORM_ROOT / "packs" / f"{pack_name}.toml"
+    pack_path = pack.active_platform_root() / "packs" / f"{pack_name}.toml"
     data = tomllib.loads(pack_path.read_text(encoding="utf-8"))
     blocks: list[str] = []
     for layer in data.get("atomic", {}).get("layer", ()):

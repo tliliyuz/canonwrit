@@ -65,8 +65,39 @@ class Manifest:
     scaffolds: tuple[str, ...]
 
 
-def _platform_source(value: str) -> Path:
-    return (PLATFORM_ROOT / value).resolve()
+def platform_root_for(root: str | Path) -> Path:
+    """解析平台内容源：目标仓自身是平台检出（含 policy/manifest.toml）时用本检出。
+
+    多 worktree 并行修改 policy 时，安装的 `governance` 命令按模块加载位置解析
+    平台根，会把其他检出的受管内容覆盖到本仓；本函数消除该歧义。
+    """
+    root = Path(root)
+    local_manifest = root / "policy" / "manifest.toml"
+    if local_manifest.is_file():
+        return root.resolve()
+    return PLATFORM_ROOT
+
+
+_ACTIVE_ROOT: Path | None = None
+
+
+def active_platform_root() -> Path:
+    """当前生效的平台内容源；未激活时回退到模块安装位置。"""
+    return _ACTIVE_ROOT or PLATFORM_ROOT
+
+
+def activate_platform_root(root: str | Path) -> Path:
+    """把平台内容源切换到 `platform_root_for(root)` 并重载清单，返回生效根。"""
+    global _ACTIVE_ROOT, _MANIFEST, MANAGED_DOCS, ENTRY_TOPICS, REVIEW_TOPICS
+    resolved = platform_root_for(root)
+    if resolved == _ACTIVE_ROOT:
+        return resolved
+    _ACTIVE_ROOT = resolved
+    _MANIFEST = load_manifest(resolved / "policy" / "manifest.toml")
+    MANAGED_DOCS = tuple(spec.path for spec in _MANIFEST.docs)
+    ENTRY_TOPICS = _host_topics(ENTRYPOINTS[0])
+    REVIEW_TOPICS = _host_topics(REVIEW_DOC)
+    return resolved
 
 
 def _unique(values: list[str], kind: str) -> None:
@@ -83,19 +114,27 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
     with path.open("rb") as handle:
         data = tomllib.load(handle)
 
+    base = path.resolve().parent.parent  # 清单位于 <平台根>/policy/manifest.toml
+    fallback = PLATFORM_ROOT
+
+    def _source(value: str) -> Path:
+        """本地检出缺失的源文件回退到模块安装位置（部分拷贝容错）。"""
+        resolved = (base / value).resolve()
+        return resolved if resolved.is_file() else (fallback / value).resolve()
+
     entries = tuple(
-        EntrySpec(str(item["topic"]), _platform_source(item["source"]))
+        EntrySpec(str(item["topic"]), _source(item["source"]))
         for item in data.get("entry", ())
     )
     docs = tuple(
-        ManagedDocSpec(str(item["path"]), _platform_source(item["source"]))
+        ManagedDocSpec(str(item["path"]), _source(item["source"]))
         for item in data.get("managed_doc", ())
     )
     sections = tuple(
         SectionSpec(
             str(item["doc"]),
             str(item["topic"]),
-            _platform_source(item["source"]),
+            _source(item["source"]),
         )
         for item in data.get("section", ())
     )
@@ -250,6 +289,7 @@ def block_state(text: str, key: str, expected: str) -> str:
 def install_managed(root: str | Path) -> list[str]:
     """按清单写入 A 类文档、guard 钩子、入口主题块与 B 类受管章节。"""
     root = Path(root)
+    activate_platform_root(root)
     actions: list[str] = []
 
     for spec in _MANIFEST.docs:

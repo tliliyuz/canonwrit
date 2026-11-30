@@ -19,7 +19,9 @@ SECTION_RE = re.compile(r"<!-- governance:section:([a-z0-9-]+) begin -->")
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
     try:
-        manifest = pack.load_manifest()
+        manifest = pack.load_manifest(
+            pack.active_platform_root() / "policy" / "manifest.toml"
+        )
     except (OSError, ValueError, KeyError) as exc:
         failures.append(f"policy/manifest.toml 无法解析：{exc}")
         return

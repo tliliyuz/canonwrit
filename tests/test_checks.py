@@ -1021,6 +1021,44 @@ class ManifestCompleteTest(BaseCase):
         self.assertTrue(any("宿主文档" in message for message in failures))
 
 
+class PlatformSourceTest(BaseCase):
+    """平台内容源必须随目标仓解析：目标仓自身是平台检出（worktree）时，
+    init/sync/adopt 不得使用其他检出的 policy 源覆盖本仓修改。"""
+
+    def _init_with_local_policy(self) -> None:
+        """目标仓自带平台清单与「本检出」的 policy 源（与模块默认内容不同）。"""
+        policy = self.root / "policy" / "entry"
+        policy.mkdir(parents=True, exist_ok=True)
+        (self.root / "policy" / "manifest.toml").write_text(
+            (pack.PLATFORM_ROOT / "policy" / "manifest.toml").read_text(
+                encoding="utf-8"
+            ),
+            encoding="utf-8",
+        )
+        marker = "LOCAL-MARKER 本检出的核心规范"
+        (policy / "core.md").write_text(
+            f"## 1. 核心规范\n\n- {marker}。\n", encoding="utf-8"
+        )
+        for name in ("intro.md", "hard-constraints.md", "doc-matrix.md", "review.md"):
+            (policy / name).write_text(f"## 1. 占位\n\n- {name}\n", encoding="utf-8")
+        pack.init_repo(self.root)
+        self.marker = marker
+
+    def test_sync_uses_target_repo_policy(self) -> None:
+        self._init_with_local_policy()
+        for name in pack.ENTRYPOINTS:
+            text = (self.root / name).read_text(encoding="utf-8")
+            self.assertIn(self.marker, text)
+
+    def test_managed_docs_use_target_repo_policy(self) -> None:
+        self._init_with_local_policy()
+        # 本地检出缺失的受管文档回退到模块安装位置，不视为漂移。
+        text = (self.root / pack.CONTRACT_DOC).read_text(encoding="utf-8")
+        self.assertEqual(text, pack.contract_doc_text())
+        for name in pack.ENTRYPOINTS:
+            self.assertIn(self.marker, (self.root / name).read_text(encoding="utf-8"))
+
+
 def repo_check(
     repo: Repo,
     name: str,

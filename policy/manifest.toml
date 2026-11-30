@@ -42,6 +42,10 @@ path = "docs/guides/ARCHITECTURE_BASELINE.md"
 source = "docs/guides/ARCHITECTURE_BASELINE.md"
 
 [[managed_doc]]
+path = "docs/guides/COMMUNICATION.md"
+source = "docs/guides/COMMUNICATION.md"
+
+[[managed_doc]]
 path = "docs/guides/DOCUMENT_FORMAT.md"
 source = "docs/guides/DOCUMENT_FORMAT.md"
 

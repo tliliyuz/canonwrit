@@ -47,6 +47,7 @@
 | [ADR-0010](ADR-0010-decision-record-cost-and-evaluability.md) | 决策记录补「代价与可评估性」 | accepted |
 | [ADR-0011](ADR-0011-adopt-existing-repos.md) | 存量仓接入用 adopt 自动化 | accepted |
 | [ADR-0012](ADR-0012-architecture-baseline.md) | 架构基线与最小实现边界作为受管规范 | accepted |
+| [ADR-0013](ADR-0013-communication-baseline.md) | 沟通规范作为受管输出约束 | accepted |
 
 ## 状态词
 

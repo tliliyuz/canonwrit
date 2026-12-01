@@ -80,7 +80,8 @@ tests/                   验收测试与夹具构建器
 分发分四类：A 类整份逐字（契约、SDD、文档格式、文档治理、时间口径）、B 类受管
 章节（本指南 §3、§4）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、
 CHANGELOG）、D 类检查器由平台执行。`AGENTS.md` 与 `CLAUDE.md` 只承载 `intro`、
-`core`、`hard-constraints`、`doc-matrix` 四个主题块；`review` 块只进入审查命令。
+`core`、`hard-constraints`、`doc-matrix` 四个主题块；`review-common` 与
+`backend-review`、`frontend-review`、`doc-review` 分别进入三个分层审查命令。
 规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md)，决策见
 [ADR-0007](../decisions/ADR-0007-transport-manifest.md)。
 

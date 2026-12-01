@@ -26,7 +26,15 @@ PLATFORM_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_FILE = PLATFORM_ROOT / "policy" / "manifest.toml"
 CONTRACT_DOC = "docs/contracts/governance-toml.md"
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
-REVIEW_DOC = ".claude/commands/review.md"
+COMMAND_DIR = ".claude/commands/"
+LEGACY_REVIEW_DOC = ".claude/commands/review.md"
+LEGACY_REVIEW_TOPIC = "review"
+LEGACY_REVIEW_TITLE = "# /review — 代码审查"
+LEGACY_REVIEW_INTRO = (
+    "按本文件审查当前分支或用户指定范围的改动，输出有证据的分级问题清单。`review`\n"
+    "主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+)
+MIGRATED_REVIEW_DOC = ".claude/commands/backend-review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
 GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
 EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
@@ -57,6 +65,8 @@ class SectionSpec:
 class HostSpec:
     path: str
     topics: tuple[str, ...]
+    title: str = ""
+    intro: str = ""
 
 
 @dataclass(frozen=True)
@@ -91,7 +101,7 @@ def active_platform_root() -> Path:
 
 def activate_platform_root(root: str | Path) -> Path:
     """把平台内容源切换到 `platform_root_for(root)` 并重载清单，返回生效根。"""
-    global _ACTIVE_ROOT, _MANIFEST, MANAGED_DOCS, ENTRY_TOPICS, REVIEW_TOPICS
+    global _ACTIVE_ROOT, _MANIFEST, MANAGED_DOCS, ENTRY_TOPICS
     resolved = platform_root_for(root)
     if resolved == _ACTIVE_ROOT:
         return resolved
@@ -99,7 +109,6 @@ def activate_platform_root(root: str | Path) -> Path:
     _MANIFEST = load_manifest(resolved / "policy" / "manifest.toml")
     MANAGED_DOCS = tuple(spec.path for spec in _MANIFEST.docs)
     ENTRY_TOPICS = _host_topics(ENTRYPOINTS[0])
-    REVIEW_TOPICS = _host_topics(REVIEW_DOC)
     return resolved
 
 
@@ -142,7 +151,12 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
         for item in data.get("section", ())
     )
     hosts = tuple(
-        HostSpec(str(item["path"]), tuple(str(topic) for topic in item["topics"]))
+        HostSpec(
+            str(item["path"]),
+            tuple(str(topic) for topic in item["topics"]),
+            str(item.get("title", "")),
+            str(item.get("intro", "")),
+        )
         for item in data.get("host", ())
     )
     scaffolds = tuple(str(item["path"]) for item in data.get("scaffold", ()))
@@ -152,6 +166,9 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
     _unique([f"{spec.doc}#{spec.topic}" for spec in sections], "section")
     _unique([host.path for host in hosts], "host path")
     _unique(list(scaffolds), "scaffold path")
+    for host in hosts:
+        if host.path.startswith(COMMAND_DIR) and not (host.title and host.intro):
+            raise ValueError(f"命令宿主 {host.path} 必须声明 title 与 intro")
     return Manifest(entries, docs, sections, hosts, scaffolds)
 
 
@@ -188,7 +205,6 @@ def _host_topics(path: str) -> tuple[str, ...]:
 
 
 ENTRY_TOPICS: tuple[str, ...] = _host_topics(ENTRYPOINTS[0])
-REVIEW_TOPICS: tuple[str, ...] = _host_topics(REVIEW_DOC)
 
 
 def entry_spec(topic: str) -> EntrySpec:
@@ -387,14 +403,15 @@ def install_managed(root: str | Path) -> list[str]:
         _write(hook_target, hook_expected)
         actions.append(f"写入 {GUARD_HOOK_TARGET}")
 
+    _migrate_legacy_review(root, config, actions)
+
     for host in _MANIFEST.hosts:
         path = root / host.path
         existed = path.exists()
         current = _read_text(path) if existed else ""
         updated = _upsert_blocks(
             current,
-            name=host.path,
-            topics=host.topics,
+            host=host,
             repo_name=root.name,
             create=not existed,
             config=config,
@@ -481,20 +498,19 @@ def sync_repo(root: str | Path) -> list[str]:
 def _upsert_blocks(
     text: str,
     *,
-    name: str,
-    topics: tuple[str, ...],
+    host: HostSpec,
     repo_name: str,
     create: bool,
     config: Config | None = None,
 ) -> str:
     """替换已有主题块或追加缺失主题块；返回完整的新文件文本。"""
-    blocks = tuple(render_block(topic, config) for topic in topics)
+    blocks = tuple(render_block(topic, config) for topic in host.topics)
     if create:
-        if name == REVIEW_DOC:
-            return scaffold.review_command(blocks)
+        if host.title:
+            return scaffold.command_document(host.title, host.intro, blocks)
         return scaffold.entry_document(repo_name, blocks)
     updated = text
-    for topic, expected in zip(topics, blocks):
+    for topic, expected in zip(host.topics, blocks):
         span = find_block(updated, topic)
         if span is None:
             updated = updated.rstrip("\n") + "\n\n" + expected + "\n"
@@ -503,6 +519,58 @@ def _upsert_blocks(
             if updated[start:end] != expected:
                 updated = updated[:start] + expected + updated[end:]
     return updated
+
+
+def _migrate_legacy_review(root: Path, config: Config, actions: list[str]) -> None:
+    """一次性把旧审查命令迁到后端命令，保留块外的本仓专属正文。"""
+    legacy = root / LEGACY_REVIEW_DOC
+    target = root / MIGRATED_REVIEW_DOC
+    if not legacy.is_file():
+        return
+    if target.exists():
+        actions.append(
+            f"{LEGACY_REVIEW_DOC} 与 {MIGRATED_REVIEW_DOC} 并存；"
+            "确认本仓专属内容已迁移后手动删除旧文件"
+        )
+        return
+    try:
+        text = _read_text(legacy)
+        span = find_block(text, LEGACY_REVIEW_TOPIC)
+    except (OSError, UnicodeError, ValueError):
+        actions.append(
+            f"{LEGACY_REVIEW_DOC} 无法安全迁移；请手动处理后删除旧文件"
+        )
+        return
+    if span is None:
+        actions.append(
+            f"{LEGACY_REVIEW_DOC} 不含旧审查受管块，无法自动合并；请手动迁移后删除旧文件"
+        )
+        return
+    host = next(
+        (item for item in _MANIFEST.hosts if item.path == MIGRATED_REVIEW_DOC),
+        None,
+    )
+    if host is None:
+        return
+    start, end = span
+    owner = _legacy_owner_content(text[:start], text[end:])
+    blocks = tuple(render_block(topic, config) for topic in host.topics)
+    _write(target, scaffold.command_document(host.title, host.intro, blocks, owner))
+    legacy.unlink()
+    actions.append(
+        f"迁移 {LEGACY_REVIEW_DOC} 到 {MIGRATED_REVIEW_DOC} 并保留块外内容"
+    )
+
+
+def _legacy_owner_content(before: str, after: str) -> str:
+    """合并旧命令块外正文；只剥离旧版生成的标题与职责说明，避免重复。"""
+    head = before.strip("\n")
+    if head.startswith(LEGACY_REVIEW_TITLE):
+        head = head[len(LEGACY_REVIEW_TITLE) :].lstrip("\n")
+        if head.startswith(LEGACY_REVIEW_INTRO):
+            head = head[len(LEGACY_REVIEW_INTRO) :].lstrip("\n")
+    parts = (head, after.strip("\n"))
+    return "\n\n".join(part for part in parts if part) or scaffold.COMMAND_OWNER
 
 
 def _read_text(path: Path) -> str:

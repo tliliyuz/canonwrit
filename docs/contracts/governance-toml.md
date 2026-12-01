@@ -15,7 +15,7 @@
 | `docs/guides/SDD.md`、`docs/guides/ARCHITECTURE_BASELINE.md`、`docs/guides/COMMUNICATION.md`、`docs/guides/WORKTREE.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、`docs/tech/ENVIRONMENT_CONVENTIONS.md` | 平台 | `init` / `sync` 逐字写入，勿手改 |
 | `AGENTS.md`、`CLAUDE.md` 的主题受管块 | 平台 | `init` / `sync` 写入，块外内容归 owner |
 | `docs/guides/DEVELOPMENT.md` 的 `verification`、`resources` 受管章节 | 平台 | `sync` 只替换章节块内，块外归 owner |
-| `.claude/commands/review.md` 的 `review` 块 | 平台 | `init` / `sync` 写入，块外内容归 owner |
+| `.claude/commands/backend-review.md`、`frontend-review.md`、`doc-review.md` 的 `review-common` 与各层主题块 | 平台 | `init` / `sync` 写入，块外内容归 owner |
 | `.claude/hooks/guard-git-write.py` | 平台 | `init` / `sync` 写入，勿手改 |
 | 其余文档与代码 | 消费仓 | owner 手工维护 |
 
@@ -80,9 +80,12 @@ python <平台路径>/governance.py sync --repo <目标仓>
 - `init`：按 `policy/manifest.toml` 生成 `governance.toml` 初稿（`[repo] name` 取
   目标目录名）、写入本契约文档与全部通用标准文档、搭建骨架文档集（含
   `docs/tech/OPERATION_TIME.md`）、填充 `DEVELOPMENT` 的受管章节、写入
-  `.pre-commit-config.yaml`，并注入入口与审查命令的受管块。重复执行不产生改动。
+  `.pre-commit-config.yaml`，并注入入口与分层审查命令的受管块。重复执行不产生改动。
 - `sync`：按清单把受管内容更新到平台当前版本，不改 `governance.toml`、骨架文档
-  与受管块之外的正文。未初始化时报错，先运行 `init`。
+  与受管块之外的正文。未初始化时报错，先运行 `init`。旧版
+  `.claude/commands/review.md` 首次同步时迁移为 `backend-review.md`：保留旧受管块之外的
+  本仓专属正文，写入新主题块后删除旧文件；目标文件已存在或旧块不完整时不删除旧文件，
+  只在执行结果中提示人工处理。
 - `.pre-commit-config.yaml` 缺失时由 `init` 写入；已存在时不改写。安装 git 钩子
   需执行 `pre-commit install` 与
   `pre-commit install --hook-type commit-msg --hook-type pre-push`。
@@ -94,8 +97,9 @@ python <平台路径>/governance.py sync --repo <目标仓>
   缺失块都报错；骨架必须有对应模板。
 - `contract_pack`：本文件、全部通用标准文档、guard 钩子副本与平台版本逐字一致；
   两个入口文件的主题块、`DEVELOPMENT` 的受管章节与平台模板一致（`doc-matrix` 块
-  按该仓 `[[doc_matrix]]` 渲染）；`.claude/commands/review.md` 存在时，其 `review`
-  块同样校验（文件缺失不报错）。不一致时提示运行 `governance sync`。
+  按该仓 `[[doc_matrix]]` 渲染）；三个分层审查命令文件存在时，分别校验
+  `review-common` 与 `backend-review` / `frontend-review` / `doc-review` 主题块（文件
+  缺失不报错）。不一致时提示运行 `governance sync`。
 - `doc_matrix`：`[[doc_matrix]]` 的 `topic` 非空且不重复，`doc` 为仓内相对路径且
   目标存在；位于 `docs/` 下的文件型 `doc` 必须同时写入 `authority_docs`。目录型
   `doc` 豁免权威元数据要求。
@@ -104,7 +108,8 @@ python <平台路径>/governance.py sync --repo <目标仓>
   只允许「## 本仓专属」，且该块不超过 `max_owner_lines`。通用标准放 `docs/`，入口
   只保留硬约束与索引。
 - 主题块由 `<!-- governance:<主题> begin -->` 与 `end` 界定；入口承载 `intro`、
-  `core`、`hard-constraints`、`doc-matrix` 四个主题，审查命令另承载 `review` 块；
+  `core`、`hard-constraints`、`doc-matrix` 四个主题；三个分层审查命令各承载一份
+  `review-common`，并分别承载 `backend-review`、`frontend-review`、`doc-review`。
   受管章节使用 `<!-- governance:section:<主题> begin -->`。`doc-matrix` 块由平台表
   与本仓 `[[doc_matrix]]` 表组成；同主题的本仓行覆盖平台行。
 

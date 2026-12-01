@@ -321,12 +321,7 @@ ENTRY_OWNER = """\
 - 额外约束：按本仓补充。
 """
 
-REVIEW_INTRO = """\
-按本文件审查当前分支或用户指定范围的改动，输出有证据的分级问题清单。`review`
-主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。
-"""
-
-REVIEW_OWNER = """\
+COMMAND_OWNER = """\
 ## 本仓专属检查项
 
 > 本节归本仓所有，`governance sync` 不触碰。
@@ -352,13 +347,18 @@ def entry_document(repo_name: str, blocks: tuple[str, ...]) -> str:
     )
 
 
-def review_command(blocks: tuple[str, ...]) -> str:
-    """审查命令初次生成：标题 + 职责 + review 块 + 本仓专属占位。"""
+def command_document(
+    title: str,
+    intro: str,
+    blocks: tuple[str, ...],
+    owner: str = COMMAND_OWNER,
+) -> str:
+    """命令文档初次生成：标题 + 职责 + 受管块 + 本仓专属段落。"""
     return (
-        "# /review — 代码审查\n\n"
-        f"{REVIEW_INTRO}\n"
+        f"# {title}\n\n"
+        f"{intro}\n\n"
         + "\n\n".join(blocks)
-        + f"\n\n{REVIEW_OWNER}"
+        + f"\n\n{owner}"
     )
 
 

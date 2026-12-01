@@ -846,7 +846,12 @@ class FullRulesEntryTest(BaseCase):
                 "ok",
                 f"入口主题块 {topic} 缺失或未按 L0 渲染",
             )
-        for topic in pack.REVIEW_TOPICS:
+        for topic in (
+            "review-common",
+            "backend-review",
+            "frontend-review",
+            "doc-review",
+        ):
             self.assertNotIn(f"governance:{topic} begin", text)
 
     def test_entry_keeps_core_rules(self) -> None:
@@ -970,43 +975,129 @@ class ManagedDocsTest(BaseCase):
         )
 
 
-class ReviewCommandTest(BaseCase):
-    """审查命令受管（规格：docs/plans/spec/P5-full-generic-rules-spec.md §3.3/§4）。"""
+class ReviewCommandsTest(BaseCase):
+    """分层审查命令受管（规格：docs/decisions/ADR-0016-review-command-split.md）。"""
 
-    def test_init_generates_review_command(self) -> None:
+    COMMANDS = {
+        ".claude/commands/backend-review.md": ("review-common", "backend-review"),
+        ".claude/commands/frontend-review.md": ("review-common", "frontend-review"),
+        ".claude/commands/doc-review.md": ("review-common", "doc-review"),
+    }
+
+    def test_init_generates_three_review_commands(self) -> None:
         pack.init_repo(self.root)
-        path = self.root / pack.REVIEW_DOC
-        self.assertTrue(path.is_file(), pack.REVIEW_DOC)
-        text = path.read_text(encoding="utf-8")
-        self.assertEqual(
-            pack.block_state(text, "review", pack.render_block("review")), "ok"
+        for relative, topics in self.COMMANDS.items():
+            path = self.root / relative
+            self.assertTrue(path.is_file(), relative)
+            text = path.read_text(encoding="utf-8")
+            for topic in topics:
+                self.assertEqual(
+                    pack.block_state(text, topic, pack.render_block(topic)),
+                    "ok",
+                    f"{relative} 的主题块 {topic} 缺失或未按 L0 渲染",
+                )
+            self.assertIn("本仓专属检查项", text)
+            self.assertIn("反直觉", text)
+            self.assertIn("\n\n<!-- governance:review-common begin -->", text, relative)
+        backend = (self.root / ".claude/commands/backend-review.md").read_text(
+            encoding="utf-8"
         )
-        self.assertIn("本仓专属检查项", text)
-        self.assertIn("不自行改设计迁就代码", text)
+        self.assertNotIn("governance:review begin", backend)
+
+    def test_sync_repairs_all_review_commands(self) -> None:
+        pack.init_repo(self.root)
+        for relative in self.COMMANDS:
+            path = self.root / relative
+            path.write_text("被改\n", encoding="utf-8")
+        pack.sync_repo(self.root)
+        for relative, topics in self.COMMANDS.items():
+            text = (self.root / relative).read_text(encoding="utf-8")
+            for topic in topics:
+                self.assertEqual(
+                    pack.block_state(text, topic, pack.render_block(topic)), "ok"
+                )
 
     def test_review_block_drift_fails(self) -> None:
         pack.init_repo(self.root)
-        path = self.root / pack.REVIEW_DOC
+        path = self.root / ".claude/commands/backend-review.md"
         path.write_text(
             path.read_text(encoding="utf-8").replace("阻断 / 严重 / 建议", "阻断/建议"),
             encoding="utf-8",
         )
         failures = repo_check(Repo(self.root), "contract_pack")
-        self.assertTrue(any("review" in message for message in failures))
+        self.assertTrue(any("backend-review" in message for message in failures))
 
     def test_sync_preserves_review_owner_content(self) -> None:
         pack.init_repo(self.root)
-        path = self.root / pack.REVIEW_DOC
-        owner = "\n## 本仓模块\n\n| 路径 | 模块 |\n|---|---|\n| app/ | 服务 |\n"
+        path = self.root / ".claude/commands/frontend-review.md"
+        owner = "\n## 本仓模块\n\n| 路径 | 模块 |\n|---|---|\n| web/ | 页面 |\n"
         path.write_text(path.read_text(encoding="utf-8") + owner, encoding="utf-8")
         pack.sync_repo(self.root)
         text = path.read_text(encoding="utf-8")
-        self.assertIn("| app/ | 服务 |", text)
+        self.assertIn("| web/ | 页面 |", text)
 
     def test_missing_review_command_is_not_an_error(self) -> None:
         pack.init_repo(self.root)
-        (self.root / pack.REVIEW_DOC).unlink()
+        for relative in self.COMMANDS:
+            (self.root / relative).unlink()
         self.assertEqual(repo_check(Repo(self.root), "contract_pack"), [])
+
+    def test_legacy_review_migrates_with_owner_content(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        legacy.write_text(
+            "# /review — 代码审查\n\n"
+            "## 迁移前说明\n\n- 前置内容也要保留\n\n"
+            "<!-- governance:review begin -->\n旧审查正文\n"
+            "<!-- governance:review end -->\n\n"
+            "## 本仓模块\n\n- 保留我\n",
+            encoding="utf-8",
+        )
+        pack.init_repo(self.root)
+        target = self.root / pack.MIGRATED_REVIEW_DOC
+        self.assertFalse(legacy.exists())
+        self.assertTrue(target.is_file())
+        text = target.read_text(encoding="utf-8")
+        for topic in ("review-common", "backend-review"):
+            self.assertEqual(
+                pack.block_state(text, topic, pack.render_block(topic)), "ok"
+            )
+        self.assertIn("前置内容也要保留", text)
+        self.assertIn("保留我", text)
+
+    def test_legacy_review_without_block_warns(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        legacy.write_text("# 自定义审查命令\n\n- 旧内容\n", encoding="utf-8")
+        actions = pack.init_repo(self.root)
+        self.assertTrue(legacy.exists())
+        self.assertTrue(any("手动迁移" in item for item in actions))
+
+    def test_dangling_legacy_review_is_left_untouched(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        legacy.write_text(
+            "<!-- governance:review begin -->\n旧审查正文\n", encoding="utf-8"
+        )
+        actions = pack.init_repo(self.root)
+        self.assertTrue(legacy.exists())
+        self.assertEqual(legacy.read_text(encoding="utf-8"),
+                         "<!-- governance:review begin -->\n旧审查正文\n")
+        self.assertTrue(any("无法安全迁移" in item for item in actions))
+
+    def test_legacy_review_not_deleted_when_target_exists(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        target = self.root / pack.MIGRATED_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("# 既有后端审查命令\n", encoding="utf-8")
+        legacy.write_text(
+            "<!-- governance:review begin -->\n旧审查正文\n"
+            "<!-- governance:review end -->\n",
+            encoding="utf-8",
+        )
+        actions = pack.init_repo(self.root)
+        self.assertTrue(legacy.exists())
+        self.assertTrue(any("并存" in item for item in actions))
 
 
 class HookWiringTest(BaseCase):
@@ -1202,7 +1293,15 @@ class PlatformSourceTest(BaseCase):
         (policy / "core.md").write_text(
             f"## 1. 核心规范\n\n- {marker}。\n", encoding="utf-8"
         )
-        for name in ("intro.md", "hard-constraints.md", "doc-matrix.md", "review.md"):
+        for name in (
+            "intro.md",
+            "hard-constraints.md",
+            "doc-matrix.md",
+            "review-common.md",
+            "backend-review.md",
+            "frontend-review.md",
+            "doc-review.md",
+        ):
             (policy / name).write_text(f"## 1. 占位\n\n- {name}\n", encoding="utf-8")
         pack.init_repo(self.root)
         self.marker = marker

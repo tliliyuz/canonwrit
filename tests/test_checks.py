@@ -715,7 +715,7 @@ class FullRulesEntryTest(BaseCase):
     def test_entry_keeps_core_rules(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        for marker in ("第一性原理", "先判断意图", "权威文档矩阵",
+        for marker in ("第一性原理", "接消息先分类意图", "权威文档矩阵",
                        "docs/guides/SDD.md", "governance sync"):
             self.assertIn(marker, text)
 

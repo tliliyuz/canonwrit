@@ -24,8 +24,20 @@ topic = "doc-matrix"
 source = "policy/entry/doc-matrix.md"
 
 [[entry]]
-topic = "review"
-source = "policy/entry/review.md"
+topic = "review-common"
+source = "policy/entry/review-common.md"
+
+[[entry]]
+topic = "backend-review"
+source = "policy/entry/backend-review.md"
+
+[[entry]]
+topic = "frontend-review"
+source = "policy/entry/frontend-review.md"
+
+[[entry]]
+topic = "doc-review"
+source = "policy/entry/doc-review.md"
 
 # --- A 类：整份逐字下发 ----------------------------------------------------
 
@@ -88,8 +100,22 @@ path = "CLAUDE.md"
 topics = ["intro", "core", "hard-constraints", "doc-matrix"]
 
 [[host]]
-path = ".claude/commands/review.md"
-topics = ["review"]
+path = ".claude/commands/backend-review.md"
+title = "/backend-review — 后端审查"
+intro = "按本文件审查当前分支或用户指定范围的后端改动，输出有证据的分级问题清单。前端与文档分别用 `/frontend-review`、`/doc-review`。`review-common` 与 `backend-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+topics = ["review-common", "backend-review"]
+
+[[host]]
+path = ".claude/commands/frontend-review.md"
+title = "/frontend-review — 前端审查"
+intro = "按本文件审查当前分支或用户指定范围的前端改动，输出有证据的分级问题清单。后端与文档分别用 `/backend-review`、`/doc-review`。`review-common` 与 `frontend-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+topics = ["review-common", "frontend-review"]
+
+[[host]]
+path = ".claude/commands/doc-review.md"
+title = "/doc-review — 文档审查"
+intro = "按本文件审查当前分支或用户指定范围的文档改动，输出有证据的分级问题清单。后端与前端分别用 `/backend-review`、`/frontend-review`。`review-common` 与 `doc-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+topics = ["review-common", "doc-review"]
 
 # --- C 类：init 一次性骨架 -------------------------------------------------
 

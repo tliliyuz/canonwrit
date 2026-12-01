@@ -69,8 +69,10 @@ python <治理平台路径>/governance.py verify
 - B 类，受管章节：`docs/guides/DEVELOPMENT.md` 内的 `verification` 与 `resources`
   两节，块外内容归 owner；
 - C 类，一次性骨架：决策索引与 ADR-0001、开发指南、架构说明、运行周期、CHANGELOG；
-- 入口与审查命令：`AGENTS.md`/`CLAUDE.md` 承载 `intro`、`core`、`hard-constraints`、
-  `doc-matrix` 四个主题块，`.claude/commands/review.md` 承载 `review` 块；
+- 入口与分层审查命令：`AGENTS.md`/`CLAUDE.md` 承载 `intro`、`core`、
+  `hard-constraints`、`doc-matrix` 四个主题块；`.claude/commands/backend-review.md`、
+  `frontend-review.md`、`doc-review.md` 各承载一份 `review-common`，并分别承载
+  `backend-review`、`frontend-review`、`doc-review` 主题块；
   `doc-matrix` 块由平台表与本仓 `[[doc_matrix]]` 登记表组成（ADR-0014）；
   `.claude/hooks/guard-git-write.py` 为平台权威副本。
 
@@ -83,8 +85,10 @@ python <治理平台路径>/governance.py verify
 [P6 入口预算规格](../plans/spec/P6-entry-budget-spec.md)，决策见
 [ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md)、
 [ADR-0007](../decisions/ADR-0007-transport-manifest.md)、
-[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md) 与
-[ADR-0015](../decisions/ADR-0015-worktree-loop-as-managed-rule.md)。
+[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md)、
+[ADR-0015](../decisions/ADR-0015-worktree-loop-as-managed-rule.md) 与
+[ADR-0016](../decisions/ADR-0016-review-command-split.md)。
+
 ## 7. 平台自持
 
 平台层治理遵循一条自持（dogfooding）等式：

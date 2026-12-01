@@ -27,7 +27,7 @@ governance-platform 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致�
 - 存储与接口使用 UTC ISO 8601 绝对时刻与带时区时间列，业务时区在 `governance.toml` 声明并由展示显式转换；细则见 `docs/tech/TIME_CONVENTIONS.md`。
 - 输出按接收方需要的抽象层级组织：结论先行，项目缩写与自造词首次出现给全称与解释，标识符不作叙述主体；细则见 `docs/guides/COMMUNICATION.md`。
 - 参照材料与会话内容只校准做法：会话正文与用户内容不得硬编码进源码、测试或文档，参照材料不得固化进产物、接口、指标或功能形态；细则见 `docs/guides/SDD.md` §6。
-- 浏览器验收与资源占用按 `docs/guides/DEVELOPMENT.md` 受管章节执行，结束后清理本次启动的标签页、进程、容器与 VM；代码审查用 `/review` 按需触发，不是合并前置门禁。
+- 浏览器验收与资源占用按 `docs/guides/DEVELOPMENT.md` 受管章节执行，结束后清理本次启动的标签页、进程、容器与 VM；代码与文档审查用 `/backend-review`、`/frontend-review`、`/doc-review` 按需触发，不是合并前置门禁。
 <!-- governance:hard-constraints end -->
 
 <!-- governance:doc-matrix begin -->

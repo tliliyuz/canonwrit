@@ -363,16 +363,18 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
     if "<!-- governance:intro begin -->" in text and "## 本仓专属" in text:
         return []
 
-    corpus = _platform_corpus()
+    config = load_config(root)
+    corpus = _platform_corpus(config)
     owner_blocks = _owner_blocks(text, corpus, candidates)
     owner = "\n\n".join(owner_blocks).strip()
 
-    config = load_config(root)
     owner_body = owner if owner else "- 无。"
     owner_section = (
         "## 本仓专属\n\n> 本节由 `governance sync` 跳过，只写本仓差异。\n\n" + owner_body
     )
-    blocks = "\n\n".join(pack.render_block(topic) for topic in pack.ENTRY_TOPICS)
+    blocks = "\n\n".join(
+        pack.render_block(topic, config) for topic in pack.ENTRY_TOPICS
+    )
     content = f"# Agent 指南\n\n{blocks}\n\n{owner_section}"
 
     owner_lines = len(owner_section.splitlines())
@@ -392,8 +394,8 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
     return [f"重建 {name} 为受管块加本仓专属" for name in ("AGENTS.md", "CLAUDE.md")]
 
 
-def _platform_corpus() -> str:
-    return "\n".join(pack.managed_blocks()) + "\n" + "\n".join(
+def _platform_corpus(config) -> str:
+    return "\n".join(pack.managed_blocks(config=config)) + "\n" + "\n".join(
         pack.managed_doc_text(spec.path) for spec in pack.managed_docs()
     )
 

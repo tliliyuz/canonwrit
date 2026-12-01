@@ -27,7 +27,7 @@
 - `governance.toml`：本仓的 L2 配置；消费仓在各自根目录维护同类文件。
 - `docs/contracts/governance-toml.md`：配置契约，随 `init` 打包到消费仓。
 - `governance_lib/pack.py`：按清单初始化与同步，写入受管内容。
-- `governance_lib/checks/`：十一项可机械裁决的检查。
+- `governance_lib/checks/`：十二项可机械裁决的检查。
 - `hooks/guard-git-write.py`：guard 钩子权威副本，随 `init`/`sync` 下发。
 - `docs/decisions/`：本平台的 ADR 与索引。
 - `tests/`：验收测试；`python -m unittest discover -s tests -t .` 运行。

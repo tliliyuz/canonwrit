@@ -46,6 +46,7 @@
 | `excluded_prefixes` | 字符串数组 | `[]` | 不参与文档结构检查的目录前缀 |
 | `numbered_docs` | 字符串数组 | `[]` | H2 必须连续整数编号的文档 |
 | `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档 |
+| `[[doc_matrix]]` | 表数组 | `[]` | 本仓权威文档矩阵行（`topic` + `doc`）；文件型 `doc` 位于 `docs/` 下时须同时登记 `authority_docs` |
 | `history_docs` | 字符串数组 | `["docs/CHANGELOG.md"]` | 允许出现实施日期与提交证据的文档 |
 | `deprecated_docs` | 字符串数组 | `[]` | 不允许新增内容的文档 |
 | `decisions_dir` | 字符串 | `docs/decisions` | ADR 目录 |
@@ -62,6 +63,9 @@
 | `[time] business_timezone` | 字符串 | 空 | 本仓唯一业务时区；声明后启用 `time_conventions` |
 | `[time] allow_paths` | 字符串数组 | `[]` | 时区检查的追加豁免 |
 | `[[time.forbid]]` | 表数组 | `[]` | 追加的时区禁用规则（`pattern` / `globs` / `message`） |
+
+`[[doc_matrix]]` 登记本仓独有的权威来源：`topic` 与平台矩阵同主题时覆盖平台行，否则
+追加为「本仓登记」行。表数组开始后不能再写顶层键，追加在文件末尾最稳妥。
 
 `[time]` 段的键必须写在 `[[time.forbid]]` 之前（TOML 规则）。时区检查未声明
 `business_timezone` 时整体跳过，便于未迁移仓库渐进接入；其余检查默认启用。
@@ -89,16 +93,20 @@ python <平台路径>/governance.py sync --repo <目标仓>
   非空；每个宿主的主题集合、每个章节宿主的主题集合与清单完全一致，未登记块与
   缺失块都报错；骨架必须有对应模板。
 - `contract_pack`：本文件、全部通用标准文档、guard 钩子副本与平台版本逐字一致；
-  两个入口文件的主题块、`DEVELOPMENT` 的受管章节与平台模板一致；
-  `.claude/commands/review.md` 存在时，其 `review` 块同样校验（文件缺失不报错）。
-  不一致时提示运行 `governance sync`。
+  两个入口文件的主题块、`DEVELOPMENT` 的受管章节与平台模板一致（`doc-matrix` 块
+  按该仓 `[[doc_matrix]]` 渲染）；`.claude/commands/review.md` 存在时，其 `review`
+  块同样校验（文件缺失不报错）。不一致时提示运行 `governance sync`。
+- `doc_matrix`：`[[doc_matrix]]` 的 `topic` 非空且不重复，`doc` 为仓内相对路径且
+  目标存在；位于 `docs/` 下的文件型 `doc` 必须同时写入 `authority_docs`。目录型
+  `doc` 豁免权威元数据要求。
 - `entrypoints`：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致。
 - `entry_budget`：入口总行数不超过 `[entrypoints] max_lines`；受管块外的二级标题
   只允许「## 本仓专属」，且该块不超过 `max_owner_lines`。通用标准放 `docs/`，入口
   只保留硬约束与索引。
 - 主题块由 `<!-- governance:<主题> begin -->` 与 `end` 界定；入口承载 `intro`、
   `core`、`hard-constraints`、`doc-matrix` 四个主题，审查命令另承载 `review` 块；
-  受管章节使用 `<!-- governance:section:<主题> begin -->`。
+  受管章节使用 `<!-- governance:section:<主题> begin -->`。`doc-matrix` 块由平台表
+  与本仓 `[[doc_matrix]]` 表组成；同主题的本仓行覆盖平台行。
 
 ## 6. 升级流程
 
@@ -111,6 +119,7 @@ python <平台路径>/governance.py sync --repo <目标仓>
 
 通用规范只在平台定义，消费仓不复制、不本地改写。入口短文本住在平台的
 `policy/entry/`，受管章节住在 `policy/sections/`，新增或修改时必须同时更新
-`policy/manifest.toml`，再由各仓 `sync`。本仓确实需要的差异写成配置键（如
-`[time] allow_paths`、`excluded_prefixes`）或块外正文；需要新的通用规则时，先在
-平台登记条目并增加检查，再由各仓同步，避免各仓各自定义造成不一致。
+`policy/manifest.toml`，再由各仓 `sync`。本仓确实需要的差异写成配置键（如 `[[doc_matrix]]`、`[time] allow_paths`、
+`excluded_prefixes`）或块外正文；需要新的通用规则时，先在
+平台登记条目并增加检查，再由各仓同步，避免各仓各自定义造成不一致。本仓补充权威
+文档矩阵时，登记 `[[doc_matrix]]` 后运行 `governance sync`，不要手改入口块。

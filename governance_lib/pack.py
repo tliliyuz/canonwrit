@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import scaffold
+from .config import Config, doc_matrix_errors, load_config, normalize_doc_matrix_path
 from .hooks import emit_pre_commit
 
 PLATFORM_ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,8 @@ REVIEW_DOC = ".claude/commands/review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
 GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
 EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
+DOC_MATRIX_TOPIC = "doc-matrix"
+DOC_MATRIX_OWNER_MARKER = "<!-- governance:doc-matrix:owner -->"
 
 
 @dataclass(frozen=True)
@@ -203,16 +206,89 @@ def entry_text(topic: str) -> str:
     return text
 
 
-def render_block(topic: str) -> str:
-    """渲染主题受管块；检查与测试共用此口径。"""
+def render_block(topic: str, config: Config | None = None) -> str:
+    """渲染主题受管块；检查与测试共用此口径。
+
+    `doc-matrix` 会按 `config.doc_matrix` 注入本仓登记表，并让同主题行覆盖平台行；
+    其余主题与配置无关，保持平台原文。
+    """
+    text = entry_text(topic)
+    if topic == DOC_MATRIX_TOPIC:
+        text = _render_doc_matrix(text, config)
     begin = f"<!-- governance:{topic} begin -->"
     end = f"<!-- governance:{topic} end -->"
-    return f"{begin}\n{entry_text(topic)}\n{end}"
+    return f"{begin}\n{text}\n{end}"
 
 
-def managed_blocks(topics: tuple[str, ...] = ENTRY_TOPICS) -> tuple[str, ...]:
+def _render_doc_matrix(text: str, config: Config | None) -> str:
+    rows = tuple(
+        row
+        for row in (config.doc_matrix if config is not None else ())
+        if row.topic.strip() and row.doc.strip()
+    )
+    lines = text.split("\n")
+    if DOC_MATRIX_OWNER_MARKER not in lines:
+        if rows:
+            raise ValueError(
+                "policy/entry/doc-matrix.md 缺少本仓登记占位标记 "
+                f"{DOC_MATRIX_OWNER_MARKER}"
+            )
+        return text
+
+    owner_topics = {row.topic.strip() for row in rows}
+    lines = _filter_platform_matrix_rows(lines, owner_topics)
+    index = lines.index(DOC_MATRIX_OWNER_MARKER)
+    if rows:
+        lines[index] = _doc_matrix_owner_section(rows)
+    else:
+        del lines[index]
+        if 0 < index < len(lines) and lines[index - 1] == "" and lines[index] == "":
+            del lines[index]
+    return "\n".join(lines)
+
+
+def _filter_platform_matrix_rows(lines: list[str], owner_topics: set[str]) -> list[str]:
+    """去掉被本仓登记覆盖的平台行；无覆盖时原样返回。"""
+    if not owner_topics:
+        return lines
+    header = "| 主题 | 唯一权威来源 |"
+    try:
+        start = lines.index(header)
+    except ValueError:
+        return lines
+    end = start + 2  # 表头与分隔行
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    kept = lines[: start + 2]
+    for line in lines[start + 2 : end]:
+        if _first_cell(line) not in owner_topics:
+            kept.append(line)
+    return kept + lines[end:]
+
+
+def _first_cell(line: str) -> str:
+    return line.strip().strip("|").split("|")[0].strip()
+
+
+def _doc_matrix_owner_section(rows) -> str:
+    body = "\n".join(
+        f"| {row.topic.strip()} | `{normalize_doc_matrix_path(row.doc)}` |"
+        for row in rows
+    )
+    return (
+        "### 本仓登记\n\n"
+        "以下由 `governance.toml` 的 `[[doc_matrix]]` 登记，`governance sync` 渲染；同主题覆盖平台行。\n\n"
+        "| 主题 | 唯一权威来源 |\n"
+        "|---|---|\n"
+        f"{body}"
+    )
+
+
+def managed_blocks(
+    topics: tuple[str, ...] = ENTRY_TOPICS, config: Config | None = None
+) -> tuple[str, ...]:
     """按清单顺序渲染一组主题块。"""
-    return tuple(render_block(topic) for topic in topics)
+    return tuple(render_block(topic, config) for topic in topics)
 
 
 def managed_doc_text(relative: str) -> str:
@@ -290,6 +366,12 @@ def install_managed(root: str | Path) -> list[str]:
     """按清单写入 A 类文档、guard 钩子、入口主题块与 B 类受管章节。"""
     root = Path(root)
     activate_platform_root(root)
+    config = load_config(root)
+    errors = doc_matrix_errors(config.doc_matrix)
+    if errors:
+        raise RuntimeError(
+            "governance.toml 的 [[doc_matrix]] 配置非法：" + "；".join(errors)
+        )
     actions: list[str] = []
 
     for spec in _MANIFEST.docs:
@@ -315,6 +397,7 @@ def install_managed(root: str | Path) -> list[str]:
             topics=host.topics,
             repo_name=root.name,
             create=not existed,
+            config=config,
         )
         if not existed or updated != current:
             _write(path, updated)
@@ -402,9 +485,10 @@ def _upsert_blocks(
     topics: tuple[str, ...],
     repo_name: str,
     create: bool,
+    config: Config | None = None,
 ) -> str:
     """替换已有主题块或追加缺失主题块；返回完整的新文件文本。"""
-    blocks = tuple(render_block(topic) for topic in topics)
+    blocks = tuple(render_block(topic, config) for topic in topics)
     if create:
         if name == REVIEW_DOC:
             return scaffold.review_command(blocks)

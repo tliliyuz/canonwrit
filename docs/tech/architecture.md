@@ -21,7 +21,7 @@
 - `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；非 Git 目录回落为全量内容。
 - `governance_lib/pack.py`：按 `policy/manifest.toml` 初始化与同步，写入受管文档、
   主题块、受管章节与受管钩子。
-- `governance_lib/checks/`：十一项可机械裁决的检查，互不依赖，全部返回失败消息列表。
+- `governance_lib/checks/`：十二项可机械裁决的检查，互不依赖，全部返回失败消息列表。
 - `governance_lib/runner.py`：单进程串行执行检查，供两种模式复用。
 
 ## 3. 三层钩子
@@ -69,16 +69,19 @@ python <治理平台路径>/governance.py verify
 - C 类，一次性骨架：决策索引与 ADR-0001、开发指南、架构说明、运行周期、CHANGELOG；
 - 入口与审查命令：`AGENTS.md`/`CLAUDE.md` 承载 `intro`、`core`、`hard-constraints`、
   `doc-matrix` 四个主题块，`.claude/commands/review.md` 承载 `review` 块；
+  `doc-matrix` 块由平台表与本仓 `[[doc_matrix]]` 登记表组成（ADR-0014）；
   `.claude/hooks/guard-git-write.py` 为平台权威副本。
 
 `manifest_complete` 校验清单与安装结果一一对应（源存在、主题集合一致、无未登记
-块），`contract_pack` 校验已登记内容是否逐字漂移。入口短文本住在 `policy/entry/`，
+块），`contract_pack` 校验已登记内容是否逐字漂移（`doc-matrix` 按各仓配置渲染期望
+块）。入口短文本住在 `policy/entry/`，
 受管章节住在 `policy/sections/`，平台不持有第二份规则文本；入口总行数与块外结构
 由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `governance.toml` 差异
 与块外正文。规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md) 与
 [P6 入口预算规格](../plans/spec/P6-entry-budget-spec.md)，决策见
-[ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md) 与
-[ADR-0007](../decisions/ADR-0007-transport-manifest.md)。
+[ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md)、
+[ADR-0007](../decisions/ADR-0007-transport-manifest.md) 与
+[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md)。
 ## 7. 平台自持
 
 平台层治理遵循一条自持（dogfooding）等式：

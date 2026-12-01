@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,7 +19,7 @@ from tests.fixtures import build_clean, build_violating
 
 from governance_lib import pack
 from governance_lib.cli import main as cli_main
-from governance_lib.config import Config, load_config
+from governance_lib.config import Config, DocMatrixRow, load_config
 from governance_lib.repo import Repo
 from governance_lib.runner import commit_msg, staged_fast, verify
 
@@ -241,6 +242,138 @@ class ContractPackCheckTest(BaseCase):
         )
         failures = repo_check(repo, "contract_pack")
         self.assertTrue(any("结束标记" in message for message in failures))
+
+
+class DocMatrixTest(BaseCase):
+    """本仓权威文档矩阵登记（ADR-0014）。"""
+
+    UI_DOC = "docs/specs/UI.md"
+    UI_TOPIC = "前端页面形态与交互"
+
+    def write_ui_doc(self) -> None:
+        path = self.root / self.UI_DOC
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "# UI — 页面与交互\n\n"
+            "| 适用范围 | 页面形态与交互 |\n"
+            "| 不负责 | 组件与视觉 token |\n",
+            encoding="utf-8",
+        )
+
+    def register_row(self, topic: str = UI_TOPIC, doc: str = UI_DOC) -> None:
+        self.write_ui_doc()
+        path = self.root / "governance.toml"
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(
+            r"(?m)^authority_docs = .*$",
+            f'authority_docs = ["{doc}"]',
+            text,
+        )
+        text += (
+            "\n[[doc_matrix]]\n"
+            f'topic = "{topic}"\n'
+            f'doc = "{doc}"\n'
+        )
+        path.write_text(text, encoding="utf-8")
+
+    def test_render_without_rows_has_no_owner_section(self) -> None:
+        text = pack.render_block("doc-matrix", Config())
+        self.assertNotIn("### 本仓登记", text)
+        self.assertNotIn(pack.DOC_MATRIX_OWNER_MARKER, text)
+        self.assertIn("| 主题 | 唯一权威来源 |", text)
+
+    def test_render_appends_owner_rows(self) -> None:
+        config = Config(
+            authority_docs=(self.UI_DOC,),
+            doc_matrix=(DocMatrixRow(self.UI_TOPIC, self.UI_DOC),),
+        )
+        text = pack.render_block("doc-matrix", config)
+        self.assertIn("### 本仓登记", text)
+        self.assertIn(f"| {self.UI_TOPIC} | `{self.UI_DOC}` |", text)
+
+    def test_owner_row_overrides_platform_topic(self) -> None:
+        topic = "时间与时区：存储、解析、展示与业务时区"
+        config = Config(doc_matrix=(DocMatrixRow(topic, "docs/tech/TIME.md"),))
+        text = pack.render_block("doc-matrix", config)
+        self.assertEqual(text.count(f"| {topic} |"), 1)
+        self.assertNotIn("`docs/tech/TIME_CONVENTIONS.md`", text)
+        self.assertIn(f"| {topic} | `docs/tech/TIME.md` |", text)
+
+    def test_sync_renders_rows_into_both_entries(self) -> None:
+        build_clean(self.root)
+        pack.init_repo(self.root)
+        self.register_row()
+        pack.sync_repo(self.root)
+        for name in pack.ENTRYPOINTS:
+            text = (self.root / name).read_text(encoding="utf-8")
+            self.assertIn("### 本仓登记", text)
+            self.assertIn(f"| {self.UI_TOPIC} | `{self.UI_DOC}` |", text)
+        self.assertEqual(
+            (self.root / "AGENTS.md").read_bytes(),
+            (self.root / "CLAUDE.md").read_bytes(),
+        )
+        self.assertEqual(verify(Repo(self.root), quiet=True), 0)
+
+    def test_config_change_without_sync_fails_contract_pack(self) -> None:
+        build_clean(self.root)
+        pack.init_repo(self.root)
+        self.register_row()
+        pack.sync_repo(self.root)
+        config_path = self.root / "governance.toml"
+        config_path.write_text(
+            config_path.read_text(encoding="utf-8")
+            + '\n[[doc_matrix]]\ntopic = "开发流程"\ndoc = "docs/guides/DEVELOPMENT.md"\n',
+            encoding="utf-8",
+        )
+        failures = repo_check(
+            Repo(self.root), "contract_pack", config=load_config(self.root)
+        )
+        self.assertTrue(any("doc-matrix" in message for message in failures))
+
+    def test_sync_rejects_invalid_config_before_writing(self) -> None:
+        pack.init_repo(self.root)
+        config_path = self.root / "governance.toml"
+        config_path.write_text(
+            config_path.read_text(encoding="utf-8")
+            + '\n[[doc_matrix]]\ntopic = "重复"\ndoc = "docs/a.md"\n'
+            + '\n[[doc_matrix]]\ntopic = "重复"\ndoc = "docs/b.md"\n',
+            encoding="utf-8",
+        )
+        before = (self.root / "AGENTS.md").read_bytes()
+        with self.assertRaises(RuntimeError):
+            pack.sync_repo(self.root)
+        self.assertEqual((self.root / "AGENTS.md").read_bytes(), before)
+
+    def test_missing_target_fails(self) -> None:
+        config = Config(doc_matrix=(DocMatrixRow("主题", "docs/missing.md"),))
+        failures = repo_check(Repo(self.root), "doc_matrix", config=config)
+        self.assertTrue(any("不存在" in message for message in failures))
+
+    def test_file_not_registered_as_authority_fails(self) -> None:
+        self.write_ui_doc()
+        config = Config(doc_matrix=(DocMatrixRow(self.UI_TOPIC, self.UI_DOC),))
+        failures = repo_check(Repo(self.root), "doc_matrix", config=config)
+        self.assertTrue(any("authority_docs" in message for message in failures))
+
+    def test_duplicate_topic_fails(self) -> None:
+        self.write_ui_doc()
+        config = Config(
+            authority_docs=(self.UI_DOC,),
+            doc_matrix=(
+                DocMatrixRow(self.UI_TOPIC, self.UI_DOC),
+                DocMatrixRow(self.UI_TOPIC, self.UI_DOC),
+            ),
+        )
+        failures = repo_check(Repo(self.root), "doc_matrix", config=config)
+        self.assertTrue(any("topic 重复" in message for message in failures))
+
+    def test_registered_row_passes(self) -> None:
+        self.write_ui_doc()
+        config = Config(
+            authority_docs=(self.UI_DOC,),
+            doc_matrix=(DocMatrixRow(self.UI_TOPIC, self.UI_DOC),),
+        )
+        self.assertEqual(repo_check(Repo(self.root), "doc_matrix", config=config), [])
 
 
 class CliPackagingTest(BaseCase):
@@ -675,6 +808,10 @@ class ManagedBlocksTest(BaseCase):
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         for spec in pack.manifest().entries:
             if spec.topic not in pack.ENTRY_TOPICS:
+                continue
+            if spec.topic == pack.DOC_MATRIX_TOPIC:
+                # 源片段含本仓登记占位；渲染后由平台表与本仓表替换。
+                self.assertIn("| 主题 | 唯一权威来源 |", text)
                 continue
             self.assertIn(pack.entry_text(spec.topic), text)
 

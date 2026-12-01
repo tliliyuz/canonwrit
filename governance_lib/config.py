@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -70,12 +71,21 @@ DEFAULT_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 
 @dataclass(frozen=True)
+class DocMatrixRow:
+    """`governance.toml` 的 `[[doc_matrix]]` 行：本仓权威文档矩阵的补充或覆盖。"""
+
+    topic: str
+    doc: str
+
+
+@dataclass(frozen=True)
 class Config:
     name: str = "governance-platform"
     pack: str = "python-service"
     excluded_prefixes: tuple[str, ...] = ()
     numbered_docs: tuple[str, ...] = ()
     authority_docs: tuple[str, ...] = ()
+    doc_matrix: tuple[DocMatrixRow, ...] = ()
     history_docs: tuple[str, ...] = ("docs/CHANGELOG.md",)
     deprecated_docs: tuple[str, ...] = ()
     decisions_dir: str = "docs/decisions"
@@ -176,12 +186,21 @@ def load_config(repo_root: str | Path) -> Config:
         entrypoints.get("max_owner_lines", Config.entry_max_owner_lines)
     )
 
+    raw_doc_matrix = repo_data.get("doc_matrix", ())
+    if isinstance(raw_doc_matrix, dict):
+        raw_doc_matrix = [raw_doc_matrix]
+    doc_matrix = tuple(
+        DocMatrixRow(str(item.get("topic", "")).strip(), str(item.get("doc", "")).strip())
+        for item in raw_doc_matrix
+    )
+
     return Config(
         name=repo_section.get("name", repo_root.name),
         pack=pack,
         excluded_prefixes=tuple(_key("excluded_prefixes", ())),
         numbered_docs=tuple(_key("numbered_docs", ())),
         authority_docs=tuple(_key("authority_docs", ())),
+        doc_matrix=doc_matrix,
         history_docs=tuple(_key("history_docs", Config.history_docs)),
         deprecated_docs=tuple(_key("deprecated_docs", ())),
         decisions_dir=_key("decisions_dir", Config.decisions_dir),
@@ -201,3 +220,36 @@ def load_config(repo_root: str | Path) -> Config:
         entry_max_lines=entry_max_lines,
         entry_max_owner_lines=entry_max_owner_lines,
     )
+
+
+def normalize_doc_matrix_path(path: str) -> str:
+    """统一 `[[doc_matrix]]` 的路径写法：反斜杠转正斜杠、去首尾空白。"""
+    return path.replace("\\", "/").strip()
+
+
+def doc_matrix_path_unsafe(path: str) -> bool:
+    if path.startswith("/") or re.match(r"^[A-Za-z]:", path):
+        return True
+    return any(part == ".." for part in path.split("/"))
+
+
+def doc_matrix_errors(rows: tuple[DocMatrixRow, ...]) -> list[str]:
+    """`[[doc_matrix]]` 的结构校验；路径存在性与权威文档联动由检查器负责。"""
+    errors: list[str] = []
+    seen: set[str] = set()
+    for index, row in enumerate(rows, 1):
+        topic = row.topic.strip()
+        path = normalize_doc_matrix_path(row.doc)
+        if not topic:
+            errors.append(f"[[doc_matrix]] 第 {index} 行 topic 为空")
+        elif topic in seen:
+            errors.append(f"[[doc_matrix]] 第 {index} 行 topic 重复：{topic}")
+        else:
+            seen.add(topic)
+        if not path:
+            errors.append(f"[[doc_matrix]] 第 {index} 行 doc 为空")
+        elif doc_matrix_path_unsafe(path):
+            errors.append(
+                f"[[doc_matrix]] 第 {index} 行 doc 必须是仓内相对路径：{row.doc}"
+            )
+    return errors

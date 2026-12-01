@@ -95,3 +95,10 @@ patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
 [[atomic.layer]]
 name = "ci"
 patterns = ["scripts/", ".github/", ".claude/", ".pre-commit-config.yaml", ".gitignore", ".gitattributes", ".editorconfig"]
+
+# 本仓独有的权威来源：sync 渲染进入口「本仓登记」表。
+# topic 与平台矩阵同主题时覆盖平台行；doc 为仓内相对路径。
+# 文件型 doc 位于 docs/ 下时，必须同时写入 authority_docs；目录型豁免。
+# [[doc_matrix]]
+# topic = "产品定位、用户、范围、功能与验收标准"
+# doc = "docs/specs/PRD.md"

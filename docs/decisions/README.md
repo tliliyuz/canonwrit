@@ -48,6 +48,7 @@
 | [ADR-0011](ADR-0011-adopt-existing-repos.md) | 存量仓接入用 adopt 自动化 | accepted |
 | [ADR-0012](ADR-0012-architecture-baseline.md) | 架构基线与最小实现边界作为受管规范 | accepted |
 | [ADR-0013](ADR-0013-communication-baseline.md) | 沟通规范作为受管输出约束 | accepted |
+| [ADR-0014](ADR-0014-owner-doc-matrix.md) | 入口权威文档矩阵按 L2 配置渲染 | accepted |
 
 ## 状态词
 

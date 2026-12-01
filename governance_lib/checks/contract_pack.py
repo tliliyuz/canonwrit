@@ -44,7 +44,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             failures.append(f"{host.path} 无法读取")
             continue
         for topic in host.topics:
-            expected_block = pack.render_block(topic)
+            expected_block = pack.render_block(topic, ctx.config)
             state = pack.block_state(text, topic, expected_block)
             if state == "dangling":
                 failures.append(

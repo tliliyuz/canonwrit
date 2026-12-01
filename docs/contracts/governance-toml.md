@@ -12,7 +12,7 @@
 |---|---|---|
 | `governance.toml` | 消费仓 | owner 手工维护，只写本仓差异 |
 | `docs/contracts/governance-toml.md` | 平台 | `init` / `sync` 写入，勿手改 |
-| `docs/guides/SDD.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、`docs/tech/ENVIRONMENT_CONVENTIONS.md` | 平台 | `init` / `sync` 逐字写入，勿手改 |
+| `docs/guides/SDD.md`、`docs/guides/ARCHITECTURE_BASELINE.md`、`docs/guides/COMMUNICATION.md`、`docs/guides/WORKTREE.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、`docs/tech/ENVIRONMENT_CONVENTIONS.md` | 平台 | `init` / `sync` 逐字写入，勿手改 |
 | `AGENTS.md`、`CLAUDE.md` 的主题受管块 | 平台 | `init` / `sync` 写入，块外内容归 owner |
 | `docs/guides/DEVELOPMENT.md` 的 `verification`、`resources` 受管章节 | 平台 | `sync` 只替换章节块内，块外归 owner |
 | `.claude/commands/review.md` 的 `review` 块 | 平台 | `init` / `sync` 写入，块外内容归 owner |

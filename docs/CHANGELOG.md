@@ -4,6 +4,7 @@
 
 ## 2026-12-01
 
+- 分支与 worktree 闭环升为受管规范：新增 `docs/guides/WORKTREE.md`，统一分支来源、单数 `.claude/worktree/<主题>` 落点、禁用复数 `.claude/worktrees/` 与 `EnterWorktree`、验证后 `--no-ff` 合回并清理。入口硬约束改为携带落点与禁用路径并链接细则；文档矩阵新增平台行，DEVELOPMENT 行移交分支闭环职责。平台仓自身改用 `.claude/worktree/`，`excluded_prefixes` 与 `.gitignore` 排除该目录，示例配置默认排除。决策 [ADR-0015](decisions/ADR-0015-worktree-loop-as-managed-rule.md)。验收：全量测试与 `governance verify` 通过，入口镜像一致。存量仓 owner 段落中的重复文本留待各自 `sync` 时收敛。
 - 权威文档矩阵支持本仓登记：`governance.toml` 新增 `[[doc_matrix]]`（`topic` / `doc`），`sync` 将其渲染为入口「本仓登记」表，同主题覆盖平台行；无登记时入口与平台矩阵一致。新增 `doc_matrix` 检查：topic 非空且不重复、doc 为仓内相对路径且目标存在、`docs/` 下的文件型 doc 须同时登记 `authority_docs`；配置非法时 `sync` 在写入前拒绝。`contract_pack` 按各仓配置渲染期望块。入口源、契约、`DOCUMENT_GOVERNANCE` §2、示例配置与架构说明同步更新；决策 [ADR-0014](decisions/ADR-0014-owner-doc-matrix.md)。验收：全量测试与 `governance verify` 通过，入口镜像一致。DFG 与 eval 的本仓行恢复/迁移留待下一轮。
 - 沟通规范补「消息意图与回应方式」：把入口原有的「明确要求变更才动手」细化为提问 / 现象陈述 / 变更指令三类判定，明确陈述现象或缺陷不等于变更要求，必须给出归因与方案并等裁决；拿不准时按现象陈述处理，不得先做后问。入口核心规范同步改写为分类表述并链接 COMMUNICATION §2，验收自检增加动手时机一项。决策 [ADR-0013](decisions/ADR-0013-communication-baseline.md) 修订记录追加。验收：`sync` 后入口镜像一致，全量测试与 `governance verify` 通过。
 

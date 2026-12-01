@@ -11,7 +11,8 @@
 | 汇报与沟通：消息意图判定、抽象层级、术语与标识符 | `docs/guides/COMMUNICATION.md` |
 | 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |
 | 密钥等敏感值的键登记、本机落盘与按名引用 | `docs/tech/ENVIRONMENT_CONVENTIONS.md` |
-| 开发环境、命令、验证矩阵、提交粒度、分支闭环 | `docs/guides/DEVELOPMENT.md` |
+| 开发环境、命令、验证矩阵与提交粒度 | `docs/guides/DEVELOPMENT.md` |
+| 分支与 worktree 闭环：分支来源、落点、合并与清理 | `docs/guides/WORKTREE.md` |
 | 文档标题、编号、模板与冗余边界 | `docs/guides/DOCUMENT_FORMAT.md` |
 | 文档归属、冲突裁决、事实状态与入口镜像 | `docs/guides/DOCUMENT_GOVERNANCE.md` |
 | 时间与时区：存储、解析、展示与业务时区 | `docs/tech/TIME_CONVENTIONS.md` |

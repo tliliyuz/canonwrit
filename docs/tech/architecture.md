@@ -62,8 +62,10 @@ python <治理平台路径>/governance.py verify
 四类内容写进消费仓：
 
 - A 类，整份逐字：[治理配置契约](../contracts/governance-toml.md)、`docs/guides/SDD.md`、
-  `docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、
-  `docs/tech/TIME_CONVENTIONS.md`；
+  `docs/guides/ARCHITECTURE_BASELINE.md`、`docs/guides/COMMUNICATION.md`、
+  `docs/guides/WORKTREE.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、
+  `docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、
+  `docs/tech/ENVIRONMENT_CONVENTIONS.md`；
 - B 类，受管章节：`docs/guides/DEVELOPMENT.md` 内的 `verification` 与 `resources`
   两节，块外内容归 owner；
 - C 类，一次性骨架：决策索引与 ADR-0001、开发指南、架构说明、运行周期、CHANGELOG；
@@ -80,8 +82,9 @@ python <治理平台路径>/governance.py verify
 与块外正文。规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md) 与
 [P6 入口预算规格](../plans/spec/P6-entry-budget-spec.md)，决策见
 [ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md)、
-[ADR-0007](../decisions/ADR-0007-transport-manifest.md) 与
-[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md)。
+[ADR-0007](../decisions/ADR-0007-transport-manifest.md)、
+[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md) 与
+[ADR-0015](../decisions/ADR-0015-worktree-loop-as-managed-rule.md)。
 ## 7. 平台自持
 
 平台层治理遵循一条自持（dogfooding）等式：

@@ -9,8 +9,8 @@
    `governance init --repo <目标仓>`：按 `policy/manifest.toml` 搭建治理骨架
    （决策索引、开发指南、架构说明、运行周期、CHANGELOG、
    `.pre-commit-config.yaml`、guard 钩子、审查命令），生成 `governance.toml`
-   初稿，写入通用标准文档（SDD、架构基线、沟通规范、文档格式、文档治理、
-   时间口径、环境约定）、开发指南的受管章节，并在 `AGENTS.md`、`CLAUDE.md`
+   初稿，写入通用标准文档（SDD、架构基线、沟通规范、分支与 worktree、文档格式、
+   文档治理、时间口径、环境约定）、开发指南的受管章节，并在 `AGENTS.md`、`CLAUDE.md`
    注入 `intro`、`core`、`hard-constraints`、`doc-matrix` 四个主题块。骨架文档
    按本仓自由改写；按需调整 `governance.toml` 差异。最后安装 git 钩子：
    `pre-commit install` 与

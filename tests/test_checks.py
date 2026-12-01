@@ -856,6 +856,17 @@ class FullRulesEntryTest(BaseCase):
                        "docs/guides/SDD.md", "governance sync"):
             self.assertIn(marker, text)
 
+    def test_entry_carries_worktree_landing_rule(self) -> None:
+        """worktree 落点与禁用路径是跨仓硬约束，入口必须可见。"""
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for marker in (
+            "单数 `.claude/worktree/<主题>`",
+            "禁用复数 `.claude/worktrees/` 与 `EnterWorktree`",
+            "docs/guides/WORKTREE.md",
+        ):
+            self.assertIn(marker, text)
+
     def test_sdd_full_text_externalized(self) -> None:
         """方案乙：SDD 全文外移到受管文档，入口只保留指针。"""
         pack.init_repo(self.root)
@@ -925,6 +936,21 @@ class ManagedDocsTest(BaseCase):
             self.assertEqual(
                 path.read_text(encoding="utf-8"), pack.managed_doc_text(relative)
             )
+
+    def test_worktree_guide_installed_with_loop(self) -> None:
+        """worktree 闭环细则随 init 下发，包含创建、禁用路径与清理。"""
+        pack.init_repo(self.root)
+        path = self.root / "docs/guides/WORKTREE.md"
+        self.assertTrue(path.is_file())
+        text = path.read_text(encoding="utf-8")
+        for marker in (
+            "git worktree add .claude/worktree/<主题> -b <分支> dev",
+            "只允许单数",
+            "EnterWorktree",
+            "git worktree remove",
+            "git branch -d",
+        ):
+            self.assertIn(marker, text)
 
     def test_standard_doc_drift_fails(self) -> None:
         pack.init_repo(self.root)

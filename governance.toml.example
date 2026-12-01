@@ -5,14 +5,14 @@
 #
 # 顶层键必须出现在任何 [段] 之前（TOML 规则）。
 
-# 不适用治理文档结构规则的目录（知识产出、抽取 profile 等）
-excluded_prefixes = []
+# 不适用治理文档结构规则的目录（worktree 工作副本、知识产出、抽取 profile 等）
+excluded_prefixes = [".claude/worktree/"]
 
 # 必须使用连续整数 H2 编号的文档
 numbered_docs = []
 
 # 权威文档：需在正文前 40 行内声明「适用范围」与「不负责」
-authority_docs = ["docs/tech/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/decisions/README.md"]
+authority_docs = ["docs/tech/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/guides/WORKTREE.md", "docs/decisions/README.md"]
 
 # 历史文档：允许出现实施日期、RED/GREEN 与提交证据
 history_docs = ["docs/CHANGELOG.md"]

@@ -46,6 +46,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 
 - 本地写操作（提交、合并、切换、worktree、分支与标签管理）直接执行；
   仅远端操作（推送、拉取、PR、release）需要负责人针对当前操作授权。
+- 分支来源、worktree 落点、合并与清理按 [WORKTREE](WORKTREE.md) 执行。
 - 提交信息用中文，只描述实际改动，不加 `Co-Authored-By` 等工具署名行。
 - 原子提交按层纯度执行：单次至多一个实现层；每批次结束执行一次 `verify`。
 

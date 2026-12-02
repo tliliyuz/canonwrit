@@ -83,6 +83,30 @@ class EntrypointsTest(BaseCase):
         self.assertEqual(repo_check(self.clean_repo(), "entrypoints"), [])
 
 
+EOF_HOOK = """
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: end-of-file-fixer
+"""
+
+
+def _append_eof_hook(path: Path, exclude: str | None = None) -> None:
+    block = EOF_HOOK
+    if exclude is not None:
+        block += f"        exclude: {exclude}\n"
+    path.write_text(path.read_text(encoding="utf-8") + block, encoding="utf-8")
+
+
+def _exclude_pattern(text: str) -> re.Pattern[str]:
+    value = next(
+        line.split("exclude:", 1)[1].strip()
+        for line in text.splitlines()
+        if line.strip().startswith("exclude:")
+    )
+    return re.compile(value)
+
+
 class ContractPackTest(BaseCase):
     """初始化与同步（规格：docs/plans/spec/P3-init-packaging-spec.md）。"""
 
@@ -190,6 +214,57 @@ class ContractPackTest(BaseCase):
             text = (self.root / name).read_text(encoding="utf-8")
             self.assertIn("governance:core begin", text)
             self.assertNotIn("本地契约：", text)
+
+    def test_sync_adds_eof_managed_exclude(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        _append_eof_hook(path)
+        actions = pack.sync_repo(self.root)
+        pattern = _exclude_pattern(path.read_text(encoding="utf-8"))
+        for entry in pack.managed_exclude_entries():
+            self.assertIsNotNone(pattern.search(entry), entry)
+        self.assertIn("end-of-file-fixer 受管排除", "\n".join(actions))
+
+    def test_sync_merges_existing_eof_exclude_and_is_idempotent(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        _append_eof_hook(
+            path, exclude=r"^(docs/contracts/governance-toml\.md|vendor/(.*)\.txt)$"
+        )
+        pack.sync_repo(self.root)
+        text = path.read_text(encoding="utf-8")
+        pattern = _exclude_pattern(text)
+        for entry in pack.managed_exclude_entries():
+            self.assertIsNotNone(pattern.search(entry), entry)
+        # owner 自定义的分组分支原样保留。
+        self.assertIsNotNone(pattern.search("vendor/notes.txt"))
+        # 已完整时再次 sync 不产生动作，也不改动文件。
+        self.assertEqual(pack.sync_repo(self.root), [])
+        self.assertEqual(path.read_text(encoding="utf-8"), text)
+
+    def test_sync_skips_eof_correction_without_eof_hook(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        stored = path.read_text(encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertEqual(path.read_text(encoding="utf-8"), stored)
+        self.assertNotIn("end-of-file-fixer", "\n".join(actions))
+
+    def test_sync_tolerates_missing_pre_commit_config(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        path.unlink()
+        pack.sync_repo(self.root)
+        self.assertFalse(path.exists())
+
+    def test_sync_reports_unparsable_eof_exclude(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        _append_eof_hook(path, exclude="^docs/")
+        stored = path.read_text(encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertEqual(path.read_text(encoding="utf-8"), stored)
+        self.assertTrue(any("未校正" in action for action in actions))
 
 
 class ContractPackCheckTest(BaseCase):

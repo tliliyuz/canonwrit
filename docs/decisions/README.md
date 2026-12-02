@@ -52,6 +52,7 @@
 | [ADR-0015](ADR-0015-worktree-loop-as-managed-rule.md) | 分支与 worktree 闭环作为受管规范 | accepted |
 | [ADR-0016](ADR-0016-review-command-split.md) | 审查命令分层与反直觉审查 | accepted |
 | [ADR-0017](ADR-0017-fact-level-ownership.md) | 文档权威判定从变更级升级为事实级并闭环派生 | accepted |
+| [ADR-0018](ADR-0018-sync-eof-excludes.md) | sync 校正 end-of-file-fixer 受管排除清单 | accepted |
 
 ## 状态词
 

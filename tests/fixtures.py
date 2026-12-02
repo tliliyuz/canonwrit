@@ -40,14 +40,45 @@ DECISIONS_INDEX = """# 决策索引
 
 ENVIRONMENT_DOC = """# 环境变量
 
+| 适用范围 | 本仓环境变量的键名、读取方与失败语义 |
+| 不负责 | 密钥值本身及其本机落盘；见 docs/tech/ENVIRONMENT_CONVENTIONS.md |
+
+## 1. 读取方式与失败语义
+
+按本仓实现补充。
+
 ## 2. 键清单
 
-| 键 | 读取方 |
-|---|---|
-| `MEMHUB_KB_DB_URL` | worker |
+| 键 | 读取方 | 必需 | 失败语义 |
+|---|---|---|---|
+| `MEMHUB_KB_DB_URL` | worker | 是 | 启动失败 |
 """
 
 ENV_EXAMPLE = """MEMHUB_KB_DB_URL=
+"""
+
+ARCHITECTURE_DOC = """# 架构说明
+
+| 适用范围 | 本仓的系统拓扑与关键机制 |
+| 不负责 | 通用治理规范 |
+
+## 1. 系统边界
+
+夹具。
+"""
+
+PLANS_INDEX = """# 实施计划（plans/）
+
+本目录记录跨批次实施计划与变更规格。
+
+## 阅读顺序
+
+判断当前行为以权威文档为准。
+"""
+
+CHANGELOG_DOC = """# 变更记录
+
+按日期追加。
 """
 
 DEVELOPMENT_DOC = """# 开发指南
@@ -98,6 +129,11 @@ def build_clean(root: Path) -> Path:
     env = root / "docs" / "tech"
     env.mkdir(parents=True, exist_ok=True)
     (env / "ENVIRONMENT.md").write_text(ENVIRONMENT_DOC, encoding="utf-8")
+    (env / "architecture.md").write_text(ARCHITECTURE_DOC, encoding="utf-8")
+    plans = root / "docs" / "plans"
+    plans.mkdir(parents=True, exist_ok=True)
+    (plans / "README.md").write_text(PLANS_INDEX, encoding="utf-8")
+    (root / "docs" / "CHANGELOG.md").write_text(CHANGELOG_DOC, encoding="utf-8")
     (root / ".env.example").write_text(ENV_EXAMPLE, encoding="utf-8")
     guides = root / "docs" / "guides"
     guides.mkdir(parents=True, exist_ok=True)

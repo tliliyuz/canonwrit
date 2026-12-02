@@ -154,7 +154,7 @@ path = "docs/guides/DEVELOPMENT.md"
 path = "docs/tech/architecture.md"
 
 [[scaffold]]
-path = "docs/tech/OPERATION_TIME.md"
+path = "docs/tech/ENVIRONMENT.md"
 
 [[scaffold]]
 path = "docs/CHANGELOG.md"

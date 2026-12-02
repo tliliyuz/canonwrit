@@ -79,7 +79,7 @@ python <平台路径>/governance.py sync --repo <目标仓>
 
 - `init`：按 `policy/manifest.toml` 生成 `governance.toml` 初稿（`[repo] name` 取
   目标目录名）、写入本契约文档与全部通用标准文档、搭建骨架文档集（含
-  `docs/tech/OPERATION_TIME.md`）、填充 `DEVELOPMENT` 的受管章节、写入
+  `docs/tech/ENVIRONMENT.md`）、填充 `DEVELOPMENT` 的受管章节、写入
   `.pre-commit-config.yaml`，并注入入口与分层审查命令的受管块。重复执行不产生改动。
 - `sync`：按清单把受管内容更新到平台当前版本，不改 `governance.toml`、骨架文档
   与受管块之外的正文。未初始化时报错，先运行 `init`。旧版

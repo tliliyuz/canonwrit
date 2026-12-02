@@ -91,3 +91,6 @@ L0 重写为四章：核心规范、门禁兜不住的硬约束、权威文档�
 - 2026-11-27：初稿并裁决为 accepted。
 - 2026-11-27：按 [ADR-0007](ADR-0007-transport-manifest.md) 修订——取消
   `contract` 块，SDD 全文外移，受管内容改由清单驱动。
+- 2026-12-02：决策第 5 条（`OPERATION_TIME` 骨架）部分被
+  [ADR-0020](ADR-0020-governance-scope-correction.md) 取代——业务运行周期属于
+  产品语义，移出平台分发。

@@ -4,7 +4,8 @@
 - `.env.example`（键清单）与 `docs/tech/ENVIRONMENT.md`（读取方事实）双向一致；
 - 本机 `.env` 存在时，其键集须覆盖 `.env.example` 声明的全部键，值可为空但键行
   必须存在；`.env` 不存在（新克隆或 CI）时跳过本地侧。
-- `.env.example` 与 `ENVIRONMENT.md` 都不存在时视为该仓没有环境变量面，跳过。
+- `.env.example` 与 `ENVIRONMENT.md` 都不存在时视为该仓没有环境变量面，跳过；
+  骨架已建但未登记键且 `.env.example` 不存在时同样跳过。
 """
 
 from __future__ import annotations
@@ -23,15 +24,18 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
     doc_path = ctx.repo.root / ctx.config.environment_doc
     if not env_path.exists() and not doc_path.exists():
         return
-    if not env_path.exists():
-        failures.append(f"{ctx.config.env_example} 不存在")
-        return
     if not doc_path.exists():
         failures.append(f"{ctx.config.environment_doc} 不存在")
         return
 
-    env_keys = _read_keys(env_path, ENV_KEY_RE, ctx.config.env_example, failures)
     doc_keys = _read_keys(doc_path, DOC_KEY_RE, ctx.config.environment_doc, failures)
+    if not env_path.exists():
+        if not doc_keys:
+            return
+        failures.append(f"{ctx.config.env_example} 不存在")
+        return
+
+    env_keys = _read_keys(env_path, ENV_KEY_RE, ctx.config.env_example, failures)
     if not env_keys or not doc_keys:
         failures.append(
             f"键集为空（{ctx.config.env_example} {len(env_keys)} 键、"

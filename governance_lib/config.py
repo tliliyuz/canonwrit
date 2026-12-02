@@ -92,6 +92,7 @@ class Config:
     env_example: str = ".env.example"
     environment_doc: str = "docs/tech/ENVIRONMENT.md"
     env_local: str = ".env"
+    env_scan_exclude: tuple[str, ...] = ()
     layers: tuple[tuple[str, tuple[str, ...]], ...] = DEFAULT_LAYERS
     closing_layers: frozenset[str] = frozenset({"tests", "docs"})
     max_implementation_layers: int = 1
@@ -135,7 +136,7 @@ def load_config(repo_root: str | Path) -> Config:
     for section in (pack_data, repo_data):
         for key in ("excluded_prefixes", "numbered_docs", "authority_docs", "history_docs",
                     "deprecated_docs", "decisions_dir", "env_example", "environment_doc",
-                    "env_local"):
+                    "env_local", "env_scan_exclude"):
             if key not in repo_data and key in section.get("checks", {}):
                 repo_data.setdefault(key, section["checks"][key])
 
@@ -207,6 +208,7 @@ def load_config(repo_root: str | Path) -> Config:
         env_example=_key("env_example", Config.env_example),
         environment_doc=_key("environment_doc", Config.environment_doc),
         env_local=_key("env_local", Config.env_local),
+        env_scan_exclude=tuple(_key("env_scan_exclude", ())),
         layers=layers,
         closing_layers=frozenset(closing),
         max_implementation_layers=int(max_layers),

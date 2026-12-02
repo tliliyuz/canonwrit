@@ -5,15 +5,30 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from .. import pack
 from ..context import CheckContext, is_excluded
 
 LINK_RE = re.compile(r"\]\(([^)#\s]+)(#[^)]*)?\)")
+LINK_FULL_RE = re.compile(r"\[[^\]]*\]\([^)]*\)")
+INLINE_CODE_RE = re.compile(r"`[^`]*`")
 ADR_NUMBERED_RE = re.compile(r"^#{2,3} [0-9]+(?:\.[0-9]+)?\. ")
 ROADMAP_DECIMAL_RE = re.compile(r"^## M[0-9]+\.[0-9]+")
 LEGACY_ADR_HEADING_RE = re.compile(
     r"^## (ADR 候选|建议决策|负责人裁决|当前裁决状态|可行方案|被否决方案)$"
 )
 ABSOLUTE_PATH_RE = re.compile(r"\]\((<?)(?:[A-Za-z]:[\\/]|/home/|/Users/)")
+SECTION_BEGIN_RE = re.compile(r"^<!--\s*governance:section:[\w.-]+\s+begin\s*-->\s*$")
+SECTION_END_RE = re.compile(r"^<!--\s*governance:section:[\w.-]+\s+end\s*-->\s*$")
+ADR_TOKEN_RE = re.compile(r"ADR-[0-9]{4}")
+PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|governance-platform)\s*$")
+STANDARD_DOC_DIRS = (
+    "docs",
+    "docs/contracts",
+    "docs/guides",
+    "docs/plans",
+    "docs/tech",
+    "docs/decisions",
+)
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
@@ -26,28 +41,36 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             if (path.endswith(".md") or path.startswith("docs/"))
             and not is_excluded(path, excluded)
         ]
-        if not md_files:
-            return
     else:
         md_files = ctx.repo.markdown_files(excluded)
 
     def report(message: str) -> None:
         failures.append(message)
 
+    # 目录索引是全仓事实，只在全量终验时检查。
+    if ctx.staged is None:
+        _check_directory_readmes(ctx, report)
+
+    if ctx.staged is not None and not md_files:
+        return
+
     for relative in md_files:
         if (root / relative).exists():
             _check_structure(root, relative, report)
 
-    numbered = [
-        path
-        for path in ctx.config.numbered_docs
-        if ctx.staged is None or path in md_files
-    ]
+    hosts = set(pack.section_docs())
+    numbered: list[str] = []
+    for path in (*ctx.config.numbered_docs, *pack.section_docs()):
+        if path not in numbered:
+            numbered.append(path)
     for relative in numbered:
-        _check_numbered_headings(root, relative, report)
+        if ctx.staged is not None and relative not in md_files:
+            continue
+        _check_numbered_headings(root, relative, report, transparent=relative in hosts)
 
     _check_links(root, md_files, report)
     _check_global_rules(root, md_files, ctx.config, report)
+    _check_adr_references(root, md_files, ctx.config, report)
 
 
 def _read(root: Path, relative: str) -> list[str] | None:
@@ -100,18 +123,36 @@ def _check_structure(root: Path, relative: str, report) -> None:
         report(f"{relative} 应有且仅有一个 H1，实际 {h1_count} 个")
 
 
-def _check_numbered_headings(root: Path, relative: str, report) -> None:
+def _check_numbered_headings(
+    root: Path, relative: str, report, *, transparent: bool = False
+) -> None:
+    """H2 连续整数编号。
+
+    `transparent=True` 用于受管章节宿主：`governance:section:*` 标记界定的块内
+    标题不占编号槽位，也不推进期望计数器；块外无编号 H2 仍报错。
+    """
     lines = _read(root, relative)
     if lines is None:
         return
     fence = False
+    in_section = False
     expected = 1
     for line_number, raw_line in enumerate(lines, 1):
         line = raw_line.rstrip("\r")
         if line.startswith("```"):
             fence = not fence
             continue
-        if fence or not line.startswith("## "):
+        if fence:
+            continue
+        if transparent and SECTION_BEGIN_RE.match(line):
+            in_section = True
+            continue
+        if transparent and SECTION_END_RE.match(line):
+            in_section = False
+            continue
+        if in_section:
+            continue
+        if not line.startswith("## "):
             continue
         match = re.match(r"^## ([0-9]+)\. ", line)
         if not match:
@@ -121,6 +162,52 @@ def _check_numbered_headings(root: Path, relative: str, report) -> None:
         if current != expected:
             report(f"{relative}:{line_number} H2 期望编号 {expected}，实际 {current}")
         expected = current + 1
+
+
+def _check_directory_readmes(ctx: CheckContext, report) -> None:
+    """标准文档目录含 Markdown 时必须提供 README.md 目录索引（DOCUMENT_FORMAT §3.3）。"""
+    md_files = ctx.repo.markdown_files(ctx.config.excluded_prefixes)
+    present = set(md_files)
+    for directory in STANDARD_DOC_DIRS:
+        readme = f"{directory}/README.md"
+        prefix = f"{directory}/"
+        members = [
+            path for path in md_files if path.startswith(prefix) and path != readme
+        ]
+        if members and readme not in present:
+            report(
+                f"{directory}/ 含 {len(members)} 个 Markdown 文件但缺少 README.md 目录索引；"
+                "按 DOCUMENT_FORMAT §3.3 补「本目录职责、文件索引、阅读顺序」"
+            )
+
+
+def _check_adr_references(root: Path, md_files: list[str], config, report) -> None:
+    """现行文档正文中的 ADR 编号必须是相对链接或标注平台来源（ADR-0023）。"""
+    adr_prefix = f"{config.decisions_dir}/"
+    for relative in md_files:
+        if relative.startswith(adr_prefix) or relative.startswith("docs/plans/"):
+            continue
+        if relative in config.history_docs:
+            continue
+        lines = _read(root, relative)
+        if lines is None:
+            continue
+        fence = False
+        for line_number, raw_line in enumerate(lines, 1):
+            line = raw_line.rstrip("\r")
+            if line.startswith("```"):
+                fence = not fence
+                continue
+            if fence:
+                continue
+            scan = LINK_FULL_RE.sub("", INLINE_CODE_RE.sub("", line))
+            for match in ADR_TOKEN_RE.finditer(scan):
+                if PLATFORM_ADR_PREFIX_RE.search(scan[: match.start()]):
+                    continue
+                report(
+                    f"{relative}:{line_number} 裸写 {match.group(0)} 编号；"
+                    "请改为相对链接，或标注「平台 ADR-NNNN」表明来源"
+                )
 
 
 def _check_links(root: Path, md_files: list[str], report) -> None:

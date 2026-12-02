@@ -959,6 +959,21 @@ class FullRulesEntryTest(BaseCase):
             pack.managed_doc_text("docs/guides/SDD.md"),
         )
 
+    def test_frontend_interaction_wired_into_entry_and_review(self) -> None:
+        """前端交互基线接入入口矩阵与前端审查（ADR-0019）。"""
+        pack.init_repo(self.root)
+        entry = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "| 前端交互基线：反馈、确认、数据容量、表单承载与状态覆盖 | "
+            "`docs/guides/FRONTEND_INTERACTION.md` |",
+            entry,
+        )
+        review = (self.root / ".claude/commands/frontend-review.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("docs/guides/FRONTEND_INTERACTION.md", review)
+        self.assertIn("最小浏览器验收场景", review)
+
     def test_entry_has_owner_section(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
@@ -1029,6 +1044,23 @@ class ManagedDocsTest(BaseCase):
             "EnterWorktree",
             "git worktree remove",
             "git branch -d",
+        ):
+            self.assertIn(marker, text)
+
+    def test_frontend_interaction_guide_installed(self) -> None:
+        """前端交互基线随 init 下发（ADR-0019），覆盖反馈、原生弹窗、容量与承载。"""
+        pack.init_repo(self.root)
+        path = self.root / "docs/guides/FRONTEND_INTERACTION.md"
+        self.assertTrue(path.is_file())
+        text = path.read_text(encoding="utf-8")
+        for marker in (
+            "| 适用范围 |",
+            "window.alert",
+            "二次确认或提供撤销",
+            "不得超过 100 行",
+            "选项超过 20 条或来源为远程数据时必须可搜索",
+            "使用弹窗、抽屉或独立路由",
+            "## 12. 最小浏览器验收场景",
         ):
             self.assertIn(marker, text)
 

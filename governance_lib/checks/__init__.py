@@ -15,7 +15,6 @@ from . import (
     env_keys,
     hook_wiring,
     manifest_complete,
-    retired,
     time_conventions,
 )
 
@@ -32,5 +31,4 @@ CHECK_REGISTRY: list[Check] = [
     Check("atomic_layers", atomic_layers.run),
     Check("time_conventions", time_conventions.run),
     Check("hook_wiring", hook_wiring.run),
-    Check("retired", retired.run),
 ]

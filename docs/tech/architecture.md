@@ -89,11 +89,11 @@ python <治理平台路径>/governance.py verify
 [ADR-0015](../decisions/ADR-0015-worktree-loop-as-managed-rule.md) 与
 [ADR-0016](../decisions/ADR-0016-review-command-split.md)。
 
-清单另设 `[[retire]]` 退役登记（ADR-0021）：登记消费仓中已被平台检查器承接的同源
+清单另设 `[[retire]]` 迁移台账（ADR-0021）：登记消费仓中已被平台检查器承接的同源
 旧脚本，`path` 为仓内相对路径，`superseded_by` 说明承接方。`sync` 先删除登记文件、
-移除 `.pre-commit-config.yaml` 中引用它的钩子条目，再刷新受管内容；`retired` 检查在
-残留时失败并提示运行 `sync`。退役登记不是分发单元，`init` 不写入，且不得与 A/B/C
-类路径或宿主重叠。
+移除 `.pre-commit-config.yaml` 中引用它的钩子条目，再刷新受管内容；
+`manifest_complete` 在残留时失败并提示运行 `sync`。该台账用于一次性迁移，不是分发
+单元，`init` 不写入，且不得与 A/B/C 类路径或宿主重叠。
 
 ## 7. 平台自持
 

@@ -488,11 +488,220 @@ def init_repo(root: str | Path) -> list[str]:
 
 
 def sync_repo(root: str | Path) -> list[str]:
-    """平台更新后刷新受管内容；不改配置、骨架文档与受管块之外的正文。"""
+    """平台更新后刷新受管内容；配置只校正受管排除清单（ADR-0018）。
+
+    骨架文档与受管块之外的正文不改；`governance.toml` 不改；仅把新增受管文档
+    补入 `end-of-file-fixer` 的 exclude，保证 `contract_pack` 的逐字比对前提。
+    """
     root = Path(root)
     if not (root / "governance.toml").exists():
         raise RuntimeError("未初始化：先运行 governance init --repo <目标仓>")
-    return install_managed(root)
+    actions = list(install_managed(root))
+    actions.extend(_sync_eof_exclude(root))
+    return actions
+
+
+# ---------------------------------------------------------------------------
+# pre-commit 钩子排除（ADR-0018）
+# ---------------------------------------------------------------------------
+
+_HOOK_EXCLUDE_RE = re.compile(r"^(\s*)exclude:\s*(.*)$")
+_QUOTE_CHARS = ("'", '"')
+
+
+def managed_exclude_entries() -> tuple[str, ...]:
+    """end-of-file-fixer 必须排除的受管路径：全部 A 类文档与 guard 钩子。
+
+    平台源可能没有结尾换行，钩子补换行会让 `contract_pack` 永久判漂移。
+    """
+    return (*(spec.path for spec in _MANIFEST.docs), GUARD_HOOK_TARGET)
+
+
+def _hook_block_end(lines: list[str], start: int) -> int:
+    """从 `- id:` 行起按缩进确定钩子条目的结束下标（不含）。"""
+    indent = lines[start][: len(lines[start]) - len(lines[start].lstrip())]
+    end = start + 1
+    while end < len(lines) and lines[end].strip() and lines[end].startswith(indent + "  "):
+        end += 1
+    return end
+
+
+def _field_indent(lines: list[str], start: int) -> str:
+    return lines[start][: len(lines[start]) - len(lines[start].lstrip())] + "  "
+
+
+def _exclude_line_index(block: list[str]) -> int | None:
+    for index, line in enumerate(block[1:], 1):
+        if _HOOK_EXCLUDE_RE.match(line):
+            return index
+    return None
+
+
+def ensure_hook_exclude(text: str, hook_id: str, exclude: str) -> tuple[str, bool]:
+    """钩子条目没有 exclude 行时追加给定正则；已有 exclude 原样保留。
+
+    用于 adopt 首次注入 ruff 的目录排除；受管路径的增量校正见
+    `ensure_managed_eof_exclude`。
+    """
+    lines = text.split("\n")
+    out: list[str] = []
+    changed = False
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.strip() != f"- id: {hook_id}":
+            out.append(line)
+            index += 1
+            continue
+        end = _hook_block_end(lines, index)
+        block = lines[index:end]
+        out.extend(block)
+        if _exclude_line_index(block) is None:
+            out.append(f"{_field_indent(lines, index)}exclude: {exclude}")
+            changed = True
+        index = end
+    return "\n".join(out), changed
+
+
+def ensure_managed_eof_exclude(text: str) -> tuple[str, bool, str | None]:
+    """把受管路径并入 end-of-file-fixer 的 exclude；只增不减，幂等。
+
+    返回 (新文本, 是否修改, 提示)。已有 exclude 覆盖全部受管路径时不改动；
+    格式无法安全合并时不改写并返回提示，交由人工处理（ADR-0018）。
+    """
+    entries = managed_exclude_entries()
+    lines = text.split("\n")
+    out: list[str] = []
+    changed = False
+    warning: str | None = None
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.strip() != "- id: end-of-file-fixer":
+            out.append(line)
+            index += 1
+            continue
+        end = _hook_block_end(lines, index)
+        block = lines[index:end]
+        exclude_index = _exclude_line_index(block)
+        if exclude_index is None:
+            block.append(f"{_field_indent(lines, index)}exclude: {_render_exclude(entries)}")
+            changed = True
+        else:
+            indent, value = _HOOK_EXCLUDE_RE.match(block[exclude_index]).groups()
+            merged, reason = _merge_exclude(value.strip(), entries)
+            if merged is not None:
+                block[exclude_index] = f"{indent}exclude: {merged}"
+                changed = True
+            elif reason is not None:
+                warning = warning or reason
+        out.extend(block)
+        index = end
+    return "\n".join(out), changed, warning
+
+
+def _merge_exclude(
+    value: str, entries: tuple[str, ...] | list[str]
+) -> tuple[str | None, str | None]:
+    """并入未被现有 exclude 覆盖的受管路径；返回 (新值, 无法合并的原因)。"""
+    if not value:
+        return _render_exclude(entries), None
+    quote, body = _split_quotes(value)
+    try:
+        pattern = re.compile(body)
+    except re.error:
+        return None, f"exclude 正则无法解析：{value}"
+    missing = [entry for entry in entries if not pattern.search(entry)]
+    if not missing:
+        return None, None
+    parts = _wrapped_alternatives(body)
+    if parts is None:
+        return None, f"exclude 格式无法安全追加受管路径：{value}"
+    parts.extend(_escape_path(entry) for entry in missing)
+    return f"{quote}^({'|'.join(parts)})${quote}", None
+
+
+def _split_quotes(value: str) -> tuple[str, str]:
+    """拆出 YAML 引号；未成对时按无引号处理，交给正则编译判定。"""
+    if len(value) >= 2 and value[0] in _QUOTE_CHARS and value[-1] == value[0]:
+        return value[0], value[1:-1]
+    return "", value
+
+
+def _wrapped_alternatives(body: str) -> list[str] | None:
+    """拆 `^(a|b)$` 的顶层分支；不是该形态或括号不配对时返回 None。"""
+    if not body.startswith("^(") or not body.endswith(")$"):
+        return None
+    return _split_top_level(body[2:-2])
+
+
+def _split_top_level(expression: str) -> list[str] | None:
+    """按顶层 `|` 切分正则分支；嵌套组、字符类与转义内部不切。"""
+    parts: list[str] = []
+    current: list[str] = []
+    depth = 0
+    in_class = False
+    escaped = False
+    for char in expression:
+        if escaped:
+            current.append(char)
+            escaped = False
+            continue
+        if char == "\\":
+            current.append(char)
+            escaped = True
+            continue
+        if in_class:
+            current.append(char)
+            if char == "]":
+                in_class = False
+            continue
+        if char == "[":
+            in_class = True
+            current.append(char)
+            continue
+        if char == "(":
+            depth += 1
+            current.append(char)
+            continue
+        if char == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+            current.append(char)
+            continue
+        if char == "|" and depth == 0:
+            parts.append("".join(current))
+            current = []
+            continue
+        current.append(char)
+    if depth != 0 or in_class or escaped:
+        return None
+    parts.append("".join(current))
+    return parts
+
+
+def _render_exclude(entries: tuple[str, ...] | list[str]) -> str:
+    return "^(" + "|".join(_escape_path(entry) for entry in entries) + ")$"
+
+
+def _escape_path(entry: str) -> str:
+    # 保留路径中的连字符可读性，只转义正则元字符。
+    return re.escape(entry).replace(r"\-", "-")
+
+
+def _sync_eof_exclude(root: Path) -> list[str]:
+    path = root / scaffold.PRE_COMMIT_FILE
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8")
+    updated, changed, warning = ensure_managed_eof_exclude(text)
+    if changed:
+        _write(path, updated)
+        return [f"更新 {scaffold.PRE_COMMIT_FILE} 的 end-of-file-fixer 受管排除"]
+    if warning:
+        return [f"{scaffold.PRE_COMMIT_FILE} 的 end-of-file-fixer 排除未校正：{warning}"]
+    return []
 
 
 def _upsert_blocks(

@@ -98,9 +98,11 @@ def _merge_hooks(root: Path) -> list[str]:
         updated = _inject_governance_hooks(updated)
         actions.append("注入 governance 三层钩子")
 
-    updated, excluded = _extend_managed_excludes(updated)
+    updated, excluded, warning = pack.ensure_managed_eof_exclude(updated)
     if excluded:
         actions.append("end-of-file-fixer 排除受管文档与 guard 钩子")
+    if warning:
+        actions.append(f"end-of-file-fixer 排除清单未校正：{warning}")
 
     updated = _exclude_ruff_hooks_dir(updated)
 
@@ -172,47 +174,11 @@ def _inject_governance_hooks(text: str) -> str:
     return "\n".join(lines)
 
 
-def _extend_managed_excludes(text: str) -> tuple[str, bool]:
-    """end-of-file-fixer 排除受管文档与 guard 钩子（平台源无结尾换行）。"""
-    paths = ["docs/contracts/governance-toml.md", ".claude/hooks/guard-git-write.py"]
-    paths.extend(spec.path for spec in pack.managed_docs())
-    # 只转义正则元字符的反斜杠可读性差，直接保留字面路径并手动转义点号。
-    parts = [re.escape(item).replace(r"\-", "-") for item in paths]
-    exclude = "^(" + "|".join(parts) + ")$"
-    return _hook_add_exclude(text, "end-of-file-fixer", exclude)
-
-
-def _hook_add_exclude(text: str, hook_id: str, exclude: str) -> tuple[str, bool]:
-    lines = text.split("\n")
-    out: list[str] = []
-    changed = False
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        if line.strip() == f"- id: {hook_id}":
-            block_end = index + 1
-            block: list[str] = [line]
-            while block_end < len(lines) and lines[block_end].startswith(("        ", "            ")):
-                block.append(lines[block_end])
-                block_end += 1
-            if any("exclude:" in item for item in block):
-                out.extend(block)
-            else:
-                out.extend(block)
-                out.append(f"        exclude: {exclude}")
-                changed = True
-            index = block_end
-            continue
-        out.append(line)
-        index += 1
-    return "\n".join(out), changed
-
-
 def _exclude_ruff_hooks_dir(text: str) -> str:
     """ruff / ruff-format 排除 .claude/hooks/，避免格式化改写平台托管钩子。"""
     exclude = r"^\.claude/hooks/"
     for hook_id in ("ruff", "ruff-format"):
-        text, _ = _hook_add_exclude(text, hook_id, exclude)
+        text, _ = pack.ensure_hook_exclude(text, hook_id, exclude)
     return text
 
 

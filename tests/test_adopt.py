@@ -131,6 +131,25 @@ class AdoptTest(unittest.TestCase):
         self.assertIn("guard-git-write", text)
         self.assertIn("governance-toml", text)
 
+    def test_eof_fixer_merges_missing_managed_paths(self) -> None:
+        (self.root / ".pre-commit-config.yaml").write_text(
+            LEGACY_PRE_COMMIT
+            + """
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: ^(docs/contracts/governance-toml\\.md|vendor/(.*)\\.txt)$
+""",
+            encoding="utf-8",
+        )
+        adopt_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        # 已有 exclude 只追加缺失的受管路径，owner 分支保留。
+        self.assertIn("vendor/(.*)\\.txt", text)
+        self.assertIn("guard-git-write", text)
+        self.assertIn("WORKTREE", text)
+
     def test_ruff_hooks_get_hooks_dir_exclude(self) -> None:
         (self.root / ".pre-commit-config.yaml").write_text(
             LEGACY_PRE_COMMIT

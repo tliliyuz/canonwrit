@@ -4,6 +4,7 @@
 
 ## 2026-12-02
 
+- **`sync` 校正 end-of-file-fixer 受管排除（2026-12-02，accepted）**：`sync` 刷新受管内容后，把当前受管文档与 guard 钩子只增不减地并入 `end-of-file-fixer` 的 exclude：无配置文件或无该钩子时跳过，已完整时不写回，格式无法安全合并时提示人工处理且不改写；adopt 复用同一合并逻辑，修复已有 exclude 不补缺失路径的问题。修复消费仓实测的提交阻断：新增 `WORKTREE.md` 后提交钩子补结尾换行，`contract_pack` 判漂移。决策 [ADR-0018](decisions/ADR-0018-sync-eof-excludes.md)。验收：全量测试、`governance verify` 与 `git diff --check` 通过，入口镜像一致。
 - **文档权威判定升级为事实级并闭环派生（2026-12-02，accepted）**：`DOCUMENT_GOVERNANCE` §4 门禁从变更级单判定改为事实级判定（先列事实类、逐类定位唯一权威文档、跨类变更同次更新全部承接文档），并新增 §7.2 权威文档派生闭环（触发条件、四件套交付物、不新建留痕），§8 评审检查表增加对应项；`policy/entry/review-common.md` 增加事实级归属评审要求，经 `sync` 进入三个分层审查命令。决策 [ADR-0017](decisions/ADR-0017-fact-level-ownership.md)，ADR 检查命中第 5 项「改变核心机制」与第 7 项「跨规范影响」。纯文本规则，不新增检查器。验收：`governance verify` 与 `git diff --check` 通过，入口镜像一致。
 
 ## 2026-12-01

@@ -2,7 +2,7 @@
 # policy/entry 与 policy/sections 是渲染片段，不是独立文档：没有 H1，
 # 链接按目标仓根解析。片段内容由 manifest 与 contract_pack 校验。
 excluded_prefixes = ["policy/entry/", "policy/sections/", ".claude/worktree/"]
-numbered_docs = ["docs/tech/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/guides/WORKTREE.md"]
+numbered_docs = ["docs/tech/architecture.md", "docs/guides/WORKTREE.md"]
 authority_docs = [
     "docs/tech/architecture.md",
     "docs/tech/ENVIRONMENT.md",

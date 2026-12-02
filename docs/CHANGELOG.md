@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-02
+
+- **文档权威判定升级为事实级并闭环派生（2026-12-02，proposed）**：新增 [ADR-0017](decisions/ADR-0017-fact-level-ownership.md) 候选——`DOCUMENT_GOVERNANCE` §4 门禁从变更级单判定改为事实级三问，并新增权威文档派生闭环（触发条件、四件套交付物、「不新建」留痕）；`review-common` 增加对应评审项。ADR 检查命中触发清单第 5 项「改变核心机制」与第 7 项「跨规范影响」，故创建 ADR。本次仅新增候选文件与决策索引登记，不改任何规范正文或受管块、不新增检查器；待负责人裁决后再实施。验收：`governance verify` 与 `git diff --check` 通过。
+
 ## 2026-12-01
 
 - 审查命令分层：`.claude/commands/review.md` 拆分为 `backend-review.md`、`frontend-review.md`、`doc-review.md`，公共审查原则由 `review-common` 主题块单一维护，三层各自承载本层清单。三层都增加反直觉审查：实现符合规范不等于规范正确，规范把反直觉、违背通用约定或损害可用性的行为固化时单独报告规范缺陷并给出替代方案，按 `DOCUMENT_GOVERNANCE` §6 交负责人裁决；前端以通用交互习惯、平台约定、无障碍与视觉审美为判据，项目文档不构成豁免。存量仓首次 `sync` 自动把旧命令迁移为后端命令并保留块外正文；目标已存在、旧块缺失或不完整时保留旧文件并提示人工处理。决策 [ADR-0016](decisions/ADR-0016-review-command-split.md)。验收：全量测试 147 项与 `governance verify` 通过，`AGENTS.md` 与 `CLAUDE.md` 逐字节一致。

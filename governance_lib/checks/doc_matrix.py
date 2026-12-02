@@ -1,7 +1,10 @@
-"""本仓权威文档矩阵登记检查：路径存在且文件已登记为权威文档。"""
+"""权威文档矩阵检查：配置行与入口渲染行的落点、文件型权威登记。"""
 
 from __future__ import annotations
 
+import re
+
+from .. import pack
 from ..config import (
     doc_matrix_errors,
     doc_matrix_path_unsafe,
@@ -9,8 +12,16 @@ from ..config import (
 )
 from ..context import CheckContext
 
+ENTRY_FILE = "AGENTS.md"
+INLINE_CODE_RE = re.compile(r"`([^`]+)`")
+
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
+    _check_config_rows(ctx, failures)
+    _check_rendered_rows(ctx, failures)
+
+
+def _check_config_rows(ctx: CheckContext, failures: list[str]) -> None:
     rows = ctx.config.doc_matrix
     failures.extend(doc_matrix_errors(rows))
 
@@ -33,3 +44,48 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
                 f"[[doc_matrix]] 第 {index} 行登记的 {path_text} 未写入 authority_docs；"
                 "权威文档需声明「适用范围」「不负责」"
             )
+
+
+def _check_rendered_rows(ctx: CheckContext, failures: list[str]) -> None:
+    """入口矩阵的每一行都承诺一个落点；平台行与 L2 登记行共用同一判定。"""
+    entry = ctx.repo.root / ENTRY_FILE
+    if not entry.is_file():
+        return
+    try:
+        text = entry.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        failures.append(f"{ENTRY_FILE} 无法读取：{exc}")
+        return
+    try:
+        span = pack.find_block(text, pack.DOC_MATRIX_TOPIC)
+    except ValueError as exc:
+        failures.append(f"{ENTRY_FILE} 的入口文档矩阵不可校验：{exc}")
+        return
+    if span is None:
+        return
+
+    start, end = span
+    for index, path_text in enumerate(_matrix_paths(text[start:end]), 1):
+        if not path_text or doc_matrix_path_unsafe(path_text):
+            failures.append(f"入口文档矩阵第 {index} 行的路径非法：{path_text}")
+            continue
+        if not (ctx.repo.root / path_text).exists():
+            failures.append(
+                f"入口文档矩阵第 {index} 行的目标不存在：{path_text}"
+            )
+
+
+def _matrix_paths(block: str) -> list[str]:
+    """提取矩阵每行「唯一权威来源」单元格的首个行内代码路径。"""
+    paths: list[str] = []
+    for line in block.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        if len(cells) < 2:
+            continue
+        match = INLINE_CODE_RE.search(cells[1])
+        if match:
+            paths.append(normalize_doc_matrix_path(match.group(1)))
+    return paths

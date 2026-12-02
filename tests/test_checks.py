@@ -450,6 +450,19 @@ class DocMatrixTest(BaseCase):
         )
         self.assertEqual(repo_check(Repo(self.root), "doc_matrix", config=config), [])
 
+    def test_rendered_matrix_missing_target_fails(self) -> None:
+        """入口渲染矩阵的每一行都必须落到实际文件或目录。"""
+        repo = self.clean_repo()
+        (self.root / "docs" / "plans" / "README.md").unlink()
+        failures = repo_check(repo, "doc_matrix")
+        self.assertTrue(
+            any(
+                "入口文档矩阵" in message and "docs/plans/README.md" in message
+                for message in failures
+            ),
+            failures,
+        )
+
 
 class CliPackagingTest(BaseCase):
     def test_init_command_packages(self) -> None:
@@ -570,6 +583,22 @@ class EnvKeysTest(BaseCase):
         (repo.root / ".env.example").unlink()
         failures = repo_check(repo, "env_keys")
         self.assertTrue(any("不存在" in message for message in failures))
+
+    def test_empty_skeleton_without_template_passes(self) -> None:
+        """环境骨架已建但未登记键，且无 `.env.example` 时视为无环境变量面。"""
+        repo = self.clean_repo()
+        (repo.root / ".env.example").unlink()
+        (repo.root / "docs" / "tech" / "ENVIRONMENT.md").write_text(
+            "# 环境变量\n\n"
+            "| 适用范围 | 本仓环境变量的键名与读取方 |\n"
+            "| 不负责 | 密钥值本身 |\n\n"
+            "## 2. 键清单\n\n"
+            "| 键 | 读取方 | 必需 | 失败语义 |\n"
+            "|---|---|---|---|\n"
+            "| （暂无） | | | |\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
 
     def test_local_env_covering_declared_keys_passes(self) -> None:
         repo = self.clean_repo()
@@ -804,7 +833,7 @@ class ScaffoldTest(BaseCase):
             "docs/decisions/ADR-0001-governance-baseline.md",
             "docs/guides/DEVELOPMENT.md",
             "docs/tech/architecture.md",
-            "docs/tech/OPERATION_TIME.md",
+            "docs/tech/ENVIRONMENT.md",
             "docs/guides/DOCUMENT_GOVERNANCE.md",
             "docs/guides/DOCUMENT_FORMAT.md",
             "docs/tech/TIME_CONVENTIONS.md",
@@ -814,6 +843,10 @@ class ScaffoldTest(BaseCase):
             ".claude/settings.json",
         ):
             self.assertTrue((self.root / relative).is_file(), relative)
+        self.assertFalse((self.root / "docs/tech/OPERATION_TIME.md").exists())
+        tech_index = (self.root / "docs/tech/README.md").read_text(encoding="utf-8")
+        self.assertIn("ENVIRONMENT.md", tech_index)
+        self.assertNotIn("OPERATION_TIME", tech_index)
 
     def test_init_writes_layer_readmes(self) -> None:
         """分层 README 属于 init 骨架（DOCUMENT_FORMAT §3.3 的目录索引）。"""

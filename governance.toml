@@ -5,6 +5,7 @@ excluded_prefixes = ["policy/entry/", "policy/sections/", ".claude/worktree/"]
 numbered_docs = ["docs/tech/architecture.md", "docs/guides/DEVELOPMENT.md", "docs/guides/WORKTREE.md"]
 authority_docs = [
     "docs/tech/architecture.md",
+    "docs/tech/ENVIRONMENT.md",
     "docs/guides/DEVELOPMENT.md",
     "docs/guides/WORKTREE.md",
     "docs/contracts/governance-toml.md",

@@ -31,11 +31,10 @@ governance adopt --repo <仓>
 
 - 注入 governance 三层钩子（`governance-commit-msg`、`governance-staged-fast`、
   `governance-verify`），id 已存在时跳过。
-- 同义钩子按名单移除，名单随平台维护在 `adopt.py` 常量：
-  `document-format`、`document-ownership`、`adr-governance`、
-  `agent-entrypoints-sync`、`commit-message`（entry 指向
-  `scripts/check_commit_message.py` 或 `scripts/check_document_*.py`、
-  `scripts/check_agent_entrypoints_sync.py`、`scripts/check_adr_governance.py`）。
+- 同义钩子按 `policy/manifest.toml` 的 `[[retire]]` 退役登记移除（ADR-0021）：
+  `adopt` 复用 `sync` 的退役通道，删除登记路径的存量脚本并移除
+  `.pre-commit-config.yaml` 中引用它的钩子条目；平台检查器的承接关系是本判定的
+  唯一依据，不再单独维护同义名单。
 - `end-of-file-fixer` 追加 exclude：`docs/contracts/governance-toml.md`、
   manifest 声明的全部受管文档、`.claude/hooks/guard-git-write.py`；已有
   exclude 时取并集。

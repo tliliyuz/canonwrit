@@ -16,7 +16,7 @@ import json
 import re
 import tomllib
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from . import scaffold
 from .config import Config, doc_matrix_errors, load_config, normalize_doc_matrix_path
@@ -70,12 +70,19 @@ class HostSpec:
 
 
 @dataclass(frozen=True)
+class RetireSpec:
+    path: str
+    superseded_by: str
+
+
+@dataclass(frozen=True)
 class Manifest:
     entries: tuple[EntrySpec, ...]
     docs: tuple[ManagedDocSpec, ...]
     sections: tuple[SectionSpec, ...]
     hosts: tuple[HostSpec, ...]
     scaffolds: tuple[str, ...]
+    retires: tuple[RetireSpec, ...]
 
 
 def platform_root_for(root: str | Path) -> Path:
@@ -160,16 +167,57 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
         for item in data.get("host", ())
     )
     scaffolds = tuple(str(item["path"]) for item in data.get("scaffold", ()))
+    retires = tuple(
+        RetireSpec(str(item["path"]).strip(), str(item["superseded_by"]).strip())
+        for item in data.get("retire", ())
+    )
 
     _unique([spec.topic for spec in entries], "entry topic")
     _unique([spec.path for spec in docs], "managed_doc path")
     _unique([f"{spec.doc}#{spec.topic}" for spec in sections], "section")
     _unique([host.path for host in hosts], "host path")
     _unique(list(scaffolds), "scaffold path")
+    _unique([spec.path for spec in retires], "retire path")
     for host in hosts:
         if host.path.startswith(COMMAND_DIR) and not (host.title and host.intro):
             raise ValueError(f"命令宿主 {host.path} 必须声明 title 与 intro")
-    return Manifest(entries, docs, sections, hosts, scaffolds)
+    _validate_retires(retires, docs, sections, hosts, scaffolds)
+    return Manifest(entries, docs, sections, hosts, scaffolds, retires)
+
+
+def _validate_retires(
+    retires: tuple[RetireSpec, ...],
+    docs: tuple[ManagedDocSpec, ...],
+    sections: tuple[SectionSpec, ...],
+    hosts: tuple[HostSpec, ...],
+    scaffolds: tuple[str, ...],
+) -> None:
+    """退役路径必须是仓内相对 POSIX 路径，且不得与分发单元重叠。"""
+    distributed = (
+        {spec.path for spec in docs}
+        | {spec.doc for spec in sections}
+        | {host.path for host in hosts}
+        | set(scaffolds)
+    )
+    for spec in retires:
+        parts = PurePosixPath(spec.path).parts
+        if (
+            not spec.path
+            or spec.path.startswith("/")
+            or "\\" in spec.path
+            or ".." in parts
+        ):
+            raise ValueError(
+                f"policy/manifest.toml 中 retire path 必须是仓内相对 POSIX 路径：{spec.path!r}"
+            )
+        if not spec.superseded_by:
+            raise ValueError(
+                f"policy/manifest.toml 中 retire 条目 {spec.path} 缺少 superseded_by"
+            )
+        if spec.path in distributed:
+            raise ValueError(
+                f"policy/manifest.toml 中 retire 路径与分发单元重叠：{spec.path}"
+            )
 
 
 _MANIFEST = load_manifest()
@@ -195,6 +243,10 @@ def sections() -> tuple[SectionSpec, ...]:
 
 def scaffold_paths() -> tuple[str, ...]:
     return _MANIFEST.scaffolds
+
+
+def retirements() -> tuple[RetireSpec, ...]:
+    return _MANIFEST.retires
 
 
 def _host_topics(path: str) -> tuple[str, ...]:
@@ -487,16 +539,82 @@ def init_repo(root: str | Path) -> list[str]:
     return actions
 
 
-def sync_repo(root: str | Path) -> list[str]:
-    """平台更新后刷新受管内容；配置只校正受管排除清单（ADR-0018）。
+# ---------------------------------------------------------------------------
+# 退役通道（ADR-0021）
+# ---------------------------------------------------------------------------
 
-    骨架文档与受管块之外的正文不改；`governance.toml` 不改；仅把新增受管文档
-    补入 `end-of-file-fixer` 的 exclude，保证 `contract_pack` 的逐字比对前提。
+RETIRE_HOOK_FILE = ".pre-commit-config.yaml"
+
+
+def retire_superseded(root: str | Path) -> list[str]:
+    """删除 `[[retire]]` 登记的消费仓同源旧脚本，并移除引用它的钩子条目。
+
+    同源关系由负责人在清单登记，本函数只处理精确路径，不做相似度扫描。
+    """
+    root = Path(root)
+    activate_platform_root(root)
+    actions: list[str] = []
+    for spec in _MANIFEST.retires:
+        path = root / spec.path
+        if path.is_file():
+            path.unlink()
+            actions.append(f"退役 {spec.path}（同源：{spec.superseded_by}）")
+
+    hook_path = root / RETIRE_HOOK_FILE
+    if not hook_path.exists():
+        return actions
+    text = _read_text(hook_path)
+    updated, removed = remove_hook_entries(
+        text, tuple(spec.path for spec in _MANIFEST.retires)
+    )
+    if removed:
+        _write(hook_path, updated)
+        actions.append(f"移除 {removed} 个引用已退役脚本的 pre-commit 钩子")
+    return actions
+
+
+def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
+    """删除块内命中 markers 的 pre-commit 钩子条目（含所属缩进块）。"""
+    lines = text.split("\n")
+    kept: list[str] = []
+    removed = 0
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        match = re.match(r"^(\s*)- id: ", line)
+        if match:
+            block = [line]
+            indent = match.group(1)
+            index += 1
+            while index < len(lines):
+                nxt = lines[index]
+                if nxt.strip() and not nxt.startswith(indent + " ") and not nxt.startswith(indent + "\t"):
+                    break
+                block.append(nxt)
+                index += 1
+            if not any(marker in "\n".join(block) for marker in markers):
+                kept.extend(block)
+            else:
+                removed += 1
+            continue
+        kept.append(line)
+        index += 1
+    return "\n".join(kept), removed
+
+
+def sync_repo(root: str | Path) -> list[str]:
+    """平台更新后刷新受管内容。
+
+    先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0021），再刷新受管
+    内容，并只校正受管排除清单（ADR-0018）。骨架文档与受管块之外的正文不改；
+    `governance.toml` 不改；仅把新增受管文档补入 `end-of-file-fixer` 的 exclude，
+    保证 `contract_pack` 的逐字比对前提。
     """
     root = Path(root)
     if not (root / "governance.toml").exists():
         raise RuntimeError("未初始化：先运行 governance init --repo <目标仓>")
-    actions = list(install_managed(root))
+    actions = list(retire_superseded(root))
+    actions.extend(install_managed(root))
     actions.extend(_sync_eof_exclude(root))
     return actions
 

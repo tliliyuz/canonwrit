@@ -1461,6 +1461,115 @@ class PlatformSourceTest(BaseCase):
             self.assertIn(self.marker, (self.root / name).read_text(encoding="utf-8"))
 
 
+class RetireTest(BaseCase):
+    """退役登记：sync 清理同源存量脚本，retired 检查拦截残留（ADR-0021）。"""
+
+    SCRIPT = "scripts/check_env_example_keys.py"
+
+    def packaged_repo(self) -> Repo:
+        pack.init_repo(self.root)
+        return Repo(self.root)
+
+    def seed_retired(self) -> Path:
+        path = self.root / self.SCRIPT
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# 旧环境键检查\n", encoding="utf-8")
+        pre_commit = self.root / ".pre-commit-config.yaml"
+        pre_commit.write_text(
+            pre_commit.read_text(encoding="utf-8")
+            + """  - repo: local
+    hooks:
+      - id: env-example-keys
+        name: 环境键一致
+        entry: python scripts/check_env_example_keys.py
+        language: system
+      - id: business-check
+        name: 业务检查
+        entry: python scripts/check_no_raw_sql.py
+        language: system
+""",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_platform_manifest_declares_retire_entries(self) -> None:
+        paths = {spec.path for spec in pack.manifest().retires}
+        self.assertIn(self.SCRIPT, paths)
+        for spec in pack.manifest().retires:
+            self.assertTrue(spec.superseded_by.strip())
+
+    def test_sync_retires_script_and_removes_hook(self) -> None:
+        self.packaged_repo()
+        path = self.seed_retired()
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(path.exists())
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("check_env_example_keys.py", text)
+        # 未登记的业务钩子保留。
+        self.assertIn("check_no_raw_sql.py", text)
+        self.assertTrue(any("退役" in action for action in actions))
+
+    def test_sync_retirement_is_idempotent(self) -> None:
+        self.packaged_repo()
+        self.seed_retired()
+        pack.sync_repo(self.root)
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(any("退役" in action for action in actions))
+
+    def test_retired_check_flags_leftover_script_and_hook(self) -> None:
+        repo = self.packaged_repo()
+        self.seed_retired()
+        failures = repo_check(repo, "retired")
+        self.assertTrue(any(self.SCRIPT in message for message in failures))
+        self.assertTrue(any("governance sync" in message for message in failures))
+        self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
+
+    def test_retired_check_passes_after_sync(self) -> None:
+        repo = self.packaged_repo()
+        self.seed_retired()
+        pack.sync_repo(self.root)
+        self.assertEqual(repo_check(repo, "retired"), [])
+
+    def test_retired_check_flags_hook_reference_without_file(self) -> None:
+        repo = self.packaged_repo()
+        path = self.seed_retired()
+        path.unlink()
+        failures = repo_check(repo, "retired")
+        self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
+
+
+class RetireManifestTest(BaseCase):
+    """退役登记的清单校验：重复、非法路径、空承接说明、与分发单元重叠。"""
+
+    def load(self, body: str):
+        path = self.root / "policy" / "manifest.toml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        return pack.load_manifest(path)
+
+    def test_duplicate_retire_path_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load(
+                '[[retire]]\npath = "scripts/a.py"\nsuperseded_by = "adr 检查"\n'
+                '[[retire]]\npath = "scripts/a.py"\nsuperseded_by = "document_format 检查"\n'
+            )
+
+    def test_unsafe_retire_path_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load('[[retire]]\npath = "../escape.py"\nsuperseded_by = "adr 检查"\n')
+
+    def test_missing_superseded_by_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load('[[retire]]\npath = "scripts/a.py"\nsuperseded_by = "  "\n')
+
+    def test_retire_overlapping_distribution_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load(
+                '[[managed_doc]]\npath = "docs/guides/x.md"\nsource = "docs/guides/x.md"\n'
+                '[[retire]]\npath = "docs/guides/x.md"\nsuperseded_by = "adr 检查"\n'
+            )
+
+
 def repo_check(
     repo: Repo,
     name: str,

@@ -2,7 +2,8 @@
 
 门禁此前只验证「已登记内容是否漂移」，无法发现清单缺项与入口里的未登记块。
 本检查补上这层：源文件存在且非空；每个宿主的主题集合与清单一致；受管章节
-标记集合与清单一致；骨架模板存在。内容是否漂移由 `contract_pack` 负责。
+标记集合与清单一致；骨架模板存在；退役迁移台账登记的路径与引用钩子不得残留
+（ADR-0021）。内容是否漂移由 `contract_pack` 负责。
 """
 
 from __future__ import annotations
@@ -90,6 +91,34 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         if scaffold.template_for(relative) is None:
             failures.append(
                 f"骨架 {relative} 没有对应模板；init 无法写出，检查 scaffold.TEMPLATES"
+            )
+
+    _check_retires(manifest, root, failures)
+
+
+def _check_retires(manifest, root: Path, failures: list[str]) -> None:
+    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0021）。"""
+    if not manifest.retires:
+        return
+    for spec in manifest.retires:
+        if (root / spec.path).exists():
+            failures.append(
+                f"{spec.path} 已退役（同源：{spec.superseded_by}）；"
+                "运行 governance sync 清理"
+            )
+    hook_path = root / pack.RETIRE_HOOK_FILE
+    if not hook_path.exists():
+        return
+    try:
+        text = hook_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        failures.append(f"{pack.RETIRE_HOOK_FILE} 无法读取")
+        return
+    for spec in manifest.retires:
+        if spec.path in text:
+            failures.append(
+                f"{pack.RETIRE_HOOK_FILE} 仍引用已退役脚本 {spec.path}；"
+                "运行 governance sync 清理"
             )
 
 

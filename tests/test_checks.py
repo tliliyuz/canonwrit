@@ -1462,7 +1462,7 @@ class PlatformSourceTest(BaseCase):
 
 
 class RetireTest(BaseCase):
-    """退役登记：sync 清理同源存量脚本，retired 检查拦截残留（ADR-0021）。"""
+    """退役登记：sync 清理同源存量脚本，manifest_complete 拦截残留（ADR-0021）。"""
 
     SCRIPT = "scripts/check_env_example_keys.py"
 
@@ -1516,25 +1516,25 @@ class RetireTest(BaseCase):
         actions = pack.sync_repo(self.root)
         self.assertFalse(any("退役" in action for action in actions))
 
-    def test_retired_check_flags_leftover_script_and_hook(self) -> None:
+    def test_manifest_complete_flags_leftover_script_and_hook(self) -> None:
         repo = self.packaged_repo()
         self.seed_retired()
-        failures = repo_check(repo, "retired")
+        failures = repo_check(repo, "manifest_complete")
         self.assertTrue(any(self.SCRIPT in message for message in failures))
         self.assertTrue(any("governance sync" in message for message in failures))
         self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
 
-    def test_retired_check_passes_after_sync(self) -> None:
+    def test_manifest_complete_passes_after_sync(self) -> None:
         repo = self.packaged_repo()
         self.seed_retired()
         pack.sync_repo(self.root)
-        self.assertEqual(repo_check(repo, "retired"), [])
+        self.assertEqual(repo_check(repo, "manifest_complete"), [])
 
-    def test_retired_check_flags_hook_reference_without_file(self) -> None:
+    def test_manifest_complete_flags_hook_reference_without_file(self) -> None:
         repo = self.packaged_repo()
         path = self.seed_retired()
         path.unlink()
-        failures = repo_check(repo, "retired")
+        failures = repo_check(repo, "manifest_complete")
         self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
 
 

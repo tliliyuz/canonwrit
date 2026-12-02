@@ -2,7 +2,7 @@
 
 ## 元数据
 
-| 状态 | proposed |
+| 状态 | accepted |
 |---|---|
 | 日期 | 2026-12-02 |
 | 决策人 | 负责人 |
@@ -96,3 +96,4 @@ CHANGELOG 引用 `specs/UI.md` 91 次，其余三份前端权威文档合计 7 �
 ## 修订记录
 
 - 2026-12-02 创建，proposed。
+- 2026-12-02 负责人裁决 accepted；同步实施 `DOCUMENT_GOVERNANCE` §4 门禁、§7.2 派生闭环、§8 评审项与 `review-common`。

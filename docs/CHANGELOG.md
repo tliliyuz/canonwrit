@@ -4,7 +4,7 @@
 
 ## 2026-12-02
 
-- **文档权威判定升级为事实级并闭环派生（2026-12-02，proposed）**：新增 [ADR-0017](decisions/ADR-0017-fact-level-ownership.md) 候选——`DOCUMENT_GOVERNANCE` §4 门禁从变更级单判定改为事实级三问，并新增权威文档派生闭环（触发条件、四件套交付物、「不新建」留痕）；`review-common` 增加对应评审项。ADR 检查命中触发清单第 5 项「改变核心机制」与第 7 项「跨规范影响」，故创建 ADR。本次仅新增候选文件与决策索引登记，不改任何规范正文或受管块、不新增检查器；待负责人裁决后再实施。验收：`governance verify` 与 `git diff --check` 通过。
+- **文档权威判定升级为事实级并闭环派生（2026-12-02，accepted）**：`DOCUMENT_GOVERNANCE` §4 门禁从变更级单判定改为事实级判定（先列事实类、逐类定位唯一权威文档、跨类变更同次更新全部承接文档），并新增 §7.2 权威文档派生闭环（触发条件、四件套交付物、不新建留痕），§8 评审检查表增加对应项；`policy/entry/review-common.md` 增加事实级归属评审要求，经 `sync` 进入三个分层审查命令。决策 [ADR-0017](decisions/ADR-0017-fact-level-ownership.md)，ADR 检查命中第 5 项「改变核心机制」与第 7 项「跨规范影响」。纯文本规则，不新增检查器。验收：`governance verify` 与 `git diff --check` 通过，入口镜像一致。
 
 ## 2026-12-01
 

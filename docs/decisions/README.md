@@ -55,7 +55,7 @@
 | [ADR-0018](ADR-0018-sync-eof-excludes.md) | sync 校正 end-of-file-fixer 受管排除清单 | accepted |
 | [ADR-0019](ADR-0019-frontend-interaction-baseline.md) | 前端交互基线作为受管规范 | accepted |
 | [ADR-0020](ADR-0020-governance-scope-correction.md) | 治理范围校正：环境骨架、业务周期边界与入口矩阵完整性 | accepted |
-| [ADR-0021](ADR-0021-sync-retires-same-origin-legacy.md) | sync 退役消费仓同源存量脚本 | accepted |
+| [ADR-0021](ADR-0021-sync-retires-same-origin-legacy.md) | sync 一次性退役同源存量脚本 | accepted |
 
 ## 状态词
 

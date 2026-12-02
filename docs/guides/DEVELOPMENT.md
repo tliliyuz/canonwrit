@@ -55,7 +55,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 ```text
 governance.py            命令行入口
 governance_lib/          配置、仓库事实、检查器与执行器
-governance_lib/checks/   十三项可机械裁决的检查
+governance_lib/checks/   十二项可机械裁决的检查
 packs/                   L1 技术包
 policy/manifest.toml     搬运清单（ADR-0007）
 policy/entry/            入口主题短文本源
@@ -76,8 +76,8 @@ tests/                   验收测试与夹具构建器
 宿主与一次性骨架都在清单中登记，代码不再枚举。`init` 按清单写出产物，`sync` 先按
 `[[retire]]` 退役登记删除消费仓同源旧脚本并移除引用钩子（ADR-0021），再刷新受管
 内容，并只增不减地把受管文档与 guard 钩子补入 `end-of-file-fixer` 的 exclude
-（ADR-0018），其余配置不动；`manifest_complete` 校验清单与安装结果一一对应，
-`contract_pack` 校验已登记内容是否漂移。
+（ADR-0018），其余配置不动；`manifest_complete` 校验清单与安装结果一一对应（含
+退役登记：登记路径不得残留），`contract_pack` 校验已登记内容是否漂移。
 
 分发分四类：A 类整份逐字（契约、SDD、文档格式、文档治理、时间口径）、B 类受管
 章节（本指南 §3、§4）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、

@@ -44,15 +44,16 @@
 | `[repo] name` | 字符串 | 仓库目录名 | 仓库标识 |
 | `[repo] pack` | 字符串 | `python-service` | 选择 L1 技术包 |
 | `excluded_prefixes` | 字符串数组 | `[]` | 不参与文档结构检查的目录前缀 |
-| `numbered_docs` | 字符串数组 | `[]` | H2 必须连续整数编号的文档 |
-| `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档 |
-| `[[doc_matrix]]` | 表数组 | `[]` | 本仓权威文档矩阵行（`topic` + `doc`）；文件型 `doc` 位于 `docs/` 下时须同时登记 `authority_docs` |
+| `numbered_docs` | 字符串数组 | `[]` | H2 必须连续整数编号的文档；受管章节宿主文档自动纳入，无需登记 |
+| `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档；不得指向 `docs/plans/`（计划不是长期真源） |
+| `[[doc_matrix]]` | 表数组 | `[]` | 本仓权威文档矩阵行（`topic` + `doc`）；文件型 `doc` 位于 `docs/` 下时须同时登记 `authority_docs`，且 `doc` 不得指向 `docs/plans/` |
 | `history_docs` | 字符串数组 | `["docs/CHANGELOG.md"]` | 允许出现实施日期与提交证据的文档 |
 | `deprecated_docs` | 字符串数组 | `[]` | 不允许新增内容的文档 |
 | `decisions_dir` | 字符串 | `docs/decisions` | ADR 目录 |
 | `env_example` | 字符串 | `.env.example` | 环境键清单文件 |
 | `environment_doc` | 字符串 | `docs/tech/ENVIRONMENT.md` | 环境变量权威文档 |
 | `env_local` | 字符串 | `.env` | 本机密钥文件；存在时须覆盖 `env_example` 全部键（Git 忽略） |
+| `env_scan_exclude` | 字符串数组 | `[]` | 代码侧环境键扫描的额外豁免前缀；`tests/` 始终豁免 |
 | `[checks] <name>` | 布尔 | 启用 | 显式写 `false` 才关闭对应检查 |
 | `[entrypoints] max_lines` | 整数 | `120` | 入口文件总行数上限（`entry_budget`） |
 | `[entrypoints] max_owner_lines` | 整数 | `40` | 「## 本仓专属」行数上限 |
@@ -102,7 +103,9 @@ python <平台路径>/governance.py sync --repo <目标仓>
   缺失不报错）。不一致时提示运行 `governance sync`。
 - `doc_matrix`：`[[doc_matrix]]` 的 `topic` 非空且不重复，`doc` 为仓内相对路径且
   目标存在；位于 `docs/` 下的文件型 `doc` 必须同时写入 `authority_docs`。目录型
-  `doc` 豁免权威元数据要求。
+  `doc` 豁免权威元数据要求。`authority_docs` 与 `[[doc_matrix]]` 均不得指向
+  `docs/plans/`：计划不是长期真源。目录索引、编号与 ADR 引用规则见
+  `docs/guides/DOCUMENT_FORMAT.md`。
 - `entrypoints`：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致。
 - `entry_budget`：入口总行数不超过 `[entrypoints] max_lines`；受管块外的二级标题
   只允许「## 本仓专属」，且该块不超过 `max_owner_lines`。通用标准放 `docs/`，入口
@@ -110,7 +113,8 @@ python <平台路径>/governance.py sync --repo <目标仓>
 - 主题块由 `<!-- governance:<主题> begin -->` 与 `end` 界定；入口承载 `intro`、
   `core`、`hard-constraints`、`doc-matrix` 四个主题；三个分层审查命令各承载一份
   `review-common`，并分别承载 `backend-review`、`frontend-review`、`doc-review`。
-  受管章节使用 `<!-- governance:section:<主题> begin -->`。`doc-matrix` 块由平台表
+  受管章节使用 `<!-- governance:section:<主题> begin -->`，章节标题不带编号，
+  块内标题不占宿主的 H2 编号序列。`doc-matrix` 块由平台表
   与本仓 `[[doc_matrix]]` 表组成；同主题的本仓行覆盖平台行。
 
 ## 6. 升级流程

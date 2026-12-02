@@ -21,7 +21,7 @@
 
 ## 组成
 
-- `policy/manifest.toml`：搬运清单，分发内容的唯一来源（ADR-0007）。
+- `policy/manifest.toml`：搬运清单，分发内容的唯一来源（[ADR-0007](docs/decisions/ADR-0007-transport-manifest.md)）。
 - `policy/entry/`、`policy/sections/`：入口短文本与受管章节的渲染源。
 - `packs/*.toml`：L1 技术包，提供工具链与原子层默认值。
 - `governance.toml`：本仓的 L2 配置；消费仓在各自根目录维护同类文件。

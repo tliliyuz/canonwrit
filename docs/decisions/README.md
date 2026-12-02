@@ -54,6 +54,7 @@
 | [ADR-0017](ADR-0017-fact-level-ownership.md) | 文档权威判定从变更级升级为事实级并闭环派生 | accepted |
 | [ADR-0018](ADR-0018-sync-eof-excludes.md) | sync 校正 end-of-file-fixer 受管排除清单 | accepted |
 | [ADR-0019](ADR-0019-frontend-interaction-baseline.md) | 前端交互基线作为受管规范 | accepted |
+| [ADR-0020](ADR-0020-governance-scope-correction.md) | 治理范围校正：环境骨架、业务周期边界与入口矩阵完整性 | accepted |
 
 ## 状态词
 

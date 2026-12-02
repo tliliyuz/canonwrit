@@ -50,7 +50,7 @@ governance-platform 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致�
 | 文档标题、编号、模板与冗余边界 | `docs/guides/DOCUMENT_FORMAT.md` |
 | 文档归属、冲突裁决、事实状态与入口镜像 | `docs/guides/DOCUMENT_GOVERNANCE.md` |
 | 时间与时区：存储、解析、展示与业务时区 | `docs/tech/TIME_CONVENTIONS.md` |
-| 业务运行周期、幂等键与业务日边界 | `docs/tech/OPERATION_TIME.md` |
+| 跨批次实施计划与变更规格（非长期真源，只引用真源） | `docs/plans/README.md`（索引；具体规格 `spec/`） |
 | 重要架构决策 | `docs/decisions/README.md`（治理规则与索引；具体决策 `ADR-NNNN-*.md`） |
 | 行为变更记录（按日期追加） | `docs/CHANGELOG.md` |
 

@@ -13,16 +13,7 @@ from pathlib import Path
 
 from . import pack
 from .config import load_config
-from .pack import init_repo
-
-# 与平台检查同义的存量 pre-commit 钩子：id 或 entry 命中即移除。
-SYNONYM_HOOK_MARKERS = (
-    "check_document_format.py",
-    "check_document_ownership.py",
-    "check_adr_governance.py",
-    "check_agent_entrypoints_sync.py",
-    "check_commit_message.py",
-)
+from .pack import init_repo, retire_superseded
 
 # 存量仓常见的本地输出与工作副本目录：存在即加入 excluded_prefixes。
 DETECTABLE_EXCLUSIONS = (".claude/worktree/", "out/", "artifacts/", "runs/")
@@ -54,6 +45,8 @@ def adopt_repo(root: str | Path) -> list[str]:
     actions.extend(init_repo(root))
     # init 会在治理基线 ADR 缺失时重写它；已重编过的仓删除重复副本，保证幂等。
     actions.extend(_drop_duplicate_baseline(root))
+    # 退役通道与 sync 共用（ADR-0021）：删除登记路径的同源旧脚本并移除引用钩子。
+    actions.extend(retire_superseded(root))
     actions.extend(_merge_hooks(root))
     actions.extend(_converge_config(root))
     actions.extend(_rebuild_entry(root, candidates))
@@ -90,7 +83,9 @@ def _merge_hooks(root: Path) -> list[str]:
     updated = text
     actions: list[str] = []
 
-    updated, removed = _remove_synonym_hooks(updated)
+    updated, removed = pack.remove_hook_entries(
+        updated, tuple(spec.path for spec in pack.retirements())
+    )
     if removed:
         actions.append(f"移除 {removed} 个与平台同义的存量钩子")
 
@@ -109,35 +104,6 @@ def _merge_hooks(root: Path) -> list[str]:
     if updated != text:
         path.write_text(updated, encoding="utf-8", newline="\n")
     return actions
-
-
-def _remove_synonym_hooks(text: str) -> tuple[str, int]:
-    """删除 entry 命中同义名单的钩子条目（含所属列表项的缩进块）。"""
-    lines = text.split("\n")
-    kept: list[str] = []
-    removed = 0
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        match = re.match(r"^(\s*)- id: ", line)
-        if match:
-            block = [line]
-            indent = match.group(1)
-            index += 1
-            while index < len(lines):
-                nxt = lines[index]
-                if nxt.strip() and not nxt.startswith(indent + " ") and not nxt.startswith(indent + "\t"):
-                    break
-                block.append(nxt)
-                index += 1
-            if not any(marker in "\n".join(block) for marker in SYNONYM_HOOK_MARKERS):
-                kept.extend(block)
-            else:
-                removed += 1
-            continue
-        kept.append(line)
-        index += 1
-    return "\n".join(kept), removed
 
 
 def _inject_governance_hooks(text: str) -> str:

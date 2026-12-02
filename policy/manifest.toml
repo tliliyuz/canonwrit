@@ -158,3 +158,29 @@ path = "docs/tech/ENVIRONMENT.md"
 
 [[scaffold]]
 path = "docs/CHANGELOG.md"
+
+# --- 退役登记：消费仓同源旧脚本，sync 删除并移除引用钩子（ADR-0021） ---------
+
+[[retire]]
+path = "scripts/check_adr_governance.py"
+superseded_by = "governance_lib adr 检查"
+
+[[retire]]
+path = "scripts/check_agent_entrypoints_sync.py"
+superseded_by = "governance_lib entrypoints 检查"
+
+[[retire]]
+path = "scripts/check_commit_message.py"
+superseded_by = "governance_lib commit_msg 门禁（governance-commit-msg）"
+
+[[retire]]
+path = "scripts/check_document_format.py"
+superseded_by = "governance_lib document_format 检查"
+
+[[retire]]
+path = "scripts/check_document_ownership.py"
+superseded_by = "governance_lib document_ownership 检查"
+
+[[retire]]
+path = "scripts/check_env_example_keys.py"
+superseded_by = "governance_lib env_keys 检查（含本机 .env 覆盖）"

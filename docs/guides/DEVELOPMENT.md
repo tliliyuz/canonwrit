@@ -19,7 +19,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 ```
 
 <!-- governance:section:verification begin -->
-## 3. 验证矩阵
+## 验证矩阵
 
 | 变更类型 | 必跑 |
 |---|---|
@@ -33,7 +33,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 <!-- governance:section:verification end -->
 
 <!-- governance:section:resources begin -->
-## 4. 资源与浏览器验收
+## 资源与浏览器验收
 
 - 页面验收只使用一个 space：不为单个任务另开 space，不占用、接管或关闭负责人正在使用的 space 与标签页；分步验收在同一标签内导航。
 - 验收前查看本仓当前占用的浏览器标签页、进程、容器与 VM，只启动本次所需的浏览器、服务、容器与 VM。
@@ -42,7 +42,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 - 需要多开并发进程、容器或 VM，或并行验收时先取得负责人确认；归属无法确认时先问负责人。
 <!-- governance:section:resources end -->
 
-## 5. 提交与分支
+## 3. 提交与分支
 
 - 本地写操作（提交、合并、切换、worktree、分支与标签管理）直接执行；
   仅远端操作（推送、拉取、PR、release）需要负责人针对当前操作授权。
@@ -50,7 +50,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 - 提交信息用中文，只描述实际改动，不加 `Co-Authored-By` 等工具署名行。
 - 原子提交按层纯度执行：单次至多一个实现层；每批次结束执行一次 `verify`。
 
-## 6. 目录结构
+## 4. 目录结构
 
 ```text
 governance.py            命令行入口
@@ -64,30 +64,32 @@ docs/                    架构、开发指南、决策与变更记录
 tests/                   验收测试与夹具构建器
 ```
 
-## 7. 时间与时区检查
+## 5. 时间与时区检查
 
 消费仓在 `governance.toml` 声明 `[time] business_timezone` 后启用
 `time_conventions`；未声明时跳过。可追加 `[[time.forbid]]` 规则与 `allow_paths`
 豁免，内置规则与验收条件见 [P2 规格](../plans/spec/P2-time-conventions-spec.md)。
 
-## 8. 搬运清单与分发
+## 6. 搬运清单与分发
 
 `policy/manifest.toml` 是分发内容的唯一来源：入口短文本、整份受管文档、受管章节、
 宿主与一次性骨架都在清单中登记，代码不再枚举。`init` 按清单写出产物，`sync` 先按
-`[[retire]]` 退役登记删除消费仓同源旧脚本并移除引用钩子（ADR-0021），再刷新受管
+`[[retire]]` 退役登记删除消费仓同源旧脚本并移除引用钩子
+（[ADR-0021](../decisions/ADR-0021-sync-retires-same-origin-legacy.md)），再刷新受管
 内容，并只增不减地把受管文档与 guard 钩子补入 `end-of-file-fixer` 的 exclude
-（ADR-0018），其余配置不动；`manifest_complete` 校验清单与安装结果一一对应（含
-退役登记：登记路径不得残留），`contract_pack` 校验已登记内容是否漂移。
+（[ADR-0018](../decisions/ADR-0018-sync-eof-excludes.md)），其余配置不动；
+`manifest_complete` 校验清单与安装结果一一对应（含退役登记：登记路径不得残留），
+`contract_pack` 校验已登记内容是否漂移。
 
 分发分四类：A 类整份逐字（契约、SDD、文档格式、文档治理、时间口径）、B 类受管
-章节（本指南 §3、§4）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、
+章节（本指南的「验证矩阵」与「资源与浏览器验收」两节）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、
 CHANGELOG）、D 类检查器由平台执行。`AGENTS.md` 与 `CLAUDE.md` 只承载 `intro`、
 `core`、`hard-constraints`、`doc-matrix` 四个主题块；`review-common` 与
 `backend-review`、`frontend-review`、`doc-review` 分别进入三个分层审查命令。
 规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md)，决策见
 [ADR-0007](../decisions/ADR-0007-transport-manifest.md)。
 
-## 9. 检查器开发约定
+## 7. 检查器开发约定
 
 - 每个检查器必须带正例（clean 仓库不报）与反例（构造违规、命中报错）夹具；新增或修改
   检查器先写失败测试并观察到 RED，再实现。反例失败必须源于目标行为缺失，而非语法或环境。

@@ -14,6 +14,7 @@ from ..context import CheckContext
 
 ENTRY_FILE = "AGENTS.md"
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
+PLANS_PREFIX = "docs/plans/"
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
@@ -22,12 +23,25 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
 
 
 def _check_config_rows(ctx: CheckContext, failures: list[str]) -> None:
+    for path in ctx.config.authority_docs:
+        if normalize_doc_matrix_path(path).startswith(PLANS_PREFIX):
+            failures.append(
+                f"authority_docs 登记了 docs/plans/ 下的文件 {path}；"
+                "计划不是长期真源，不得作为权威文档"
+            )
+
     rows = ctx.config.doc_matrix
     failures.extend(doc_matrix_errors(rows))
 
     for index, row in enumerate(rows, 1):
         path_text = normalize_doc_matrix_path(row.doc)
         if not path_text or not row.topic.strip() or doc_matrix_path_unsafe(path_text):
+            continue
+        if path_text.startswith(PLANS_PREFIX):
+            failures.append(
+                f"[[doc_matrix]] 第 {index} 行登记了 docs/plans/ 下的文件 {path_text}；"
+                "计划不是长期真源，不得作为权威文档"
+            )
             continue
         path = ctx.repo.root / path_text
         if not path.exists():

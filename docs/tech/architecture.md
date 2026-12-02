@@ -18,7 +18,8 @@
 - `governance.py`：命令行入口，提供 `check`、`verify`、`commit-msg`、`hooks`、
   `init`、`sync`。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
-- `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；非 Git 目录回落为全量内容。
+- `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；Git 仓按 ignore 语义取
+  参与检查的文件，非 Git 目录回落全量遍历并跳过硬编码的构建产物目录。
 - `governance_lib/pack.py`：按 `policy/manifest.toml` 初始化与同步，写入受管文档、
   主题块、受管章节与受管钩子。
 - `governance_lib/checks/`：十二项可机械裁决的检查，互不依赖，全部返回失败消息列表。
@@ -58,7 +59,7 @@ python <治理平台路径>/governance.py verify
 
 ## 6. 契约打包
 
-`policy/manifest.toml` 是分发内容的唯一清单（ADR-0007）。`init` 与 `sync` 按清单把
+`policy/manifest.toml` 是分发内容的唯一清单（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）。`init` 与 `sync` 按清单把
 四类内容写进消费仓：
 
 - A 类，整份逐字：[治理配置契约](../contracts/governance-toml.md)、`docs/guides/SDD.md`、
@@ -67,13 +68,13 @@ python <治理平台路径>/governance.py verify
   `docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、
   `docs/tech/ENVIRONMENT_CONVENTIONS.md`；
 - B 类，受管章节：`docs/guides/DEVELOPMENT.md` 内的 `verification` 与 `resources`
-  两节，块外内容归 owner；
-- C 类，一次性骨架：决策索引与 ADR-0001、开发指南、架构说明、运行周期、CHANGELOG；
+  两节，标题不带编号，块对宿主的 H2 编号序列透明；块外内容归 owner；
+- C 类，一次性骨架：决策索引与 [ADR-0001](../decisions/ADR-0001-governance-baseline.md)、开发指南、架构说明、运行周期、CHANGELOG；
 - 入口与分层审查命令：`AGENTS.md`/`CLAUDE.md` 承载 `intro`、`core`、
   `hard-constraints`、`doc-matrix` 四个主题块；`.claude/commands/backend-review.md`、
   `frontend-review.md`、`doc-review.md` 各承载一份 `review-common`，并分别承载
   `backend-review`、`frontend-review`、`doc-review` 主题块；
-  `doc-matrix` 块由平台表与本仓 `[[doc_matrix]]` 登记表组成（ADR-0014）；
+  `doc-matrix` 块由平台表与本仓 `[[doc_matrix]]` 登记表组成（[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md)）；
   `.claude/hooks/guard-git-write.py` 为平台权威副本。
 
 `manifest_complete` 校验清单与安装结果一一对应（源存在、主题集合一致、无未登记
@@ -89,7 +90,8 @@ python <治理平台路径>/governance.py verify
 [ADR-0015](../decisions/ADR-0015-worktree-loop-as-managed-rule.md) 与
 [ADR-0016](../decisions/ADR-0016-review-command-split.md)。
 
-清单另设 `[[retire]]` 迁移台账（ADR-0021）：登记消费仓中已被平台检查器承接的同源
+清单另设 `[[retire]]` 迁移台账
+（[ADR-0021](../decisions/ADR-0021-sync-retires-same-origin-legacy.md)）：登记消费仓中已被平台检查器承接的同源
 旧脚本，`path` 为仓内相对路径，`superseded_by` 说明承接方。`sync` 先删除登记文件、
 移除 `.pre-commit-config.yaml` 中引用它的钩子条目，再刷新受管内容；
 `manifest_complete` 在残留时失败并提示运行 `sync`。该台账用于一次性迁移，不是分发

@@ -463,6 +463,23 @@ class DocMatrixTest(BaseCase):
             failures,
         )
 
+    def test_authority_docs_plans_entry_fails(self) -> None:
+        """计划不是长期真源，不得登记为权威文档。"""
+        config = Config(authority_docs=("docs/plans/README.md",))
+        failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
+        self.assertTrue(any("docs/plans/" in message for message in failures), failures)
+
+    def test_doc_matrix_row_plans_entry_fails(self) -> None:
+        config = Config(
+            authority_docs=("docs/plans/README.md",),
+            doc_matrix=(DocMatrixRow("实施计划", "docs/plans/README.md"),),
+        )
+        failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
+        self.assertTrue(
+            any("第 1 行" in message and "docs/plans/" in message for message in failures),
+            failures,
+        )
+
 
 class CliPackagingTest(BaseCase):
     def test_init_command_packages(self) -> None:
@@ -536,6 +553,86 @@ class DocumentFormatTest(BaseCase):
         doc.write_text("# 开发指南\n\n见 [不存在](missing.md)。\n", encoding="utf-8")
         failures = repo_check(repo, "document_format")
         self.assertTrue(any("不存在的相对路径" in message for message in failures))
+
+    def test_managed_section_headings_are_unnumbered(self) -> None:
+        """受管章节标题不带数字编号，块对编号序列透明。"""
+        repo = self.clean_repo()
+        text = (self.root / "docs/guides/DEVELOPMENT.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- governance:section:verification begin -->\n## 验证矩阵", text)
+        self.assertIn("<!-- governance:section:resources begin -->\n## 资源与浏览器验收", text)
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_host_numbering_gap_fails_even_when_not_in_numbered_docs(self) -> None:
+        """宿主文档自动并入编号检查，与 numbered_docs 配置无关。"""
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8").replace("## 2. 验证", "## 3. 验证"),
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(any("期望编号 2" in message for message in failures), failures)
+
+    def test_unnumbered_h2_outside_section_block_fails(self) -> None:
+        """块外无编号 H2 仍报错；透明豁免只覆盖受管块内。"""
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n## 附录\n\n内容。\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("必须使用连续整数编号" in message for message in failures), failures
+        )
+
+    def test_missing_directory_readme_fails(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "docs" / "tech" / "README.md").unlink()
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("docs/tech/" in message and "README" in message for message in failures),
+            failures,
+        )
+
+    def test_bare_adr_reference_fails(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n参见 ADR-0001 的结论。\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("ADR-0001" in message and "链接" in message for message in failures),
+            failures,
+        )
+
+    def test_linked_adr_reference_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8")
+            + "\n参见 [ADR-0001](../decisions/ADR-0001-governance-baseline.md) 的结论。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_platform_marked_adr_reference_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n参照 平台 ADR-0007 的做法。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_bare_adr_in_inline_code_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n标题字段写作 `ADR-0009`。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
 
 
 class DocumentOwnershipTest(BaseCase):
@@ -634,6 +731,67 @@ class EnvKeysTest(BaseCase):
         self.assertTrue(
             any("MEMHUB_KB_DB_URL" in message for message in failures), failures
         )
+
+    def test_source_read_unregistered_key_fails(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "src" / "worker.py").write_text(
+            "import os\n\nDB = os.environ.get('NEW_DB_URL')\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(any("NEW_DB_URL" in message for message in failures), failures)
+
+    def test_source_read_registered_key_passes(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "src" / "worker.py").write_text(
+            "import os\n\nDB = os.environ.get('MEMHUB_KB_DB_URL')\n", encoding="utf-8"
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+    def test_source_read_index_and_getenv_fail(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "src" / "worker.py").write_text(
+            "import os\nA = os.environ['A_KEY']\nB = os.getenv('B_KEY')\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(any("A_KEY" in message for message in failures), failures)
+        self.assertTrue(any("B_KEY" in message for message in failures), failures)
+
+    def test_source_read_process_env_fails(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "web" / "src" / "cfg.ts").write_text(
+            "export const v = process.env.WEB_KEY\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(any("WEB_KEY" in message for message in failures), failures)
+
+    def test_tests_dir_env_read_exempt(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "tests").mkdir(exist_ok=True)
+        (self.root / "tests" / "test_x.py").write_text(
+            "import os\nK = os.getenv('TEST_ONLY')\n", encoding="utf-8"
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+    def test_env_scan_exclude_prefix(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "scripts").mkdir(exist_ok=True)
+        (self.root / "scripts" / "gen.py").write_text(
+            "import os\nK = os.getenv('GEN_KEY')\n", encoding="utf-8"
+        )
+        failures = repo_check(
+            repo, "env_keys", config=Config(env_scan_exclude=("scripts/",))
+        )
+        self.assertEqual(failures, [])
+
+    def test_repo_config_loads_env_scan_exclude(self) -> None:
+        (self.root / "governance.toml").write_text(
+            'env_scan_exclude = ["scripts/", "tools/"]\n\n'
+            '[repo]\nname = "sample"\npack = "python-service"\n',
+            encoding="utf-8",
+        )
+        config = load_config(self.root)
+        self.assertEqual(config.env_scan_exclude, ("scripts/", "tools/"))
 
 
 class AtomicLayersTest(BaseCase):
@@ -1568,6 +1726,49 @@ class RetireManifestTest(BaseCase):
                 '[[managed_doc]]\npath = "docs/guides/x.md"\nsource = "docs/guides/x.md"\n'
                 '[[retire]]\npath = "docs/guides/x.md"\nsuperseded_by = "adr 检查"\n'
             )
+
+
+class RepoFilesTest(unittest.TestCase):
+    """文件遍历：Git 仓按 ignore 语义过滤，非 Git 回落硬编码跳过集。"""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _has_git(self) -> bool:
+        try:
+            subprocess.run(
+                ["git", "--version"], capture_output=True, check=True, text=True
+            )
+            return True
+        except (OSError, subprocess.CalledProcessError):
+            return False
+
+    def test_git_repo_excludes_ignored_files(self) -> None:
+        if not self._has_git():
+            self.skipTest("git 不可用")
+        (self.root / ".gitignore").write_text("ignored/\n", encoding="utf-8")
+        (self.root / "kept.py").write_text("x = 1\n", encoding="utf-8")
+        (self.root / "ignored").mkdir()
+        (self.root / "ignored" / "noise.py").write_text("y = 2\n", encoding="utf-8")
+        subprocess.run(["git", "init"], cwd=self.root, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "add", "-A"], cwd=self.root, check=True, capture_output=True
+        )
+        files = Repo(self.root).files()
+        self.assertIn("kept.py", files)
+        self.assertNotIn("ignored/noise.py", files)
+
+    def test_non_git_fallback_skips_hardcoded_dirs(self) -> None:
+        (self.root / "kept.py").write_text("x = 1\n", encoding="utf-8")
+        (self.root / "__pycache__").mkdir()
+        (self.root / "__pycache__" / "junk.py").write_text("y = 2\n", encoding="utf-8")
+        files = Repo(self.root).files()
+        self.assertIn("kept.py", files)
+        self.assertNotIn("__pycache__/junk.py", files)
 
 
 def repo_check(

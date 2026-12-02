@@ -76,6 +76,34 @@ PLANS_INDEX = """# 实施计划（plans/）
 判断当前行为以权威文档为准。
 """
 
+DOCS_INDEX = """\
+# 文档中心
+
+| 适用范围 | 本仓文档索引 |
+| 不负责 | 各文档正文 |
+"""
+
+GUIDES_INDEX = """\
+# 指南索引
+
+| 适用范围 | 本仓指南索引 |
+| 不负责 | 各指南正文 |
+"""
+
+TECH_INDEX = """\
+# 技术索引
+
+| 适用范围 | 本仓技术文档索引 |
+| 不负责 | 各技术文档正文 |
+"""
+
+CONTRACTS_INDEX = """\
+# 契约索引
+
+| 适用范围 | 本仓对外契约索引 |
+| 不负责 | 契约正文 |
+"""
+
 CHANGELOG_DOC = """# 变更记录
 
 按日期追加。
@@ -137,7 +165,13 @@ def build_clean(root: Path) -> Path:
     (root / ".env.example").write_text(ENV_EXAMPLE, encoding="utf-8")
     guides = root / "docs" / "guides"
     guides.mkdir(parents=True, exist_ok=True)
+    (guides / "README.md").write_text(GUIDES_INDEX, encoding="utf-8")
     (guides / "DEVELOPMENT.md").write_text(DEVELOPMENT_DOC, encoding="utf-8")
+    (env / "README.md").write_text(TECH_INDEX, encoding="utf-8")
+    (root / "docs" / "README.md").write_text(DOCS_INDEX, encoding="utf-8")
+    contracts = root / "docs" / "contracts"
+    contracts.mkdir(parents=True, exist_ok=True)
+    (contracts / "README.md").write_text(CONTRACTS_INDEX, encoding="utf-8")
     src = root / "src"
     src.mkdir(parents=True, exist_ok=True)
     (src / "service.py").write_text(SERVICE_PY, encoding="utf-8")

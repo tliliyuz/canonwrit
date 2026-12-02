@@ -8,7 +8,8 @@
 # 不适用治理文档结构规则的目录（worktree 工作副本、知识产出、抽取 profile 等）
 excluded_prefixes = [".claude/worktree/"]
 
-# 必须使用连续整数 H2 编号的文档
+# 必须使用连续整数 H2 编号的文档；受管章节宿主文档（清单 [[section]] 的 doc）
+# 自动纳入编号检查，无需在此登记
 numbered_docs = []
 
 # 权威文档：需在正文前 40 行内声明「适用范围」与「不负责」
@@ -23,6 +24,8 @@ deprecated_docs = []
 decisions_dir = "docs/decisions"
 env_example = ".env.example"
 environment_doc = "docs/tech/ENVIRONMENT.md"
+# 代码侧环境键扫描的额外豁免前缀；tests/ 始终豁免
+env_scan_exclude = []
 
 [repo]
 name = "example"

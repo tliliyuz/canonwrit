@@ -60,6 +60,7 @@
 | [ADR-0023](ADR-0023-check-loop-hardening.md) | 检查闭环补强：遍历语义、权威类型、目录索引、引用域与环境键反向校验 | accepted |
 | [ADR-0024](ADR-0024-architecture-layering-guide.md) | 架构分层模式作为受管规范，只定义选项不替消费仓选型 | accepted |
 | [ADR-0025](ADR-0025-sync-content-baseline.md) | sync 内容基线：逐仓差异由机器对比而非会话记忆 | accepted |
+| [ADR-0026](ADR-0026-canonwrit-rename.md) | 项目定名 canonwrit 并分阶段迁移公开标识符 | accepted |
 
 ## 状态词
 

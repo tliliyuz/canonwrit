@@ -1,7 +1,10 @@
-# governance-platform
+# canonwrit
 
-统一开发治理体系的 L0 基线、L1 技术包与 L2 仓库配置，以及唯一的治理检查入口。
-消费仓不再各自复制检查脚本，只保留 `governance.toml` 声明差异。
+Canonwrit（canon + writ，正典令）是统一开发治理体系：L0 基线、L1 技术包与 L2 仓库配置，
+以及唯一的治理检查入口。消费仓不再各自复制检查脚本，只保留 `governance.toml` 声明差异。
+
+品牌与公开标识符分阶段迁移中：命令同时提供 `governance` 与 `canonwrit`，配置名与受管
+标记将在下个 `sync` 周期切换，计划见 [ADR-0026](docs/decisions/ADR-0026-canonwrit-rename.md)。
 
 ## 快速开始
 

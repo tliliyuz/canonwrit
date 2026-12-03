@@ -13,7 +13,7 @@ from ..context import CheckContext
 
 MERGE_HEADS = (".git/MERGE_HEAD",)
 
-# sync 生成的状态文件：随任一提交产生，不构成独立实现层（ADR-0024）。
+# sync 生成的状态文件：随任一提交产生，不构成独立实现层（ADR-0025）。
 GENERATED_STATE = (".governance-syncstate.json",)
 
 

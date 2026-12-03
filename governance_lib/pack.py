@@ -610,7 +610,7 @@ def sync_repo(root: str | Path) -> list[str]:
     内容，并只校正受管排除清单（ADR-0018）。骨架文档与受管块之外的正文不改；
     `governance.toml` 不改；仅把新增受管文档补入 `end-of-file-fixer` 的 exclude，
     保证 `contract_pack` 的逐字比对前提。收尾读写 `.governance-syncstate.json`
-    内容基线并附带差异行（ADR-0024），差异供负责人汇报、语义由执行会话补述。
+    内容基线并附带差异行（ADR-0025），差异供负责人汇报、语义由执行会话补述。
     """
     root = Path(root)
     if not (root / "governance.toml").exists():

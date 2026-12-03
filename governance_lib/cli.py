@@ -115,6 +115,10 @@ def _sync(root: Path) -> int:
     if diff:
         print("—— 逐仓差异（供汇报；语义说明按对应 ADR 补述）——")
         print("\n".join(line.removeprefix("相对上次 sync：") for line in diff))
+        print(
+            "提示：新增或更新的受管文档须纳入后续相关任务的必读清单；"
+            "平台通用行与本仓登记行同等权威，不因措辞跨仓通用而降权。"
+        )
     return 0
 
 

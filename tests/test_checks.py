@@ -268,7 +268,7 @@ class ContractPackTest(BaseCase):
 
 
 class SyncStateTest(BaseCase):
-    """sync 状态基线：逐仓差异由机器对比，不靠会话记忆（ADR-0024）。"""
+    """sync 状态基线：逐仓差异由机器对比，不靠会话记忆（ADR-0025）。"""
 
     def test_first_sync_reports_no_baseline_and_writes_state(self) -> None:
         pack.init_repo(self.root)
@@ -544,6 +544,19 @@ class CliPackagingTest(BaseCase):
     def test_sync_command_after_init(self) -> None:
         pack.init_repo(self.root)
         self.assertEqual(cli_main(["--repo", str(self.root), "sync"]), 0)
+
+    def test_sync_command_prints_read_reminder_on_diff(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".governance-syncstate.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["fingerprints"][f"doc:{pack.CONTRACT_DOC}"] = "stale"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(cli_main(["--repo", str(self.root), "sync"]), 0)
+        emitted = output.getvalue()
+        self.assertIn("必读清单", emitted)
+        self.assertIn("同等权威", emitted)
 
     def test_hooks_emits_module_entry(self) -> None:
         output = io.StringIO()
@@ -870,7 +883,7 @@ class AtomicLayersTest(BaseCase):
         self.assertEqual(failures, [])
 
     def test_sync_state_file_is_not_a_layer(self) -> None:
-        """sync 生成的状态文件随任一提交产生，不计入实现层（ADR-0024）。"""
+        """sync 生成的状态文件随任一提交产生，不计入实现层（ADR-0025）。"""
         failures = repo_check(
             self.clean_repo(),
             "atomic_layers",

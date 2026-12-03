@@ -106,7 +106,15 @@ def _sync(root: Path) -> int:
     except (OSError, ValueError) as exc:
         print(f"同步失败：{exc}", file=sys.stderr)
         return 1
-    print("\n".join(actions) if actions else "已是最新，无需改动")
+    diff = [action for action in actions if action.startswith("相对上次 sync：")]
+    rest = [action for action in actions if not action.startswith("相对上次 sync：")]
+    if rest:
+        print("\n".join(rest))
+    elif not diff:
+        print("已是最新，无需改动")
+    if diff:
+        print("—— 逐仓差异（供汇报；语义说明按对应 ADR 补述）——")
+        print("\n".join(line.removeprefix("相对上次 sync：") for line in diff))
     return 0
 
 

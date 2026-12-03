@@ -18,7 +18,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from . import scaffold
+from . import scaffold, syncstate
 from .config import Config, doc_matrix_errors, load_config, normalize_doc_matrix_path
 from .hooks import emit_pre_commit
 
@@ -536,6 +536,7 @@ def init_repo(root: str | Path) -> list[str]:
         _write(settings, scaffold.SETTINGS_JSON)
         actions.append(f"写入 {scaffold.SETTINGS_FILE}")
     actions.extend(install_managed(root))
+    syncstate.write_baseline(root)
     return actions
 
 
@@ -603,19 +604,24 @@ def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
 
 
 def sync_repo(root: str | Path) -> list[str]:
-    """平台更新后刷新受管内容。
+    """平台更新后刷新受管内容，并输出相对上次 sync 的逐仓差异。
 
     先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0021），再刷新受管
     内容，并只校正受管排除清单（ADR-0018）。骨架文档与受管块之外的正文不改；
     `governance.toml` 不改；仅把新增受管文档补入 `end-of-file-fixer` 的 exclude，
-    保证 `contract_pack` 的逐字比对前提。
+    保证 `contract_pack` 的逐字比对前提。收尾读写 `.governance-syncstate.json`
+    内容基线并附带差异行（ADR-0024），差异供负责人汇报、语义由执行会话补述。
     """
     root = Path(root)
     if not (root / "governance.toml").exists():
         raise RuntimeError("未初始化：先运行 governance init --repo <目标仓>")
+    baseline = syncstate.read_baseline(root)
     actions = list(retire_superseded(root))
     actions.extend(install_managed(root))
     actions.extend(_sync_eof_exclude(root))
+    diff = syncstate.diff_against_baseline(baseline)
+    actions.extend(f"相对上次 sync：{line}" for line in diff)
+    syncstate.write_baseline(root)
     return actions
 
 

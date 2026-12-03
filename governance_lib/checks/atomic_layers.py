@@ -13,11 +13,18 @@ from ..context import CheckContext
 
 MERGE_HEADS = (".git/MERGE_HEAD",)
 
+# sync 生成的状态文件：随任一提交产生，不构成独立实现层（ADR-0024）。
+GENERATED_STATE = (".governance-syncstate.json",)
+
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
     if ctx.staged is None:
         return
-    files = [path for path in ctx.staged if path]
+    files = [
+        path
+        for path in ctx.staged
+        if path and path.replace("\\", "/") not in GENERATED_STATE
+    ]
     if not files:
         return
     if any((ctx.repo.root / marker).exists() for marker in MERGE_HEADS):

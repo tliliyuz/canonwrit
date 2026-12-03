@@ -17,7 +17,7 @@ from pathlib import Path
 
 from tests.fixtures import build_clean, build_violating
 
-from governance_lib import pack
+from governance_lib import pack, syncstate
 from governance_lib.cli import main as cli_main
 from governance_lib.config import Config, DocMatrixRow, load_config
 from governance_lib.repo import Repo
@@ -265,6 +265,57 @@ class ContractPackTest(BaseCase):
         actions = pack.sync_repo(self.root)
         self.assertEqual(path.read_text(encoding="utf-8"), stored)
         self.assertTrue(any("未校正" in action for action in actions))
+
+
+class SyncStateTest(BaseCase):
+    """sync 状态基线：逐仓差异由机器对比，不靠会话记忆（ADR-0024）。"""
+
+    def test_first_sync_reports_no_baseline_and_writes_state(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / ".governance-syncstate.json").unlink()
+        actions = pack.sync_repo(self.root)
+        self.assertTrue(
+            any("首次接入" in action for action in actions), actions
+        )
+        self.assertTrue((self.root / ".governance-syncstate.json").is_file())
+
+    def test_idempotent_sync_reports_no_diff(self) -> None:
+        pack.init_repo(self.root)
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(
+            any(action.startswith("相对上次 sync：") for action in actions),
+            actions,
+        )
+
+    def test_platform_change_appears_as_diff(self) -> None:
+        pack.init_repo(self.root)
+        # 模拟平台在上次 sync 后修改了某受管文档：直接把基线里该单元的指纹改成旧值。
+        path = self.root / ".governance-syncstate.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        key = f"doc:{pack.CONTRACT_DOC}"
+        data["fingerprints"][key] = "stale-fingerprint"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertTrue(
+            any(f"内容更新 {key}" in action for action in actions), actions
+        )
+        # 写回新基线后再 sync 不再报差异。
+        self.assertFalse(
+            any(a.startswith("相对上次 sync：") for a in pack.sync_repo(self.root))
+        )
+
+    def test_corrupt_baseline_falls_back_to_first_time(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / ".governance-syncstate.json").write_text("{bad", encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertTrue(any("首次接入" in action for action in actions))
+        # 损坏的基线被重写为合法 JSON。
+        syncstate.read_baseline(self.root)
+
+    def test_state_file_is_ignored_by_document_checks(self) -> None:
+        build_clean(self.root)
+        pack.init_repo(self.root)
+        self.assertEqual(verify(Repo(self.root), quiet=True), 0)
 
 
 class ContractPackCheckTest(BaseCase):
@@ -815,6 +866,15 @@ class AtomicLayersTest(BaseCase):
             self.clean_repo(),
             "atomic_layers",
             staged=["app/services/a.py", "tests/test_a.py"],
+        )
+        self.assertEqual(failures, [])
+
+    def test_sync_state_file_is_not_a_layer(self) -> None:
+        """sync 生成的状态文件随任一提交产生，不计入实现层（ADR-0024）。"""
+        failures = repo_check(
+            self.clean_repo(),
+            "atomic_layers",
+            staged=["app/services/a.py", ".governance-syncstate.json"],
         )
         self.assertEqual(failures, [])
 

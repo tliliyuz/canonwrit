@@ -92,14 +92,15 @@ class AdoptTest(unittest.TestCase):
 
     def test_adopt_creates_config_and_managed_docs(self) -> None:
         actions = adopt_repo(self.root)
-        self.assertTrue((self.root / "governance.toml").exists())
+        self.assertTrue((self.root / "canonwrit.toml").exists())
+        self.assertFalse((self.root / "governance.toml").exists())
         self.assertTrue((self.root / "docs" / "contracts" / "governance-toml.md").exists())
         self.assertTrue((self.root / "docs" / "guides" / "SDD.md").exists())
         self.assertTrue(actions)
 
     def test_config_gets_repo_name_and_exclusions(self) -> None:
         adopt_repo(self.root)
-        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((self.root / "canonwrit.toml").read_text(encoding="utf-8"))
         self.assertEqual(data["repo"]["name"], "repo")
         self.assertIn(".claude/worktree/", data["excluded_prefixes"])
         self.assertIn("out/", data["excluded_prefixes"])
@@ -178,14 +179,14 @@ class AdoptTest(unittest.TestCase):
 
     def test_atomic_layers_gain_governance_layer(self) -> None:
         adopt_repo(self.root)
-        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((self.root / "canonwrit.toml").read_text(encoding="utf-8"))
         layers = {layer["name"] for layer in data["atomic"]["layer"]}
         self.assertIn("governance", layers)
 
     def test_entry_rebuilt_with_owner_section(self) -> None:
         adopt_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertIn("<!-- governance:intro begin -->", text)
+        self.assertIn("<!-- canonwrit:intro begin -->", text)
         self.assertIn("## 本仓专属", text)
         # 本仓特有内容保留
         self.assertIn("评测执行面默认离线", text)
@@ -226,7 +227,7 @@ class AdoptTest(unittest.TestCase):
             "gitdir: C:/work/main-repo/.git/worktrees/demo\n", encoding="utf-8"
         )
         adopt_repo(self.root)
-        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((self.root / "canonwrit.toml").read_text(encoding="utf-8"))
         self.assertEqual(data["repo"]["name"], "main-repo")
 
     def test_entry_dedups_list_items_individually(self) -> None:
@@ -252,7 +253,7 @@ class AdoptTest(unittest.TestCase):
         )
         (self.root / "packages").mkdir()
         adopt_repo(self.root)
-        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((self.root / "canonwrit.toml").read_text(encoding="utf-8"))
         self.assertEqual(data["repo"]["pack"], "ts-monorepo")
         layers = [layer["name"] for layer in data["atomic"]["layer"]]
         self.assertIn("web", layers)
@@ -287,7 +288,7 @@ class AdoptTest(unittest.TestCase):
         self.assertFalse((self.root / ".claude" / "worktree").exists())
         self.assertFalse((self.root / "out").exists())
         adopt_repo(self.root)
-        data = tomllib.loads((self.root / "governance.toml").read_text(encoding="utf-8"))
+        data = tomllib.loads((self.root / "canonwrit.toml").read_text(encoding="utf-8"))
         self.assertIn(".claude/worktree/", data["excluded_prefixes"])
         self.assertIn("out/", data["excluded_prefixes"])
 

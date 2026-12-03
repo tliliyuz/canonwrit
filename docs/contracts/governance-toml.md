@@ -1,16 +1,16 @@
 # 治理配置契约
 
-| 适用范围 | 消费仓的 `governance.toml`、受管入口块、契约文档与初始化/同步流程 |
+| 适用范围 | 消费仓的 `canonwrit.toml`、受管入口块、契约文档与初始化/同步流程 |
 | 不负责 | 各仓业务规范与目录结构；检查器实现与 L0 规则文本见治理平台仓库 |
 
 本文件由治理平台打包到消费仓，与平台版本逐字一致。仓内编辑会在 `verify` 时
-被判为漂移；需要更新时运行 `governance sync`，不要手改。
+被判为漂移；需要更新时运行 `canonwrit sync`，不要手改。
 
 ## 1. 文件归属
 
 | 文件 | 归属 | 维护方式 |
 |---|---|---|
-| `governance.toml` | 消费仓 | owner 手工维护，只写本仓差异 |
+| `canonwrit.toml`（旧名 `governance.toml` 兼容回退） | 消费仓 | owner 手工维护，只写本仓差异；owner 自行改名，平台不静默改写 |
 | `docs/contracts/governance-toml.md` | 平台 | `init` / `sync` 写入，勿手改 |
 | `docs/guides/SDD.md`、`docs/guides/ARCHITECTURE_BASELINE.md`、`docs/guides/COMMUNICATION.md`、`docs/guides/WORKTREE.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、`docs/tech/ENVIRONMENT_CONVENTIONS.md` | 平台 | `init` / `sync` 逐字写入，勿手改 |
 | `AGENTS.md`、`CLAUDE.md` 的主题受管块 | 平台 | `init` / `sync` 写入，块外内容归 owner |
@@ -27,15 +27,17 @@
 |---|---|---|
 | L0 基线 | 平台 `policy/` | 所有仓共同遵守的文本规则，不可按仓裁剪 |
 | L1 技术包 | 平台 `packs/<pack>.toml` | 工具链命令与原子层默认值 |
-| L2 仓库事实 | 消费仓 `governance.toml` | 排除前缀、文档清单、层覆盖、时区等差异 |
+| L2 仓库事实 | 消费仓 `canonwrit.toml` | 排除前缀、文档清单、层覆盖、时区等差异 |
 
 合并规则：同名键以 L2 覆盖 L1；`[atomic]` 与 `[time]` 按段合并；未声明的键回落到
 默认值。顶层键必须写在任何 `[段]` 之前（TOML 规则）；误写进 `[checks]` 的顶层键
-会被兼容读取，但不作为新配置的写法。
+会被兼容读取，但不作为新配置的写法。配置文件名优先读 `canonwrit.toml`，缺失时
+回退读 `governance.toml`；改名由 owner 执行，平台不静默改写，仅 `sync` 在仓内
+只有旧名时输出迁移提示。
 
 平台侧的 `policy/manifest.toml` 是分发内容的唯一清单（入口短文本、整份受管文档、
 受管章节、宿主与一次性骨架）。清单不随 `init` 下发，消费仓只维护自己的
-`governance.toml` 差异。
+`canonwrit.toml` 差异。
 
 ## 3. 键清单
 
@@ -78,12 +80,19 @@ python <平台路径>/governance.py init --repo <目标仓>
 python <平台路径>/governance.py sync --repo <目标仓>
 ```
 
-- `init`：按 `policy/manifest.toml` 生成 `governance.toml` 初稿（`[repo] name` 取
-  目标目录名）、写入本契约文档与全部通用标准文档、搭建骨架文档集（含
-  `docs/tech/ENVIRONMENT.md`）、填充 `DEVELOPMENT` 的受管章节、写入
+上面两行按模块入口写法保留（`governance.py` 是平台脚本入口）；安装后用主命令
+`canonwrit init --repo <目标仓>`、`canonwrit sync --repo <目标仓>`。命令主名已
+切换为 `canonwrit`，`governance` 在阶段二期间仍可用（`canonwrit verify`、
+`canonwrit hooks` 等）。
+
+- `init`：按 `policy/manifest.toml` 生成 `canonwrit.toml` 初稿（`[repo] name` 取
+  目标目录名；旧名文件存在时不重复生成）、写入本契约文档与全部通用标准文档、搭建
+  骨架文档集（含 `docs/tech/ENVIRONMENT.md`）、填充 `DEVELOPMENT` 的受管章节、写入
   `.pre-commit-config.yaml`，并注入入口与分层审查命令的受管块。重复执行不产生改动。
-- `sync`：按清单把受管内容更新到平台当前版本，不改 `governance.toml`、骨架文档
-  与受管块之外的正文。未初始化时报错，先运行 `init`。旧版
+- `sync`：按清单把受管内容更新到平台当前版本，不改 `canonwrit.toml`、骨架文档
+  与受管块之外的正文。未初始化时报错，先运行 `init`。仓内只有旧配置名时输出
+  迁移提示，不改写 owner 配置；受管标记在新旧命名空间间双识别，并把旧标记块
+  就地迁移为新名 `canonwrit:`。旧版
   `.claude/commands/review.md` 首次同步时迁移为 `backend-review.md`：保留旧受管块之外的
   本仓专属正文，写入新主题块后删除旧文件；目标文件已存在或旧块不完整时不删除旧文件，
   只在执行结果中提示人工处理。
@@ -100,7 +109,7 @@ python <平台路径>/governance.py sync --repo <目标仓>
   两个入口文件的主题块、`DEVELOPMENT` 的受管章节与平台模板一致（`doc-matrix` 块
   按该仓 `[[doc_matrix]]` 渲染）；三个分层审查命令文件存在时，分别校验
   `review-common` 与 `backend-review` / `frontend-review` / `doc-review` 主题块（文件
-  缺失不报错）。不一致时提示运行 `governance sync`。
+  缺失不报错）。不一致时提示运行 `canonwrit sync`。
 - `doc_matrix`：`[[doc_matrix]]` 的 `topic` 非空且不重复，`doc` 为仓内相对路径且
   目标存在；位于 `docs/` 下的文件型 `doc` 必须同时写入 `authority_docs`。目录型
   `doc` 豁免权威元数据要求。`authority_docs` 与 `[[doc_matrix]]` 均不得指向
@@ -110,17 +119,18 @@ python <平台路径>/governance.py sync --repo <目标仓>
 - `entry_budget`：入口总行数不超过 `[entrypoints] max_lines`；受管块外的二级标题
   只允许「## 本仓专属」，且该块不超过 `max_owner_lines`。通用标准放 `docs/`，入口
   只保留硬约束与索引。
-- 主题块由 `<!-- governance:<主题> begin -->` 与 `end` 界定；入口承载 `intro`、
+- 主题块由 `<!-- canonwrit:<主题> begin -->` 与 `end` 界定（迁移窗口内旧
+  `governance:` 标记仍被识别，`sync` 时就地迁移为新名）；入口承载 `intro`、
   `core`、`hard-constraints`、`doc-matrix` 四个主题；三个分层审查命令各承载一份
   `review-common`，并分别承载 `backend-review`、`frontend-review`、`doc-review`。
-  受管章节使用 `<!-- governance:section:<主题> begin -->`，章节标题不带编号，
+  受管章节使用 `<!-- canonwrit:section:<主题> begin -->`，章节标题不带编号，
   块内标题不占宿主的 H2 编号序列。`doc-matrix` 块由平台表
   与本仓 `[[doc_matrix]]` 表组成；同主题的本仓行覆盖平台行。
 
 ## 6. 升级流程
 
 1. 平台更新规则、检查或本契约文本。
-2. 各消费仓运行 `governance sync`，刷新受管内容。
+2. 各消费仓运行 `canonwrit sync`，刷新受管内容。
 3. 按 `verify` 的失败清单修本仓代码；修复动作归 owner。
 4. 全量 `verify` 通过后提交。
 
@@ -131,4 +141,4 @@ python <平台路径>/governance.py sync --repo <目标仓>
 `policy/manifest.toml`，再由各仓 `sync`。本仓确实需要的差异写成配置键（如 `[[doc_matrix]]`、`[time] allow_paths`、
 `excluded_prefixes`）或块外正文；需要新的通用规则时，先在
 平台登记条目并增加检查，再由各仓同步，避免各仓各自定义造成不一致。本仓补充权威
-文档矩阵时，登记 `[[doc_matrix]]` 后运行 `governance sync`，不要手改入口块。
+文档矩阵时，登记 `[[doc_matrix]]` 后运行 `canonwrit sync`，不要手改入口块。

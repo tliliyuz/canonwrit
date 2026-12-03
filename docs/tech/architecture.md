@@ -11,12 +11,12 @@
 |---|---|---|
 | L0 基线 | 平台 `policy/`（`manifest.toml` 与规则文本） | 所有仓共同遵守的文本规则与分发清单，不可按仓裁剪 |
 | L1 技术包 | `packs/<pack>.toml` | 工具链命令与原子层默认值，按技术栈选择 |
-| L2 仓库事实 | `governance.toml` | 排除前缀、编号文档、权威文档、层覆盖等差异 |
+| L2 仓库事实 | `canonwrit.toml`（旧名 `governance.toml` 兼容回退） | 排除前缀、编号文档、权威文档、层覆盖等差异 |
 
 ## 2. 组件
 
 - `governance.py`：命令行入口，提供 `check`、`verify`、`commit-msg`、`hooks`、
-  `init`、`sync`。
+  `init`、`sync`；安装后主命令为 `canonwrit`，`governance` 在迁移窗口内可用。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
 - `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；Git 仓按 ignore 语义取
   参与检查的文件，非 Git 目录回落全量遍历并跳过硬编码的构建产物目录。
@@ -81,7 +81,7 @@ python <治理平台路径>/governance.py verify
 块），`contract_pack` 校验已登记内容是否逐字漂移（`doc-matrix` 按各仓配置渲染期望
 块）。入口短文本住在 `policy/entry/`，
 受管章节住在 `policy/sections/`，平台不持有第二份规则文本；入口总行数与块外结构
-由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `governance.toml` 差异
+由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `canonwrit.toml` 差异
 与块外正文。规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md) 与
 [P6 入口预算规格](../plans/spec/P6-entry-budget-spec.md)，决策见
 [ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md)、

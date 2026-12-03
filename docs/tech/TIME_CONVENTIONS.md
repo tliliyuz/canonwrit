@@ -16,7 +16,7 @@
 
 ## 2. 业务时区
 
-- 每个仓在 `governance.toml` 的 `[time] business_timezone` 声明唯一业务时区，
+- 每个仓在 `canonwrit.toml` 的 `[time] business_timezone` 声明唯一业务时区，
   取 IANA 名称（如 `Asia/Shanghai`）或 `UTC`。
 - 业务日切分、报表与界面展示一律转换到该时区后再格式化。
 - 未声明 `business_timezone` 时 `time_conventions` 检查整体跳过，便于渐进接入；
@@ -44,6 +44,6 @@
 
 ## 6. 验收
 
-- 时间相关变更执行 `governance verify`，确认 `time_conventions` 通过。
+- 时间相关变更执行 `canonwrit verify`，确认 `time_conventions` 通过。
 - 新增展示路径时，检查是否显式传入了业务时区。
 - 新增解析路径时，检查输入是否带时区或按业务时区显式解释。

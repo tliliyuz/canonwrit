@@ -1,21 +1,21 @@
 # canonwrit Agent 指南
 
-<!-- governance:intro begin -->
+<!-- canonwrit:intro begin -->
 本文件是 Agent 入口：只保留核心规范、硬性约束与权威文档矩阵。通用规范由
 canonwrit 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，受管块由
-`governance sync` 写入，块外「本仓专属」归本仓所有；入口行数与块外结构受门禁约束。
-<!-- governance:intro end -->
+`canonwrit sync` 写入，块外「本仓专属」归本仓所有；入口行数与块外结构受门禁约束。
+<!-- canonwrit:intro end -->
 
-<!-- governance:core begin -->
+<!-- canonwrit:core begin -->
 ## 1. 核心规范
 
 - 任何业务行为先有可审查的规范，再由测试转成可验收条件，最后才写实现；流程、RED/GREEN 规则与 ADR 检查见 [SDD 指南](docs/guides/SDD.md)。
 - 新仓 `init` 后先写架构基线再写实现；「最小实现」是贯通真实存储、真实接口与真实接线的纵切，不得以静态页面、假数据或临时脚本替代；细则见 [ARCHITECTURE_BASELINE](docs/guides/ARCHITECTURE_BASELINE.md)。
 - 修改任何 Markdown 前完整阅读 [DOCUMENT_FORMAT](docs/guides/DOCUMENT_FORMAT.md) 与 [DOCUMENT_GOVERNANCE](docs/guides/DOCUMENT_GOVERNANCE.md)，改后按 [DEVELOPMENT](docs/guides/DEVELOPMENT.md) 的验证矩阵执行检查。
 - 任何问题先按第一性原理归因并消除产生机制；长期事实当次落盘；接消息先分类意图——提问只回答，陈述现象或缺陷先给归因与方案、不动手，只有明确的变更指令或对已给方案的确认才执行；细则见 [COMMUNICATION](docs/guides/COMMUNICATION.md) §2。
-<!-- governance:core end -->
+<!-- canonwrit:core end -->
 
-<!-- governance:hard-constraints begin -->
+<!-- canonwrit:hard-constraints begin -->
 ## 2. 硬性约束
 
 以下约束依赖人工判断兜底，机械检查无法完全覆盖。
@@ -24,16 +24,16 @@ canonwrit 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，受管块
 - `main` 只接受负责人授权的合入，`dev` 是集成分支；所有修改（含文档与治理）从 `dev` 拉独立分支，在单数 `.claude/worktree/<主题>` 的 worktree 中完成，禁用复数 `.claude/worktrees/` 与 `EnterWorktree`；验收后 `--no-ff` 合回并清理，细则见 `docs/guides/WORKTREE.md`。
 - Git 本地写操作直接执行，仅远端操作需按当前操作授权；单次提交至多一个实现层，tests 与 docs 收尾可同提交。
 - 临时停用 Git 钩子只能清空注册，不得改脚本本体或提交停用态；提交信息用中文描述实际改动、不加工具署名，注释与文档用中文、代码标识符用英文。
-- 存储与接口使用 UTC ISO 8601 绝对时刻与带时区时间列，业务时区在 `governance.toml` 声明并由展示显式转换；细则见 `docs/tech/TIME_CONVENTIONS.md`。
+- 存储与接口使用 UTC ISO 8601 绝对时刻与带时区时间列，业务时区在 `canonwrit.toml` 声明并由展示显式转换；细则见 `docs/tech/TIME_CONVENTIONS.md`。
 - 输出按接收方需要的抽象层级组织：结论先行，项目缩写与自造词首次出现给全称与解释，标识符不作叙述主体；细则见 `docs/guides/COMMUNICATION.md`。
 - 参照材料与会话内容只校准做法：会话正文与用户内容不得硬编码进源码、测试或文档，参照材料不得固化进产物、接口、指标或功能形态；细则见 `docs/guides/SDD.md` §6。
 - 浏览器验收与资源占用按 `docs/guides/DEVELOPMENT.md` 受管章节执行，结束后清理本次启动的标签页、进程、容器与 VM；代码与文档审查用 `/backend-review`、`/frontend-review`、`/doc-review` 按需触发，不是合并前置门禁。
-<!-- governance:hard-constraints end -->
+<!-- canonwrit:hard-constraints end -->
 
-<!-- governance:doc-matrix begin -->
+<!-- canonwrit:doc-matrix begin -->
 ## 3. 权威文档矩阵
 
-开始任务前按变更范围读取对应文档：变更范围覆盖某主题时，对矩阵中相关行逐一行判定读或不读并说明理由，平台通用行与本仓登记行同等权威，不得因措辞跨仓通用而降权；目标文档尚未建立时先补规范，不得在无规范情况下推断设计。下表是平台保证存在的权威来源；本仓独有的权威来源在 `governance.toml` 的 `[[doc_matrix]]` 登记，由 `governance sync` 渲染在「本仓登记」表中。同主题的本仓行会替换对应平台行。
+开始任务前按变更范围读取对应文档：变更范围覆盖某主题时，对矩阵中相关行逐一行判定读或不读并说明理由，平台通用行与本仓登记行同等权威，不得因措辞跨仓通用而降权；目标文档尚未建立时先补规范，不得在无规范情况下推断设计。下表是平台保证存在的权威来源；本仓独有的权威来源在 `canonwrit.toml` 的 `[[doc_matrix]]` 登记，由 `canonwrit sync` 渲染在「本仓登记」表中。同主题的本仓行会替换对应平台行。
 
 | 主题 | 唯一权威来源 |
 |---|---|
@@ -56,7 +56,7 @@ canonwrit 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，受管块
 | 行为变更记录（按日期追加） | `docs/CHANGELOG.md` |
 
 文档冲突或实现领先于规范时，不自行选择方便实现的一方：先输出裁决候选并取得负责人有效裁决。
-<!-- governance:doc-matrix end -->
+<!-- canonwrit:doc-matrix end -->
 
 ## 本仓专属
 

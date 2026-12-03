@@ -4,6 +4,7 @@
 
 ## 2026-12-03
 
+- **canonwrit 定名阶段二：配置双读与受管标记迁移（accepted）**：配置读取改为优先 `canonwrit.toml`、回退 `governance.toml`，`init`/`adopt` 只生成新配置名，`sync` 在仓内仅见旧名时输出改名建议且不改写 owner 配置；受管块标记双识别（`canonwrit:` 与 `governance:`），`sync` 就地把旧标记块替换为新标记块，迁移窗口内清单完备性检查不误报；ADR 引用前缀接受 `canonwrit ADR-NNNN`；钩子与文档主命令切换为 `canonwrit`，`python -m governance_lib` 模块入口按 ADR-0026 保持不变。决策 [ADR-0026](decisions/ADR-0026-canonwrit-rename.md)。验收：全量测试 205 项、`canonwrit verify` 与 `git diff --check` 通过，入口镜像一致；旧名回退测试确认移除新配置后仍能用 `governance.toml` 启动。消费层：各消费仓完成一次 `sync` 与 `verify`，owner 自行把 `governance.toml` 改名为 `canonwrit.toml`。
 - **项目定名 canonwrit 与阶段一改名（2026-12-03，accepted）**：平台品牌名由 governance-platform 改为 canonwrit（canon + writ，正典令），`pyproject.toml` 新增 `canonwrit` 命令入口并与 `governance` 并存；README、入口、架构与文档中心改用新展示名，钩子模板与 ADR-0001 骨架等生成文本同步品牌。`governance_lib` 模块、`governance.toml` 配置名与 `governance:section:*` 受管标记保持不变，配置双读、标记迁移与旧名退役按 [ADR-0026](decisions/ADR-0026-canonwrit-rename.md) 分三阶段执行。阶段一验收：全量测试 195 项、`governance verify` 与 `git diff --check` 通过，入口镜像一致。
 
 - **前端交互基线读取与 sync 必读提醒（accepted）**：权威文档矩阵导语由「按变更范围读取对应文档」细化为「逐一行判定读或不读并说明理由」，明确平台通用行与本仓登记行同等权威、不得因措辞跨仓通用而降权；`docs/guides/FRONTEND_INTERACTION.md` 正文增加下发一致性声明——文本跨仓一致不降低其对本仓的约束力，本仓前端变更的交互验收以本文件为判据来源。`governance sync` 在逐仓差异非空时输出必读清单提醒，与 [ADR-0025](decisions/ADR-0025-sync-content-baseline.md) 的差异底稿配合，把「sync 后补读」从会话记忆转为机制输出。新增 CLI 提醒测试，全量测试 194 项通过。

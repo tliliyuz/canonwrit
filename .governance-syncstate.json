@@ -29,7 +29,7 @@
   "scaffold:docs/CHANGELOG.md": "7800c2ed6d501740",
   "scaffold:docs/README.md": "40d9089da691d756",
   "scaffold:docs/contracts/README.md": "ebda50ad9078474a",
-  "scaffold:docs/decisions/ADR-0001-governance-baseline.md": "d9aa15ebcbe4f726",
+  "scaffold:docs/decisions/ADR-0001-governance-baseline.md": "d1339fd8f08675df",
   "scaffold:docs/decisions/README.md": "3e721e9f8b37c107",
   "scaffold:docs/guides/DEVELOPMENT.md": "0e6254b850150eb9",
   "scaffold:docs/guides/README.md": "41cf65afed69dd2b",

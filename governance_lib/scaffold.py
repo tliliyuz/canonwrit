@@ -44,7 +44,7 @@ ADR_0001 = """\
 
 ## 背景
 
-本仓接入 governance-platform，采用三层钩子与批量终验的提交治理模型。
+本仓接入 canonwrit，采用三层钩子与批量终验的提交治理模型。
 
 ## 决策
 
@@ -119,22 +119,38 @@ ARCHITECTURE = """\
 按本仓实际情况补充。
 """
 
-OPERATION_TIME = """\
-# OPERATION_TIME — 业务运行周期与时区
+ENVIRONMENT = """\
+# ENVIRONMENT — 环境变量
 
-| 适用范围 | 本仓的业务运行周期、幂等键与业务时区语义 |
-| 不负责 | 通用时间存储与展示规则；见 TIME_CONVENTIONS |
+| 适用范围 | 本仓环境变量的键名、读取方与失败语义 |
+| 不负责 | 密钥值本身及其本机落盘；见 docs/tech/ENVIRONMENT_CONVENTIONS.md |
 
-## 1. 业务时区
+本文件回答「本仓有哪些环境键、由谁读取、缺失或非法时如何失败」。键清单必须与
+`.env.example` 双向一致；本机 `.env` 存在时还须覆盖全部键。没有环境变量面时保留
+空清单，`env_keys` 会跳过比对。
 
-本仓唯一业务时区在 `governance.toml` 的 `[time] business_timezone` 声明。存储与
-接口仍使用 UTC 绝对时刻，业务日切分与展示一律转换到该时区；未声明时
-`time_conventions` 检查整体跳过。
+## 1. 读取方式与失败语义
 
-## 2. 运行周期与幂等键
+按本仓实现补充：配置加载入口、默认值、缺失或非法值的失败方式（启动失败、降级或
+显式报错）。
 
-按本仓业务补充：周期长度、幂等键组成、失败重跑与结算口径。本仓没有此类概念时
-保留本节并写明「不适用」。
+## 2. 键清单
+
+| 键 | 读取方 | 必需 | 失败语义 |
+|---|---|---|---|
+| （暂无） | | | |
+
+逐行登记键名；键名使用大写字母、数字与下划线，表格之外不登记键。
+
+## 3. 模板与本机落盘
+
+- `.env.example`：入库的键清单，键行存在、值留空。
+- `.env`：本机密钥文件，按名注入，不进入仓库；存在时须覆盖全部键。
+
+## 4. 新增键流程
+
+先改代码读取方与失败语义，再同步更新 `.env.example`、本文件的键清单与部署配置；
+跨仓共享的键按 `docs/tech/ENVIRONMENT_CONVENTIONS.md` 登记。
 """
 
 CHANGELOG = """\
@@ -249,19 +265,20 @@ PLANS_INDEX = """\
 TECH_INDEX = """\
 # 技术架构（tech/）
 
-本目录定义本仓的**技术架构与时间口径**。
+本目录定义本仓的**技术架构、时间与环境口径**。
 
 | 文档 | 内容 |
 |---|---|
 | [architecture.md](architecture.md) | 系统分层、组件职责与关键机制 |
-| [OPERATION_TIME.md](OPERATION_TIME.md) | 业务运行周期、幂等键与业务时区 |
+| [ENVIRONMENT.md](ENVIRONMENT.md) | 环境变量：键名、读取方与失败语义 |
 | [TIME_CONVENTIONS.md](TIME_CONVENTIONS.md) | 时间与时区：存储、解析、展示口径 |
 | [ENVIRONMENT_CONVENTIONS.md](ENVIRONMENT_CONVENTIONS.md) | 环境变量与密钥：键登记、本机落盘与按名引用 |
 
 ## 阅读顺序
 
 先读 [architecture](architecture.md) 看整体；涉及时间的存储、解析与展示时读
-[TIME_CONVENTIONS](TIME_CONVENTIONS.md)，涉及密钥等敏感值时读
+[TIME_CONVENTIONS](TIME_CONVENTIONS.md)，涉及环境键与失败语义时读
+[ENVIRONMENT](ENVIRONMENT.md)，涉及密钥等敏感值时读
 [ENVIRONMENT_CONVENTIONS](ENVIRONMENT_CONVENTIONS.md)；决策由来见 [`../decisions/`](../decisions/README.md)。
 """
 
@@ -296,7 +313,7 @@ TEMPLATES: dict[str, str] = {
     "docs/decisions/ADR-0001-governance-baseline.md": ADR_0001,
     "docs/guides/DEVELOPMENT.md": DEVELOPMENT,
     "docs/tech/architecture.md": ARCHITECTURE,
-    "docs/tech/OPERATION_TIME.md": OPERATION_TIME,
+    "docs/tech/ENVIRONMENT.md": ENVIRONMENT,
     "docs/CHANGELOG.md": CHANGELOG,
 }
 
@@ -321,12 +338,7 @@ ENTRY_OWNER = """\
 - 额外约束：按本仓补充。
 """
 
-REVIEW_INTRO = """\
-按本文件审查当前分支或用户指定范围的改动，输出有证据的分级问题清单。`review`
-主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。
-"""
-
-REVIEW_OWNER = """\
+COMMAND_OWNER = """\
 ## 本仓专属检查项
 
 > 本节归本仓所有，`governance sync` 不触碰。
@@ -352,13 +364,18 @@ def entry_document(repo_name: str, blocks: tuple[str, ...]) -> str:
     )
 
 
-def review_command(blocks: tuple[str, ...]) -> str:
-    """审查命令初次生成：标题 + 职责 + review 块 + 本仓专属占位。"""
+def command_document(
+    title: str,
+    intro: str,
+    blocks: tuple[str, ...],
+    owner: str = COMMAND_OWNER,
+) -> str:
+    """命令文档初次生成：标题 + 职责 + 受管块 + 本仓专属段落。"""
     return (
-        "# /review — 代码审查\n\n"
-        f"{REVIEW_INTRO}\n"
+        f"# {title}\n\n"
+        f"{intro}\n\n"
         + "\n\n".join(blocks)
-        + f"\n\n{REVIEW_OWNER}"
+        + f"\n\n{owner}"
     )
 
 

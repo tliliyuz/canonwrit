@@ -112,8 +112,17 @@ class AdoptTest(unittest.TestCase):
         self.assertIn("governance-verify", text)
         self.assertNotIn("check_document_format.py", text)
         self.assertNotIn("check_commit_message.py", text)
-        # 同义名单之外的钩子保留
+        # 未登记为退役的业务钩子保留
         self.assertIn("check_async_io.py", text)
+
+    def test_retires_superseded_script_and_hook(self) -> None:
+        script = self.root / "scripts" / "check_document_format.py"
+        script.parent.mkdir(parents=True, exist_ok=True)
+        script.write_text("# 旧文档格式检查\n", encoding="utf-8")
+        adopt_repo(self.root)
+        self.assertFalse(script.exists())
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("check_document_format.py", text)
 
     def test_eof_fixer_gets_managed_exclude(self) -> None:
         (self.root / ".pre-commit-config.yaml").write_text(
@@ -130,6 +139,25 @@ class AdoptTest(unittest.TestCase):
         text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
         self.assertIn("guard-git-write", text)
         self.assertIn("governance-toml", text)
+
+    def test_eof_fixer_merges_missing_managed_paths(self) -> None:
+        (self.root / ".pre-commit-config.yaml").write_text(
+            LEGACY_PRE_COMMIT
+            + """
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: ^(docs/contracts/governance-toml\\.md|vendor/(.*)\\.txt)$
+""",
+            encoding="utf-8",
+        )
+        adopt_repo(self.root)
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        # 已有 exclude 只追加缺失的受管路径，owner 分支保留。
+        self.assertIn("vendor/(.*)\\.txt", text)
+        self.assertIn("guard-git-write", text)
+        self.assertIn("WORKTREE", text)
 
     def test_ruff_hooks_get_hooks_dir_exclude(self) -> None:
         (self.root / ".pre-commit-config.yaml").write_text(

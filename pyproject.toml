@@ -11,6 +11,7 @@ dependencies = []
 
 [project.scripts]
 governance = "governance_lib.cli:main"
+canonwrit = "governance_lib.cli:main"
 
 [tool.setuptools]
 packages = ["governance_lib", "governance_lib.checks"]

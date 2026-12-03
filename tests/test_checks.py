@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -16,9 +17,9 @@ from pathlib import Path
 
 from tests.fixtures import build_clean, build_violating
 
-from governance_lib import pack
+from governance_lib import pack, syncstate
 from governance_lib.cli import main as cli_main
-from governance_lib.config import Config, load_config
+from governance_lib.config import Config, DocMatrixRow, load_config
 from governance_lib.repo import Repo
 from governance_lib.runner import commit_msg, staged_fast, verify
 
@@ -80,6 +81,30 @@ class EntrypointsTest(BaseCase):
 
     def test_clean_entrypoints_pass(self) -> None:
         self.assertEqual(repo_check(self.clean_repo(), "entrypoints"), [])
+
+
+EOF_HOOK = """
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: end-of-file-fixer
+"""
+
+
+def _append_eof_hook(path: Path, exclude: str | None = None) -> None:
+    block = EOF_HOOK
+    if exclude is not None:
+        block += f"        exclude: {exclude}\n"
+    path.write_text(path.read_text(encoding="utf-8") + block, encoding="utf-8")
+
+
+def _exclude_pattern(text: str) -> re.Pattern[str]:
+    value = next(
+        line.split("exclude:", 1)[1].strip()
+        for line in text.splitlines()
+        if line.strip().startswith("exclude:")
+    )
+    return re.compile(value)
 
 
 class ContractPackTest(BaseCase):
@@ -190,6 +215,108 @@ class ContractPackTest(BaseCase):
             self.assertIn("governance:core begin", text)
             self.assertNotIn("本地契约：", text)
 
+    def test_sync_adds_eof_managed_exclude(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        _append_eof_hook(path)
+        actions = pack.sync_repo(self.root)
+        pattern = _exclude_pattern(path.read_text(encoding="utf-8"))
+        for entry in pack.managed_exclude_entries():
+            self.assertIsNotNone(pattern.search(entry), entry)
+        self.assertIn("end-of-file-fixer 受管排除", "\n".join(actions))
+
+    def test_sync_merges_existing_eof_exclude_and_is_idempotent(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        _append_eof_hook(
+            path, exclude=r"^(docs/contracts/governance-toml\.md|vendor/(.*)\.txt)$"
+        )
+        pack.sync_repo(self.root)
+        text = path.read_text(encoding="utf-8")
+        pattern = _exclude_pattern(text)
+        for entry in pack.managed_exclude_entries():
+            self.assertIsNotNone(pattern.search(entry), entry)
+        # owner 自定义的分组分支原样保留。
+        self.assertIsNotNone(pattern.search("vendor/notes.txt"))
+        # 已完整时再次 sync 不产生动作，也不改动文件。
+        self.assertEqual(pack.sync_repo(self.root), [])
+        self.assertEqual(path.read_text(encoding="utf-8"), text)
+
+    def test_sync_skips_eof_correction_without_eof_hook(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        stored = path.read_text(encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertEqual(path.read_text(encoding="utf-8"), stored)
+        self.assertNotIn("end-of-file-fixer", "\n".join(actions))
+
+    def test_sync_tolerates_missing_pre_commit_config(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        path.unlink()
+        pack.sync_repo(self.root)
+        self.assertFalse(path.exists())
+
+    def test_sync_reports_unparsable_eof_exclude(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".pre-commit-config.yaml"
+        _append_eof_hook(path, exclude="^docs/")
+        stored = path.read_text(encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertEqual(path.read_text(encoding="utf-8"), stored)
+        self.assertTrue(any("未校正" in action for action in actions))
+
+
+class SyncStateTest(BaseCase):
+    """sync 状态基线：逐仓差异由机器对比，不靠会话记忆（ADR-0025）。"""
+
+    def test_first_sync_reports_no_baseline_and_writes_state(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / ".governance-syncstate.json").unlink()
+        actions = pack.sync_repo(self.root)
+        self.assertTrue(
+            any("首次接入" in action for action in actions), actions
+        )
+        self.assertTrue((self.root / ".governance-syncstate.json").is_file())
+
+    def test_idempotent_sync_reports_no_diff(self) -> None:
+        pack.init_repo(self.root)
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(
+            any(action.startswith("相对上次 sync：") for action in actions),
+            actions,
+        )
+
+    def test_platform_change_appears_as_diff(self) -> None:
+        pack.init_repo(self.root)
+        # 模拟平台在上次 sync 后修改了某受管文档：直接把基线里该单元的指纹改成旧值。
+        path = self.root / ".governance-syncstate.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        key = f"doc:{pack.CONTRACT_DOC}"
+        data["fingerprints"][key] = "stale-fingerprint"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertTrue(
+            any(f"内容更新 {key}" in action for action in actions), actions
+        )
+        # 写回新基线后再 sync 不再报差异。
+        self.assertFalse(
+            any(a.startswith("相对上次 sync：") for a in pack.sync_repo(self.root))
+        )
+
+    def test_corrupt_baseline_falls_back_to_first_time(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / ".governance-syncstate.json").write_text("{bad", encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertTrue(any("首次接入" in action for action in actions))
+        # 损坏的基线被重写为合法 JSON。
+        syncstate.read_baseline(self.root)
+
+    def test_state_file_is_ignored_by_document_checks(self) -> None:
+        build_clean(self.root)
+        pack.init_repo(self.root)
+        self.assertEqual(verify(Repo(self.root), quiet=True), 0)
+
 
 class ContractPackCheckTest(BaseCase):
     def packaged_repo(self) -> Repo:
@@ -243,6 +370,168 @@ class ContractPackCheckTest(BaseCase):
         self.assertTrue(any("结束标记" in message for message in failures))
 
 
+class DocMatrixTest(BaseCase):
+    """本仓权威文档矩阵登记（ADR-0014）。"""
+
+    UI_DOC = "docs/specs/UI.md"
+    UI_TOPIC = "前端页面形态与交互"
+
+    def write_ui_doc(self) -> None:
+        path = self.root / self.UI_DOC
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            "# UI — 页面与交互\n\n"
+            "| 适用范围 | 页面形态与交互 |\n"
+            "| 不负责 | 组件与视觉 token |\n",
+            encoding="utf-8",
+        )
+
+    def register_row(self, topic: str = UI_TOPIC, doc: str = UI_DOC) -> None:
+        self.write_ui_doc()
+        path = self.root / "governance.toml"
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(
+            r"(?m)^authority_docs = .*$",
+            f'authority_docs = ["{doc}"]',
+            text,
+        )
+        text += (
+            "\n[[doc_matrix]]\n"
+            f'topic = "{topic}"\n'
+            f'doc = "{doc}"\n'
+        )
+        path.write_text(text, encoding="utf-8")
+
+    def test_render_without_rows_has_no_owner_section(self) -> None:
+        text = pack.render_block("doc-matrix", Config())
+        self.assertNotIn("### 本仓登记", text)
+        self.assertNotIn(pack.DOC_MATRIX_OWNER_MARKER, text)
+        self.assertIn("| 主题 | 唯一权威来源 |", text)
+
+    def test_render_appends_owner_rows(self) -> None:
+        config = Config(
+            authority_docs=(self.UI_DOC,),
+            doc_matrix=(DocMatrixRow(self.UI_TOPIC, self.UI_DOC),),
+        )
+        text = pack.render_block("doc-matrix", config)
+        self.assertIn("### 本仓登记", text)
+        self.assertIn(f"| {self.UI_TOPIC} | `{self.UI_DOC}` |", text)
+
+    def test_owner_row_overrides_platform_topic(self) -> None:
+        topic = "时间与时区：存储、解析、展示与业务时区"
+        config = Config(doc_matrix=(DocMatrixRow(topic, "docs/tech/TIME.md"),))
+        text = pack.render_block("doc-matrix", config)
+        self.assertEqual(text.count(f"| {topic} |"), 1)
+        self.assertNotIn("`docs/tech/TIME_CONVENTIONS.md`", text)
+        self.assertIn(f"| {topic} | `docs/tech/TIME.md` |", text)
+
+    def test_sync_renders_rows_into_both_entries(self) -> None:
+        build_clean(self.root)
+        pack.init_repo(self.root)
+        self.register_row()
+        pack.sync_repo(self.root)
+        for name in pack.ENTRYPOINTS:
+            text = (self.root / name).read_text(encoding="utf-8")
+            self.assertIn("### 本仓登记", text)
+            self.assertIn(f"| {self.UI_TOPIC} | `{self.UI_DOC}` |", text)
+        self.assertEqual(
+            (self.root / "AGENTS.md").read_bytes(),
+            (self.root / "CLAUDE.md").read_bytes(),
+        )
+        self.assertEqual(verify(Repo(self.root), quiet=True), 0)
+
+    def test_config_change_without_sync_fails_contract_pack(self) -> None:
+        build_clean(self.root)
+        pack.init_repo(self.root)
+        self.register_row()
+        pack.sync_repo(self.root)
+        config_path = self.root / "governance.toml"
+        config_path.write_text(
+            config_path.read_text(encoding="utf-8")
+            + '\n[[doc_matrix]]\ntopic = "开发流程"\ndoc = "docs/guides/DEVELOPMENT.md"\n',
+            encoding="utf-8",
+        )
+        failures = repo_check(
+            Repo(self.root), "contract_pack", config=load_config(self.root)
+        )
+        self.assertTrue(any("doc-matrix" in message for message in failures))
+
+    def test_sync_rejects_invalid_config_before_writing(self) -> None:
+        pack.init_repo(self.root)
+        config_path = self.root / "governance.toml"
+        config_path.write_text(
+            config_path.read_text(encoding="utf-8")
+            + '\n[[doc_matrix]]\ntopic = "重复"\ndoc = "docs/a.md"\n'
+            + '\n[[doc_matrix]]\ntopic = "重复"\ndoc = "docs/b.md"\n',
+            encoding="utf-8",
+        )
+        before = (self.root / "AGENTS.md").read_bytes()
+        with self.assertRaises(RuntimeError):
+            pack.sync_repo(self.root)
+        self.assertEqual((self.root / "AGENTS.md").read_bytes(), before)
+
+    def test_missing_target_fails(self) -> None:
+        config = Config(doc_matrix=(DocMatrixRow("主题", "docs/missing.md"),))
+        failures = repo_check(Repo(self.root), "doc_matrix", config=config)
+        self.assertTrue(any("不存在" in message for message in failures))
+
+    def test_file_not_registered_as_authority_fails(self) -> None:
+        self.write_ui_doc()
+        config = Config(doc_matrix=(DocMatrixRow(self.UI_TOPIC, self.UI_DOC),))
+        failures = repo_check(Repo(self.root), "doc_matrix", config=config)
+        self.assertTrue(any("authority_docs" in message for message in failures))
+
+    def test_duplicate_topic_fails(self) -> None:
+        self.write_ui_doc()
+        config = Config(
+            authority_docs=(self.UI_DOC,),
+            doc_matrix=(
+                DocMatrixRow(self.UI_TOPIC, self.UI_DOC),
+                DocMatrixRow(self.UI_TOPIC, self.UI_DOC),
+            ),
+        )
+        failures = repo_check(Repo(self.root), "doc_matrix", config=config)
+        self.assertTrue(any("topic 重复" in message for message in failures))
+
+    def test_registered_row_passes(self) -> None:
+        self.write_ui_doc()
+        config = Config(
+            authority_docs=(self.UI_DOC,),
+            doc_matrix=(DocMatrixRow(self.UI_TOPIC, self.UI_DOC),),
+        )
+        self.assertEqual(repo_check(Repo(self.root), "doc_matrix", config=config), [])
+
+    def test_rendered_matrix_missing_target_fails(self) -> None:
+        """入口渲染矩阵的每一行都必须落到实际文件或目录。"""
+        repo = self.clean_repo()
+        (self.root / "docs" / "plans" / "README.md").unlink()
+        failures = repo_check(repo, "doc_matrix")
+        self.assertTrue(
+            any(
+                "入口文档矩阵" in message and "docs/plans/README.md" in message
+                for message in failures
+            ),
+            failures,
+        )
+
+    def test_authority_docs_plans_entry_fails(self) -> None:
+        """计划不是长期真源，不得登记为权威文档。"""
+        config = Config(authority_docs=("docs/plans/README.md",))
+        failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
+        self.assertTrue(any("docs/plans/" in message for message in failures), failures)
+
+    def test_doc_matrix_row_plans_entry_fails(self) -> None:
+        config = Config(
+            authority_docs=("docs/plans/README.md",),
+            doc_matrix=(DocMatrixRow("实施计划", "docs/plans/README.md"),),
+        )
+        failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
+        self.assertTrue(
+            any("第 1 行" in message and "docs/plans/" in message for message in failures),
+            failures,
+        )
+
+
 class CliPackagingTest(BaseCase):
     def test_init_command_packages(self) -> None:
         self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
@@ -255,6 +544,19 @@ class CliPackagingTest(BaseCase):
     def test_sync_command_after_init(self) -> None:
         pack.init_repo(self.root)
         self.assertEqual(cli_main(["--repo", str(self.root), "sync"]), 0)
+
+    def test_sync_command_prints_read_reminder_on_diff(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / ".governance-syncstate.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["fingerprints"][f"doc:{pack.CONTRACT_DOC}"] = "stale"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(cli_main(["--repo", str(self.root), "sync"]), 0)
+        emitted = output.getvalue()
+        self.assertIn("必读清单", emitted)
+        self.assertIn("同等权威", emitted)
 
     def test_hooks_emits_module_entry(self) -> None:
         output = io.StringIO()
@@ -316,6 +618,86 @@ class DocumentFormatTest(BaseCase):
         failures = repo_check(repo, "document_format")
         self.assertTrue(any("不存在的相对路径" in message for message in failures))
 
+    def test_managed_section_headings_are_unnumbered(self) -> None:
+        """受管章节标题不带数字编号，块对编号序列透明。"""
+        repo = self.clean_repo()
+        text = (self.root / "docs/guides/DEVELOPMENT.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- governance:section:verification begin -->\n## 验证矩阵", text)
+        self.assertIn("<!-- governance:section:resources begin -->\n## 资源与浏览器验收", text)
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_host_numbering_gap_fails_even_when_not_in_numbered_docs(self) -> None:
+        """宿主文档自动并入编号检查，与 numbered_docs 配置无关。"""
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8").replace("## 2. 验证", "## 3. 验证"),
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(any("期望编号 2" in message for message in failures), failures)
+
+    def test_unnumbered_h2_outside_section_block_fails(self) -> None:
+        """块外无编号 H2 仍报错；透明豁免只覆盖受管块内。"""
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n## 附录\n\n内容。\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("必须使用连续整数编号" in message for message in failures), failures
+        )
+
+    def test_missing_directory_readme_fails(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "docs" / "tech" / "README.md").unlink()
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("docs/tech/" in message and "README" in message for message in failures),
+            failures,
+        )
+
+    def test_bare_adr_reference_fails(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n参见 ADR-0001 的结论。\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("ADR-0001" in message and "链接" in message for message in failures),
+            failures,
+        )
+
+    def test_linked_adr_reference_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8")
+            + "\n参见 [ADR-0001](../decisions/ADR-0001-governance-baseline.md) 的结论。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_platform_marked_adr_reference_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n参照 平台 ADR-0007 的做法。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_bare_adr_in_inline_code_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n标题字段写作 `ADR-0009`。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
 
 class DocumentOwnershipTest(BaseCase):
     def test_secret_value_fails(self) -> None:
@@ -363,6 +745,22 @@ class EnvKeysTest(BaseCase):
         failures = repo_check(repo, "env_keys")
         self.assertTrue(any("不存在" in message for message in failures))
 
+    def test_empty_skeleton_without_template_passes(self) -> None:
+        """环境骨架已建但未登记键，且无 `.env.example` 时视为无环境变量面。"""
+        repo = self.clean_repo()
+        (repo.root / ".env.example").unlink()
+        (repo.root / "docs" / "tech" / "ENVIRONMENT.md").write_text(
+            "# 环境变量\n\n"
+            "| 适用范围 | 本仓环境变量的键名与读取方 |\n"
+            "| 不负责 | 密钥值本身 |\n\n"
+            "## 2. 键清单\n\n"
+            "| 键 | 读取方 | 必需 | 失败语义 |\n"
+            "|---|---|---|---|\n"
+            "| （暂无） | | | |\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
     def test_local_env_covering_declared_keys_passes(self) -> None:
         repo = self.clean_repo()
         (repo.root / ".env").write_text("MEMHUB_KB_DB_URL=\n", encoding="utf-8")
@@ -398,6 +796,67 @@ class EnvKeysTest(BaseCase):
             any("MEMHUB_KB_DB_URL" in message for message in failures), failures
         )
 
+    def test_source_read_unregistered_key_fails(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "src" / "worker.py").write_text(
+            "import os\n\nDB = os.environ.get('NEW_DB_URL')\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(any("NEW_DB_URL" in message for message in failures), failures)
+
+    def test_source_read_registered_key_passes(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "src" / "worker.py").write_text(
+            "import os\n\nDB = os.environ.get('MEMHUB_KB_DB_URL')\n", encoding="utf-8"
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+    def test_source_read_index_and_getenv_fail(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "src" / "worker.py").write_text(
+            "import os\nA = os.environ['A_KEY']\nB = os.getenv('B_KEY')\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(any("A_KEY" in message for message in failures), failures)
+        self.assertTrue(any("B_KEY" in message for message in failures), failures)
+
+    def test_source_read_process_env_fails(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "web" / "src" / "cfg.ts").write_text(
+            "export const v = process.env.WEB_KEY\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(any("WEB_KEY" in message for message in failures), failures)
+
+    def test_tests_dir_env_read_exempt(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "tests").mkdir(exist_ok=True)
+        (self.root / "tests" / "test_x.py").write_text(
+            "import os\nK = os.getenv('TEST_ONLY')\n", encoding="utf-8"
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+    def test_env_scan_exclude_prefix(self) -> None:
+        repo = self.clean_repo()
+        (self.root / "scripts").mkdir(exist_ok=True)
+        (self.root / "scripts" / "gen.py").write_text(
+            "import os\nK = os.getenv('GEN_KEY')\n", encoding="utf-8"
+        )
+        failures = repo_check(
+            repo, "env_keys", config=Config(env_scan_exclude=("scripts/",))
+        )
+        self.assertEqual(failures, [])
+
+    def test_repo_config_loads_env_scan_exclude(self) -> None:
+        (self.root / "governance.toml").write_text(
+            'env_scan_exclude = ["scripts/", "tools/"]\n\n'
+            '[repo]\nname = "sample"\npack = "python-service"\n',
+            encoding="utf-8",
+        )
+        config = load_config(self.root)
+        self.assertEqual(config.env_scan_exclude, ("scripts/", "tools/"))
+
 
 class AtomicLayersTest(BaseCase):
     def test_single_layer_passes(self) -> None:
@@ -420,6 +879,15 @@ class AtomicLayersTest(BaseCase):
             self.clean_repo(),
             "atomic_layers",
             staged=["app/services/a.py", "tests/test_a.py"],
+        )
+        self.assertEqual(failures, [])
+
+    def test_sync_state_file_is_not_a_layer(self) -> None:
+        """sync 生成的状态文件随任一提交产生，不计入实现层（ADR-0025）。"""
+        failures = repo_check(
+            self.clean_repo(),
+            "atomic_layers",
+            staged=["app/services/a.py", ".governance-syncstate.json"],
         )
         self.assertEqual(failures, [])
 
@@ -596,7 +1064,7 @@ class ScaffoldTest(BaseCase):
             "docs/decisions/ADR-0001-governance-baseline.md",
             "docs/guides/DEVELOPMENT.md",
             "docs/tech/architecture.md",
-            "docs/tech/OPERATION_TIME.md",
+            "docs/tech/ENVIRONMENT.md",
             "docs/guides/DOCUMENT_GOVERNANCE.md",
             "docs/guides/DOCUMENT_FORMAT.md",
             "docs/tech/TIME_CONVENTIONS.md",
@@ -606,6 +1074,10 @@ class ScaffoldTest(BaseCase):
             ".claude/settings.json",
         ):
             self.assertTrue((self.root / relative).is_file(), relative)
+        self.assertFalse((self.root / "docs/tech/OPERATION_TIME.md").exists())
+        tech_index = (self.root / "docs/tech/README.md").read_text(encoding="utf-8")
+        self.assertIn("ENVIRONMENT.md", tech_index)
+        self.assertNotIn("OPERATION_TIME", tech_index)
 
     def test_init_writes_layer_readmes(self) -> None:
         """分层 README 属于 init 骨架（DOCUMENT_FORMAT §3.3 的目录索引）。"""
@@ -676,6 +1148,10 @@ class ManagedBlocksTest(BaseCase):
         for spec in pack.manifest().entries:
             if spec.topic not in pack.ENTRY_TOPICS:
                 continue
+            if spec.topic == pack.DOC_MATRIX_TOPIC:
+                # 源片段含本仓登记占位；渲染后由平台表与本仓表替换。
+                self.assertIn("| 主题 | 唯一权威来源 |", text)
+                continue
             self.assertIn(pack.entry_text(spec.topic), text)
 
     def test_stale_topic_block_fails_check(self) -> None:
@@ -709,7 +1185,12 @@ class FullRulesEntryTest(BaseCase):
                 "ok",
                 f"入口主题块 {topic} 缺失或未按 L0 渲染",
             )
-        for topic in pack.REVIEW_TOPICS:
+        for topic in (
+            "review-common",
+            "backend-review",
+            "frontend-review",
+            "doc-review",
+        ):
             self.assertNotIn(f"governance:{topic} begin", text)
 
     def test_entry_keeps_core_rules(self) -> None:
@@ -717,6 +1198,17 @@ class FullRulesEntryTest(BaseCase):
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         for marker in ("第一性原理", "接消息先分类意图", "权威文档矩阵",
                        "docs/guides/SDD.md", "governance sync"):
+            self.assertIn(marker, text)
+
+    def test_entry_carries_worktree_landing_rule(self) -> None:
+        """worktree 落点与禁用路径是跨仓硬约束，入口必须可见。"""
+        pack.init_repo(self.root)
+        text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        for marker in (
+            "单数 `.claude/worktree/<主题>`",
+            "禁用复数 `.claude/worktrees/` 与 `EnterWorktree`",
+            "docs/guides/WORKTREE.md",
+        ):
             self.assertIn(marker, text)
 
     def test_sdd_full_text_externalized(self) -> None:
@@ -730,6 +1222,21 @@ class FullRulesEntryTest(BaseCase):
             sdd.read_text(encoding="utf-8"),
             pack.managed_doc_text("docs/guides/SDD.md"),
         )
+
+    def test_frontend_interaction_wired_into_entry_and_review(self) -> None:
+        """前端交互基线接入入口矩阵与前端审查（ADR-0019）。"""
+        pack.init_repo(self.root)
+        entry = (self.root / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn(
+            "| 前端交互基线：反馈、确认、数据容量、表单承载与状态覆盖 | "
+            "`docs/guides/FRONTEND_INTERACTION.md` |",
+            entry,
+        )
+        review = (self.root / ".claude/commands/frontend-review.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("docs/guides/FRONTEND_INTERACTION.md", review)
+        self.assertIn("最小浏览器验收场景", review)
 
     def test_entry_has_owner_section(self) -> None:
         pack.init_repo(self.root)
@@ -789,6 +1296,38 @@ class ManagedDocsTest(BaseCase):
                 path.read_text(encoding="utf-8"), pack.managed_doc_text(relative)
             )
 
+    def test_worktree_guide_installed_with_loop(self) -> None:
+        """worktree 闭环细则随 init 下发，包含创建、禁用路径与清理。"""
+        pack.init_repo(self.root)
+        path = self.root / "docs/guides/WORKTREE.md"
+        self.assertTrue(path.is_file())
+        text = path.read_text(encoding="utf-8")
+        for marker in (
+            "git worktree add .claude/worktree/<主题> -b <分支> dev",
+            "只允许单数",
+            "EnterWorktree",
+            "git worktree remove",
+            "git branch -d",
+        ):
+            self.assertIn(marker, text)
+
+    def test_frontend_interaction_guide_installed(self) -> None:
+        """前端交互基线随 init 下发（ADR-0019），覆盖反馈、原生弹窗、容量与承载。"""
+        pack.init_repo(self.root)
+        path = self.root / "docs/guides/FRONTEND_INTERACTION.md"
+        self.assertTrue(path.is_file())
+        text = path.read_text(encoding="utf-8")
+        for marker in (
+            "| 适用范围 |",
+            "window.alert",
+            "二次确认或提供撤销",
+            "不得超过 100 行",
+            "选项超过 20 条或来源为远程数据时必须可搜索",
+            "使用弹窗、抽屉或独立路由",
+            "## 12. 最小浏览器验收场景",
+        ):
+            self.assertIn(marker, text)
+
     def test_standard_doc_drift_fails(self) -> None:
         pack.init_repo(self.root)
         target = self.root / pack.MANAGED_DOCS[0]
@@ -807,43 +1346,129 @@ class ManagedDocsTest(BaseCase):
         )
 
 
-class ReviewCommandTest(BaseCase):
-    """审查命令受管（规格：docs/plans/spec/P5-full-generic-rules-spec.md §3.3/§4）。"""
+class ReviewCommandsTest(BaseCase):
+    """分层审查命令受管（规格：docs/decisions/ADR-0016-review-command-split.md）。"""
 
-    def test_init_generates_review_command(self) -> None:
+    COMMANDS = {
+        ".claude/commands/backend-review.md": ("review-common", "backend-review"),
+        ".claude/commands/frontend-review.md": ("review-common", "frontend-review"),
+        ".claude/commands/doc-review.md": ("review-common", "doc-review"),
+    }
+
+    def test_init_generates_three_review_commands(self) -> None:
         pack.init_repo(self.root)
-        path = self.root / pack.REVIEW_DOC
-        self.assertTrue(path.is_file(), pack.REVIEW_DOC)
-        text = path.read_text(encoding="utf-8")
-        self.assertEqual(
-            pack.block_state(text, "review", pack.render_block("review")), "ok"
+        for relative, topics in self.COMMANDS.items():
+            path = self.root / relative
+            self.assertTrue(path.is_file(), relative)
+            text = path.read_text(encoding="utf-8")
+            for topic in topics:
+                self.assertEqual(
+                    pack.block_state(text, topic, pack.render_block(topic)),
+                    "ok",
+                    f"{relative} 的主题块 {topic} 缺失或未按 L0 渲染",
+                )
+            self.assertIn("本仓专属检查项", text)
+            self.assertIn("反直觉", text)
+            self.assertIn("\n\n<!-- governance:review-common begin -->", text, relative)
+        backend = (self.root / ".claude/commands/backend-review.md").read_text(
+            encoding="utf-8"
         )
-        self.assertIn("本仓专属检查项", text)
-        self.assertIn("不自行改设计迁就代码", text)
+        self.assertNotIn("governance:review begin", backend)
+
+    def test_sync_repairs_all_review_commands(self) -> None:
+        pack.init_repo(self.root)
+        for relative in self.COMMANDS:
+            path = self.root / relative
+            path.write_text("被改\n", encoding="utf-8")
+        pack.sync_repo(self.root)
+        for relative, topics in self.COMMANDS.items():
+            text = (self.root / relative).read_text(encoding="utf-8")
+            for topic in topics:
+                self.assertEqual(
+                    pack.block_state(text, topic, pack.render_block(topic)), "ok"
+                )
 
     def test_review_block_drift_fails(self) -> None:
         pack.init_repo(self.root)
-        path = self.root / pack.REVIEW_DOC
+        path = self.root / ".claude/commands/backend-review.md"
         path.write_text(
             path.read_text(encoding="utf-8").replace("阻断 / 严重 / 建议", "阻断/建议"),
             encoding="utf-8",
         )
         failures = repo_check(Repo(self.root), "contract_pack")
-        self.assertTrue(any("review" in message for message in failures))
+        self.assertTrue(any("backend-review" in message for message in failures))
 
     def test_sync_preserves_review_owner_content(self) -> None:
         pack.init_repo(self.root)
-        path = self.root / pack.REVIEW_DOC
-        owner = "\n## 本仓模块\n\n| 路径 | 模块 |\n|---|---|\n| app/ | 服务 |\n"
+        path = self.root / ".claude/commands/frontend-review.md"
+        owner = "\n## 本仓模块\n\n| 路径 | 模块 |\n|---|---|\n| web/ | 页面 |\n"
         path.write_text(path.read_text(encoding="utf-8") + owner, encoding="utf-8")
         pack.sync_repo(self.root)
         text = path.read_text(encoding="utf-8")
-        self.assertIn("| app/ | 服务 |", text)
+        self.assertIn("| web/ | 页面 |", text)
 
     def test_missing_review_command_is_not_an_error(self) -> None:
         pack.init_repo(self.root)
-        (self.root / pack.REVIEW_DOC).unlink()
+        for relative in self.COMMANDS:
+            (self.root / relative).unlink()
         self.assertEqual(repo_check(Repo(self.root), "contract_pack"), [])
+
+    def test_legacy_review_migrates_with_owner_content(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        legacy.write_text(
+            "# /review — 代码审查\n\n"
+            "## 迁移前说明\n\n- 前置内容也要保留\n\n"
+            "<!-- governance:review begin -->\n旧审查正文\n"
+            "<!-- governance:review end -->\n\n"
+            "## 本仓模块\n\n- 保留我\n",
+            encoding="utf-8",
+        )
+        pack.init_repo(self.root)
+        target = self.root / pack.MIGRATED_REVIEW_DOC
+        self.assertFalse(legacy.exists())
+        self.assertTrue(target.is_file())
+        text = target.read_text(encoding="utf-8")
+        for topic in ("review-common", "backend-review"):
+            self.assertEqual(
+                pack.block_state(text, topic, pack.render_block(topic)), "ok"
+            )
+        self.assertIn("前置内容也要保留", text)
+        self.assertIn("保留我", text)
+
+    def test_legacy_review_without_block_warns(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        legacy.write_text("# 自定义审查命令\n\n- 旧内容\n", encoding="utf-8")
+        actions = pack.init_repo(self.root)
+        self.assertTrue(legacy.exists())
+        self.assertTrue(any("手动迁移" in item for item in actions))
+
+    def test_dangling_legacy_review_is_left_untouched(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        legacy.write_text(
+            "<!-- governance:review begin -->\n旧审查正文\n", encoding="utf-8"
+        )
+        actions = pack.init_repo(self.root)
+        self.assertTrue(legacy.exists())
+        self.assertEqual(legacy.read_text(encoding="utf-8"),
+                         "<!-- governance:review begin -->\n旧审查正文\n")
+        self.assertTrue(any("无法安全迁移" in item for item in actions))
+
+    def test_legacy_review_not_deleted_when_target_exists(self) -> None:
+        legacy = self.root / pack.LEGACY_REVIEW_DOC
+        target = self.root / pack.MIGRATED_REVIEW_DOC
+        legacy.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("# 既有后端审查命令\n", encoding="utf-8")
+        legacy.write_text(
+            "<!-- governance:review begin -->\n旧审查正文\n"
+            "<!-- governance:review end -->\n",
+            encoding="utf-8",
+        )
+        actions = pack.init_repo(self.root)
+        self.assertTrue(legacy.exists())
+        self.assertTrue(any("并存" in item for item in actions))
 
 
 class HookWiringTest(BaseCase):
@@ -1039,7 +1664,15 @@ class PlatformSourceTest(BaseCase):
         (policy / "core.md").write_text(
             f"## 1. 核心规范\n\n- {marker}。\n", encoding="utf-8"
         )
-        for name in ("intro.md", "hard-constraints.md", "doc-matrix.md", "review.md"):
+        for name in (
+            "intro.md",
+            "hard-constraints.md",
+            "doc-matrix.md",
+            "review-common.md",
+            "backend-review.md",
+            "frontend-review.md",
+            "doc-review.md",
+        ):
             (policy / name).write_text(f"## 1. 占位\n\n- {name}\n", encoding="utf-8")
         pack.init_repo(self.root)
         self.marker = marker
@@ -1057,6 +1690,158 @@ class PlatformSourceTest(BaseCase):
         self.assertEqual(text, pack.contract_doc_text())
         for name in pack.ENTRYPOINTS:
             self.assertIn(self.marker, (self.root / name).read_text(encoding="utf-8"))
+
+
+class RetireTest(BaseCase):
+    """退役登记：sync 清理同源存量脚本，manifest_complete 拦截残留（ADR-0021）。"""
+
+    SCRIPT = "scripts/check_env_example_keys.py"
+
+    def packaged_repo(self) -> Repo:
+        pack.init_repo(self.root)
+        return Repo(self.root)
+
+    def seed_retired(self) -> Path:
+        path = self.root / self.SCRIPT
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("# 旧环境键检查\n", encoding="utf-8")
+        pre_commit = self.root / ".pre-commit-config.yaml"
+        pre_commit.write_text(
+            pre_commit.read_text(encoding="utf-8")
+            + """  - repo: local
+    hooks:
+      - id: env-example-keys
+        name: 环境键一致
+        entry: python scripts/check_env_example_keys.py
+        language: system
+      - id: business-check
+        name: 业务检查
+        entry: python scripts/check_no_raw_sql.py
+        language: system
+""",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_platform_manifest_declares_retire_entries(self) -> None:
+        paths = {spec.path for spec in pack.manifest().retires}
+        self.assertIn(self.SCRIPT, paths)
+        for spec in pack.manifest().retires:
+            self.assertTrue(spec.superseded_by.strip())
+
+    def test_sync_retires_script_and_removes_hook(self) -> None:
+        self.packaged_repo()
+        path = self.seed_retired()
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(path.exists())
+        text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        self.assertNotIn("check_env_example_keys.py", text)
+        # 未登记的业务钩子保留。
+        self.assertIn("check_no_raw_sql.py", text)
+        self.assertTrue(any("退役" in action for action in actions))
+
+    def test_sync_retirement_is_idempotent(self) -> None:
+        self.packaged_repo()
+        self.seed_retired()
+        pack.sync_repo(self.root)
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(any("退役" in action for action in actions))
+
+    def test_manifest_complete_flags_leftover_script_and_hook(self) -> None:
+        repo = self.packaged_repo()
+        self.seed_retired()
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(any(self.SCRIPT in message for message in failures))
+        self.assertTrue(any("governance sync" in message for message in failures))
+        self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
+
+    def test_manifest_complete_passes_after_sync(self) -> None:
+        repo = self.packaged_repo()
+        self.seed_retired()
+        pack.sync_repo(self.root)
+        self.assertEqual(repo_check(repo, "manifest_complete"), [])
+
+    def test_manifest_complete_flags_hook_reference_without_file(self) -> None:
+        repo = self.packaged_repo()
+        path = self.seed_retired()
+        path.unlink()
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
+
+
+class RetireManifestTest(BaseCase):
+    """退役登记的清单校验：重复、非法路径、空承接说明、与分发单元重叠。"""
+
+    def load(self, body: str):
+        path = self.root / "policy" / "manifest.toml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+        return pack.load_manifest(path)
+
+    def test_duplicate_retire_path_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load(
+                '[[retire]]\npath = "scripts/a.py"\nsuperseded_by = "adr 检查"\n'
+                '[[retire]]\npath = "scripts/a.py"\nsuperseded_by = "document_format 检查"\n'
+            )
+
+    def test_unsafe_retire_path_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load('[[retire]]\npath = "../escape.py"\nsuperseded_by = "adr 检查"\n')
+
+    def test_missing_superseded_by_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load('[[retire]]\npath = "scripts/a.py"\nsuperseded_by = "  "\n')
+
+    def test_retire_overlapping_distribution_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            self.load(
+                '[[managed_doc]]\npath = "docs/guides/x.md"\nsource = "docs/guides/x.md"\n'
+                '[[retire]]\npath = "docs/guides/x.md"\nsuperseded_by = "adr 检查"\n'
+            )
+
+
+class RepoFilesTest(unittest.TestCase):
+    """文件遍历：Git 仓按 ignore 语义过滤，非 Git 回落硬编码跳过集。"""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _has_git(self) -> bool:
+        try:
+            subprocess.run(
+                ["git", "--version"], capture_output=True, check=True, text=True
+            )
+            return True
+        except (OSError, subprocess.CalledProcessError):
+            return False
+
+    def test_git_repo_excludes_ignored_files(self) -> None:
+        if not self._has_git():
+            self.skipTest("git 不可用")
+        (self.root / ".gitignore").write_text("ignored/\n", encoding="utf-8")
+        (self.root / "kept.py").write_text("x = 1\n", encoding="utf-8")
+        (self.root / "ignored").mkdir()
+        (self.root / "ignored" / "noise.py").write_text("y = 2\n", encoding="utf-8")
+        subprocess.run(["git", "init"], cwd=self.root, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "add", "-A"], cwd=self.root, check=True, capture_output=True
+        )
+        files = Repo(self.root).files()
+        self.assertIn("kept.py", files)
+        self.assertNotIn("ignored/noise.py", files)
+
+    def test_non_git_fallback_skips_hardcoded_dirs(self) -> None:
+        (self.root / "kept.py").write_text("x = 1\n", encoding="utf-8")
+        (self.root / "__pycache__").mkdir()
+        (self.root / "__pycache__" / "junk.py").write_text("y = 2\n", encoding="utf-8")
+        files = Repo(self.root).files()
+        self.assertIn("kept.py", files)
+        self.assertNotIn("__pycache__/junk.py", files)
 
 
 def repo_check(

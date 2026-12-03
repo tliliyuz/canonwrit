@@ -48,6 +48,19 @@
 | [ADR-0011](ADR-0011-adopt-existing-repos.md) | 存量仓接入用 adopt 自动化 | accepted |
 | [ADR-0012](ADR-0012-architecture-baseline.md) | 架构基线与最小实现边界作为受管规范 | accepted |
 | [ADR-0013](ADR-0013-communication-baseline.md) | 沟通规范作为受管输出约束 | accepted |
+| [ADR-0014](ADR-0014-owner-doc-matrix.md) | 入口权威文档矩阵按 L2 配置渲染 | accepted |
+| [ADR-0015](ADR-0015-worktree-loop-as-managed-rule.md) | 分支与 worktree 闭环作为受管规范 | accepted |
+| [ADR-0016](ADR-0016-review-command-split.md) | 审查命令分层与反直觉审查 | accepted |
+| [ADR-0017](ADR-0017-fact-level-ownership.md) | 文档权威判定从变更级升级为事实级并闭环派生 | accepted |
+| [ADR-0018](ADR-0018-sync-eof-excludes.md) | sync 校正 end-of-file-fixer 受管排除清单 | accepted |
+| [ADR-0019](ADR-0019-frontend-interaction-baseline.md) | 前端交互基线作为受管规范 | accepted |
+| [ADR-0020](ADR-0020-governance-scope-correction.md) | 治理范围校正：环境骨架、业务周期边界与入口矩阵完整性 | accepted |
+| [ADR-0021](ADR-0021-sync-retires-same-origin-legacy.md) | sync 一次性退役同源存量脚本 | accepted |
+| [ADR-0022](ADR-0022-managed-section-unnumbered-headings.md) | 受管章节去编号化与宿主编号强制检查 | accepted |
+| [ADR-0023](ADR-0023-check-loop-hardening.md) | 检查闭环补强：遍历语义、权威类型、目录索引、引用域与环境键反向校验 | accepted |
+| [ADR-0024](ADR-0024-architecture-layering-guide.md) | 架构分层模式作为受管规范，只定义选项不替消费仓选型 | accepted |
+| [ADR-0025](ADR-0025-sync-content-baseline.md) | sync 内容基线：逐仓差异由机器对比而非会话记忆 | accepted |
+| [ADR-0026](ADR-0026-canonwrit-rename.md) | 项目定名 canonwrit 并分阶段迁移公开标识符 | accepted |
 
 ## 状态词
 

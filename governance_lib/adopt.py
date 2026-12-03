@@ -13,16 +13,7 @@ from pathlib import Path
 
 from . import pack
 from .config import load_config
-from .pack import init_repo
-
-# 与平台检查同义的存量 pre-commit 钩子：id 或 entry 命中即移除。
-SYNONYM_HOOK_MARKERS = (
-    "check_document_format.py",
-    "check_document_ownership.py",
-    "check_adr_governance.py",
-    "check_agent_entrypoints_sync.py",
-    "check_commit_message.py",
-)
+from .pack import init_repo, retire_superseded
 
 # 存量仓常见的本地输出与工作副本目录：存在即加入 excluded_prefixes。
 DETECTABLE_EXCLUSIONS = (".claude/worktree/", "out/", "artifacts/", "runs/")
@@ -54,6 +45,8 @@ def adopt_repo(root: str | Path) -> list[str]:
     actions.extend(init_repo(root))
     # init 会在治理基线 ADR 缺失时重写它；已重编过的仓删除重复副本，保证幂等。
     actions.extend(_drop_duplicate_baseline(root))
+    # 退役通道与 sync 共用（ADR-0021）：删除登记路径的同源旧脚本并移除引用钩子。
+    actions.extend(retire_superseded(root))
     actions.extend(_merge_hooks(root))
     actions.extend(_converge_config(root))
     actions.extend(_rebuild_entry(root, candidates))
@@ -90,7 +83,9 @@ def _merge_hooks(root: Path) -> list[str]:
     updated = text
     actions: list[str] = []
 
-    updated, removed = _remove_synonym_hooks(updated)
+    updated, removed = pack.remove_hook_entries(
+        updated, tuple(spec.path for spec in pack.retirements())
+    )
     if removed:
         actions.append(f"移除 {removed} 个与平台同义的存量钩子")
 
@@ -98,44 +93,17 @@ def _merge_hooks(root: Path) -> list[str]:
         updated = _inject_governance_hooks(updated)
         actions.append("注入 governance 三层钩子")
 
-    updated, excluded = _extend_managed_excludes(updated)
+    updated, excluded, warning = pack.ensure_managed_eof_exclude(updated)
     if excluded:
         actions.append("end-of-file-fixer 排除受管文档与 guard 钩子")
+    if warning:
+        actions.append(f"end-of-file-fixer 排除清单未校正：{warning}")
 
     updated = _exclude_ruff_hooks_dir(updated)
 
     if updated != text:
         path.write_text(updated, encoding="utf-8", newline="\n")
     return actions
-
-
-def _remove_synonym_hooks(text: str) -> tuple[str, int]:
-    """删除 entry 命中同义名单的钩子条目（含所属列表项的缩进块）。"""
-    lines = text.split("\n")
-    kept: list[str] = []
-    removed = 0
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        match = re.match(r"^(\s*)- id: ", line)
-        if match:
-            block = [line]
-            indent = match.group(1)
-            index += 1
-            while index < len(lines):
-                nxt = lines[index]
-                if nxt.strip() and not nxt.startswith(indent + " ") and not nxt.startswith(indent + "\t"):
-                    break
-                block.append(nxt)
-                index += 1
-            if not any(marker in "\n".join(block) for marker in SYNONYM_HOOK_MARKERS):
-                kept.extend(block)
-            else:
-                removed += 1
-            continue
-        kept.append(line)
-        index += 1
-    return "\n".join(kept), removed
 
 
 def _inject_governance_hooks(text: str) -> str:
@@ -172,47 +140,11 @@ def _inject_governance_hooks(text: str) -> str:
     return "\n".join(lines)
 
 
-def _extend_managed_excludes(text: str) -> tuple[str, bool]:
-    """end-of-file-fixer 排除受管文档与 guard 钩子（平台源无结尾换行）。"""
-    paths = ["docs/contracts/governance-toml.md", ".claude/hooks/guard-git-write.py"]
-    paths.extend(spec.path for spec in pack.managed_docs())
-    # 只转义正则元字符的反斜杠可读性差，直接保留字面路径并手动转义点号。
-    parts = [re.escape(item).replace(r"\-", "-") for item in paths]
-    exclude = "^(" + "|".join(parts) + ")$"
-    return _hook_add_exclude(text, "end-of-file-fixer", exclude)
-
-
-def _hook_add_exclude(text: str, hook_id: str, exclude: str) -> tuple[str, bool]:
-    lines = text.split("\n")
-    out: list[str] = []
-    changed = False
-    index = 0
-    while index < len(lines):
-        line = lines[index]
-        if line.strip() == f"- id: {hook_id}":
-            block_end = index + 1
-            block: list[str] = [line]
-            while block_end < len(lines) and lines[block_end].startswith(("        ", "            ")):
-                block.append(lines[block_end])
-                block_end += 1
-            if any("exclude:" in item for item in block):
-                out.extend(block)
-            else:
-                out.extend(block)
-                out.append(f"        exclude: {exclude}")
-                changed = True
-            index = block_end
-            continue
-        out.append(line)
-        index += 1
-    return "\n".join(out), changed
-
-
 def _exclude_ruff_hooks_dir(text: str) -> str:
     """ruff / ruff-format 排除 .claude/hooks/，避免格式化改写平台托管钩子。"""
     exclude = r"^\.claude/hooks/"
     for hook_id in ("ruff", "ruff-format"):
-        text, _ = _hook_add_exclude(text, hook_id, exclude)
+        text, _ = pack.ensure_hook_exclude(text, hook_id, exclude)
     return text
 
 
@@ -363,16 +295,18 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
     if "<!-- governance:intro begin -->" in text and "## 本仓专属" in text:
         return []
 
-    corpus = _platform_corpus()
+    config = load_config(root)
+    corpus = _platform_corpus(config)
     owner_blocks = _owner_blocks(text, corpus, candidates)
     owner = "\n\n".join(owner_blocks).strip()
 
-    config = load_config(root)
     owner_body = owner if owner else "- 无。"
     owner_section = (
         "## 本仓专属\n\n> 本节由 `governance sync` 跳过，只写本仓差异。\n\n" + owner_body
     )
-    blocks = "\n\n".join(pack.render_block(topic) for topic in pack.ENTRY_TOPICS)
+    blocks = "\n\n".join(
+        pack.render_block(topic, config) for topic in pack.ENTRY_TOPICS
+    )
     content = f"# Agent 指南\n\n{blocks}\n\n{owner_section}"
 
     owner_lines = len(owner_section.splitlines())
@@ -392,8 +326,8 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
     return [f"重建 {name} 为受管块加本仓专属" for name in ("AGENTS.md", "CLAUDE.md")]
 
 
-def _platform_corpus() -> str:
-    return "\n".join(pack.managed_blocks()) + "\n" + "\n".join(
+def _platform_corpus(config) -> str:
+    return "\n".join(pack.managed_blocks(config=config)) + "\n" + "\n".join(
         pack.managed_doc_text(spec.path) for spec in pack.managed_docs()
     )
 

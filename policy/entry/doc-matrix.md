@@ -1,6 +1,6 @@
 ## 3. 权威文档矩阵
 
-开始任务前按变更范围读取对应文档；目标文档尚未建立时先补规范，不得在无规范情况下推断设计。下表是平台保证存在的权威来源；本仓独有的真源在入口文件块外补充。
+开始任务前按变更范围读取对应文档：变更范围覆盖某主题时，对矩阵中相关行逐一行判定读或不读并说明理由，平台通用行与本仓登记行同等权威，不得因措辞跨仓通用而降权；目标文档尚未建立时先补规范，不得在无规范情况下推断设计。下表是平台保证存在的权威来源；本仓独有的权威来源在 `governance.toml` 的 `[[doc_matrix]]` 登记，由 `governance sync` 渲染在「本仓登记」表中。同主题的本仓行会替换对应平台行。
 
 | 主题 | 唯一权威来源 |
 |---|---|
@@ -8,15 +8,20 @@
 | 对外契约 | `docs/contracts/`（`README.md` 为索引） |
 | 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/SDD.md` |
 | 架构基线与最小实现的最小边界 | `docs/guides/ARCHITECTURE_BASELINE.md` |
+| 架构分层模式：可选模式、选型判据与声明方式 | `docs/guides/ARCHITECTURE_LAYERING.md` |
+| 前端交互基线：反馈、确认、数据容量、表单承载与状态覆盖 | `docs/guides/FRONTEND_INTERACTION.md` |
 | 汇报与沟通：消息意图判定、抽象层级、术语与标识符 | `docs/guides/COMMUNICATION.md` |
 | 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |
 | 密钥等敏感值的键登记、本机落盘与按名引用 | `docs/tech/ENVIRONMENT_CONVENTIONS.md` |
-| 开发环境、命令、验证矩阵、提交粒度、分支闭环 | `docs/guides/DEVELOPMENT.md` |
+| 开发环境、命令、验证矩阵与提交粒度 | `docs/guides/DEVELOPMENT.md` |
+| 分支与 worktree 闭环：分支来源、落点、合并与清理 | `docs/guides/WORKTREE.md` |
 | 文档标题、编号、模板与冗余边界 | `docs/guides/DOCUMENT_FORMAT.md` |
 | 文档归属、冲突裁决、事实状态与入口镜像 | `docs/guides/DOCUMENT_GOVERNANCE.md` |
 | 时间与时区：存储、解析、展示与业务时区 | `docs/tech/TIME_CONVENTIONS.md` |
-| 业务运行周期、幂等键与业务日边界 | `docs/tech/OPERATION_TIME.md` |
+| 跨批次实施计划与变更规格（非长期真源，只引用真源） | `docs/plans/README.md`（索引；具体规格 `spec/`） |
 | 重要架构决策 | `docs/decisions/README.md`（治理规则与索引；具体决策 `ADR-NNNN-*.md`） |
 | 行为变更记录（按日期追加） | `docs/CHANGELOG.md` |
+
+<!-- governance:doc-matrix:owner -->
 
 文档冲突或实现领先于规范时，不自行选择方便实现的一方：先输出裁决候选并取得负责人有效裁决。

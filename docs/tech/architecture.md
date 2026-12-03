@@ -1,4 +1,4 @@
-# 治理平台架构
+# CANONWRIT — 治理平台架构
 
 | 适用范围 | 治理平台自身的分层、组件职责与三层钩子模型 |
 | 不负责 | 消费仓的业务架构；各仓技术栈细节由 packs/ 承载 |
@@ -18,10 +18,11 @@
 - `governance.py`：命令行入口，提供 `check`、`verify`、`commit-msg`、`hooks`、
   `init`、`sync`。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
-- `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；非 Git 目录回落为全量内容。
+- `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；Git 仓按 ignore 语义取
+  参与检查的文件，非 Git 目录回落全量遍历并跳过硬编码的构建产物目录。
 - `governance_lib/pack.py`：按 `policy/manifest.toml` 初始化与同步，写入受管文档、
   主题块、受管章节与受管钩子。
-- `governance_lib/checks/`：十一项可机械裁决的检查，互不依赖，全部返回失败消息列表。
+- `governance_lib/checks/`：十二项可机械裁决的检查，互不依赖，全部返回失败消息列表。
 - `governance_lib/runner.py`：单进程串行执行检查，供两种模式复用。
 
 ## 3. 三层钩子
@@ -58,27 +59,50 @@ python <治理平台路径>/governance.py verify
 
 ## 6. 契约打包
 
-`policy/manifest.toml` 是分发内容的唯一清单（ADR-0007）。`init` 与 `sync` 按清单把
+`policy/manifest.toml` 是分发内容的唯一清单（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）。`init` 与 `sync` 按清单把
 四类内容写进消费仓：
 
 - A 类，整份逐字：[治理配置契约](../contracts/governance-toml.md)、`docs/guides/SDD.md`、
-  `docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、
-  `docs/tech/TIME_CONVENTIONS.md`；
+  `docs/guides/ARCHITECTURE_BASELINE.md`、`docs/guides/COMMUNICATION.md`、
+  `docs/guides/WORKTREE.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、
+  `docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、
+  `docs/tech/ENVIRONMENT_CONVENTIONS.md`；
 - B 类，受管章节：`docs/guides/DEVELOPMENT.md` 内的 `verification` 与 `resources`
-  两节，块外内容归 owner；
-- C 类，一次性骨架：决策索引与 ADR-0001、开发指南、架构说明、运行周期、CHANGELOG；
-- 入口与审查命令：`AGENTS.md`/`CLAUDE.md` 承载 `intro`、`core`、`hard-constraints`、
-  `doc-matrix` 四个主题块，`.claude/commands/review.md` 承载 `review` 块；
+  两节，标题不带编号，块对宿主的 H2 编号序列透明；块外内容归 owner；
+- C 类，一次性骨架：决策索引与 [ADR-0001](../decisions/ADR-0001-governance-baseline.md)、开发指南、架构说明、运行周期、CHANGELOG；
+- 入口与分层审查命令：`AGENTS.md`/`CLAUDE.md` 承载 `intro`、`core`、
+  `hard-constraints`、`doc-matrix` 四个主题块；`.claude/commands/backend-review.md`、
+  `frontend-review.md`、`doc-review.md` 各承载一份 `review-common`，并分别承载
+  `backend-review`、`frontend-review`、`doc-review` 主题块；
+  `doc-matrix` 块由平台表与本仓 `[[doc_matrix]]` 登记表组成（[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md)）；
   `.claude/hooks/guard-git-write.py` 为平台权威副本。
 
 `manifest_complete` 校验清单与安装结果一一对应（源存在、主题集合一致、无未登记
-块），`contract_pack` 校验已登记内容是否逐字漂移。入口短文本住在 `policy/entry/`，
+块），`contract_pack` 校验已登记内容是否逐字漂移（`doc-matrix` 按各仓配置渲染期望
+块）。入口短文本住在 `policy/entry/`，
 受管章节住在 `policy/sections/`，平台不持有第二份规则文本；入口总行数与块外结构
 由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `governance.toml` 差异
 与块外正文。规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md) 与
 [P6 入口预算规格](../plans/spec/P6-entry-budget-spec.md)，决策见
-[ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md) 与
-[ADR-0007](../decisions/ADR-0007-transport-manifest.md)。
+[ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md)、
+[ADR-0007](../decisions/ADR-0007-transport-manifest.md)、
+[ADR-0014](../decisions/ADR-0014-owner-doc-matrix.md)、
+[ADR-0015](../decisions/ADR-0015-worktree-loop-as-managed-rule.md) 与
+[ADR-0016](../decisions/ADR-0016-review-command-split.md)。
+
+清单另设 `[[retire]]` 迁移台账
+（[ADR-0021](../decisions/ADR-0021-sync-retires-same-origin-legacy.md)）：登记消费仓中已被平台检查器承接的同源
+旧脚本，`path` 为仓内相对路径，`superseded_by` 说明承接方。`sync` 先删除登记文件、
+移除 `.pre-commit-config.yaml` 中引用它的钩子条目，再刷新受管内容；
+`manifest_complete` 在残留时失败并提示运行 `sync`。该台账用于一次性迁移，不是分发
+单元，`init` 不写入，且不得与 A/B/C 类路径或宿主重叠。
+
+`init`/`sync` 收尾把各分发单元的内容指纹写入仓库根 `.governance-syncstate.json`
+（随仓提交，`atomic_layers` 豁免、不计实现层）。下次 `sync` 读取旧基线、写回新基线，
+并输出「新增 / 移除 / 内容更新 <unit>」差异行，作为逐仓汇报的底稿；语义说明仍由执行
+会话按对应 ADR 补述。首次接入（基线缺失或损坏）只报登记事实，状态文件读写失败不阻断
+同步。决策见 [ADR-0025](../decisions/ADR-0025-sync-content-baseline.md)。
+
 ## 7. 平台自持
 
 平台层治理遵循一条自持（dogfooding）等式：

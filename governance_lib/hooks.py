@@ -9,7 +9,7 @@ from __future__ import annotations
 MODULE_ENTRY = "python -m governance_lib"
 
 PRE_COMMIT_TEMPLATE = """\
-# 治理三层钩子（governance-platform）。
+# 治理三层钩子（canonwrit）。
 # tier 1 commit-msg：只查提交信息，接收 pre-commit 传入的消息文件路径；
 # tier 2 pre-commit：暂存区文件级快速检查；tier 3 pre-push：全量终验。
 # 治理钩子自行读取暂存区与工作树，不接收文件名（pass_filenames: false）；

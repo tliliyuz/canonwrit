@@ -1,4 +1,4 @@
-# 由 governance-platform 生成的三层钩子。
+# 由 canonwrit 生成的三层钩子。
 # tier 1 commit-msg：只查提交信息；tier 2 pre-commit：暂存区文件级快速检查；
 # tier 3 pre-push：全量终验。消费仓可按技术包追加 file-scoped 工具链钩子。
 fail_fast: true

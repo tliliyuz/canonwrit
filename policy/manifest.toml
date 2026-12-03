@@ -24,8 +24,20 @@ topic = "doc-matrix"
 source = "policy/entry/doc-matrix.md"
 
 [[entry]]
-topic = "review"
-source = "policy/entry/review.md"
+topic = "review-common"
+source = "policy/entry/review-common.md"
+
+[[entry]]
+topic = "backend-review"
+source = "policy/entry/backend-review.md"
+
+[[entry]]
+topic = "frontend-review"
+source = "policy/entry/frontend-review.md"
+
+[[entry]]
+topic = "doc-review"
+source = "policy/entry/doc-review.md"
 
 # --- A 类：整份逐字下发 ----------------------------------------------------
 
@@ -42,8 +54,20 @@ path = "docs/guides/ARCHITECTURE_BASELINE.md"
 source = "docs/guides/ARCHITECTURE_BASELINE.md"
 
 [[managed_doc]]
+path = "docs/guides/ARCHITECTURE_LAYERING.md"
+source = "docs/guides/ARCHITECTURE_LAYERING.md"
+
+[[managed_doc]]
+path = "docs/guides/FRONTEND_INTERACTION.md"
+source = "docs/guides/FRONTEND_INTERACTION.md"
+
+[[managed_doc]]
 path = "docs/guides/COMMUNICATION.md"
 source = "docs/guides/COMMUNICATION.md"
+
+[[managed_doc]]
+path = "docs/guides/WORKTREE.md"
+source = "docs/guides/WORKTREE.md"
 
 [[managed_doc]]
 path = "docs/guides/DOCUMENT_FORMAT.md"
@@ -84,8 +108,22 @@ path = "CLAUDE.md"
 topics = ["intro", "core", "hard-constraints", "doc-matrix"]
 
 [[host]]
-path = ".claude/commands/review.md"
-topics = ["review"]
+path = ".claude/commands/backend-review.md"
+title = "/backend-review — 后端审查"
+intro = "按本文件审查当前分支或用户指定范围的后端改动，输出有证据的分级问题清单。前端与文档分别用 `/frontend-review`、`/doc-review`。`review-common` 与 `backend-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+topics = ["review-common", "backend-review"]
+
+[[host]]
+path = ".claude/commands/frontend-review.md"
+title = "/frontend-review — 前端审查"
+intro = "按本文件审查当前分支或用户指定范围的前端改动，输出有证据的分级问题清单。后端与文档分别用 `/backend-review`、`/doc-review`。`review-common` 与 `frontend-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+topics = ["review-common", "frontend-review"]
+
+[[host]]
+path = ".claude/commands/doc-review.md"
+title = "/doc-review — 文档审查"
+intro = "按本文件审查当前分支或用户指定范围的文档改动，输出有证据的分级问题清单。后端与前端分别用 `/backend-review`、`/frontend-review`。`review-common` 与 `doc-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+topics = ["review-common", "doc-review"]
 
 # --- C 类：init 一次性骨架 -------------------------------------------------
 
@@ -120,7 +158,33 @@ path = "docs/guides/DEVELOPMENT.md"
 path = "docs/tech/architecture.md"
 
 [[scaffold]]
-path = "docs/tech/OPERATION_TIME.md"
+path = "docs/tech/ENVIRONMENT.md"
 
 [[scaffold]]
 path = "docs/CHANGELOG.md"
+
+# --- 退役登记：消费仓同源旧脚本，sync 删除并移除引用钩子（ADR-0021） ---------
+
+[[retire]]
+path = "scripts/check_adr_governance.py"
+superseded_by = "governance_lib adr 检查"
+
+[[retire]]
+path = "scripts/check_agent_entrypoints_sync.py"
+superseded_by = "governance_lib entrypoints 检查"
+
+[[retire]]
+path = "scripts/check_commit_message.py"
+superseded_by = "governance_lib commit_msg 门禁（governance-commit-msg）"
+
+[[retire]]
+path = "scripts/check_document_format.py"
+superseded_by = "governance_lib document_format 检查"
+
+[[retire]]
+path = "scripts/check_document_ownership.py"
+superseded_by = "governance_lib document_ownership 检查"
+
+[[retire]]
+path = "scripts/check_env_example_keys.py"
+superseded_by = "governance_lib env_keys 检查（含本机 .env 覆盖）"

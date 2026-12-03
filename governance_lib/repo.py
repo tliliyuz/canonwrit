@@ -24,7 +24,28 @@ class Repo:
         return (self.root / ".git").exists()
 
     def files(self) -> list[str]:
-        collected: list[str] = []
+        """参与检查的文件集。
+
+        Git 仓按 ignore 语义取文件：`git ls-files --cached --others --exclude-standard`
+        同时纳入已跟踪与未跟踪但未被忽略的文件，`.gitignore` 命中的目录（如 `.e2e/`）
+        不再进入检查；非 Git 目录回落全量遍历并跳过硬编码的构建产物目录。
+        """
+        if self.is_git():
+            listed = self._try_git(
+                "ls-files", "--cached", "--others", "--exclude-standard", "-z"
+            )
+            if listed is not None:
+                collected: list[str] = []
+                for name in listed.split("\0"):
+                    if not name:
+                        continue
+                    if any(part in SKIP_DIRS for part in Path(name).parts):
+                        continue
+                    if not (self.root / name).is_file():
+                        continue
+                    collected.append(name)
+                return sorted(set(collected))
+        collected = []
         for path in self.root.rglob("*"):
             if not path.is_file():
                 continue
@@ -78,6 +99,22 @@ class Repo:
             stderr=subprocess.DEVNULL,
             check=False,
         )
+        return result.stdout.decode("utf-8", "surrogateescape")
+
+    def _try_git(self, *args: str) -> str | None:
+        """执行 Git 子命令；Git 缺失或返回非零时返回 None，供调用方回落。"""
+        try:
+            result = subprocess.run(
+                ["git", *args],
+                cwd=self.root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+        except OSError:
+            return None
+        if result.returncode != 0:
+            return None
         return result.stdout.decode("utf-8", "surrogateescape")
 
 

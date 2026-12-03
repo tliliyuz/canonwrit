@@ -16,19 +16,30 @@ import json
 import re
 import tomllib
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from . import scaffold
+from . import scaffold, syncstate
+from .config import Config, doc_matrix_errors, load_config, normalize_doc_matrix_path
 from .hooks import emit_pre_commit
 
 PLATFORM_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_FILE = PLATFORM_ROOT / "policy" / "manifest.toml"
 CONTRACT_DOC = "docs/contracts/governance-toml.md"
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
-REVIEW_DOC = ".claude/commands/review.md"
+COMMAND_DIR = ".claude/commands/"
+LEGACY_REVIEW_DOC = ".claude/commands/review.md"
+LEGACY_REVIEW_TOPIC = "review"
+LEGACY_REVIEW_TITLE = "# /review — 代码审查"
+LEGACY_REVIEW_INTRO = (
+    "按本文件审查当前分支或用户指定范围的改动，输出有证据的分级问题清单。`review`\n"
+    "主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+)
+MIGRATED_REVIEW_DOC = ".claude/commands/backend-review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
 GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
 EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
+DOC_MATRIX_TOPIC = "doc-matrix"
+DOC_MATRIX_OWNER_MARKER = "<!-- governance:doc-matrix:owner -->"
 
 
 @dataclass(frozen=True)
@@ -54,6 +65,14 @@ class SectionSpec:
 class HostSpec:
     path: str
     topics: tuple[str, ...]
+    title: str = ""
+    intro: str = ""
+
+
+@dataclass(frozen=True)
+class RetireSpec:
+    path: str
+    superseded_by: str
 
 
 @dataclass(frozen=True)
@@ -63,6 +82,7 @@ class Manifest:
     sections: tuple[SectionSpec, ...]
     hosts: tuple[HostSpec, ...]
     scaffolds: tuple[str, ...]
+    retires: tuple[RetireSpec, ...]
 
 
 def platform_root_for(root: str | Path) -> Path:
@@ -88,7 +108,7 @@ def active_platform_root() -> Path:
 
 def activate_platform_root(root: str | Path) -> Path:
     """把平台内容源切换到 `platform_root_for(root)` 并重载清单，返回生效根。"""
-    global _ACTIVE_ROOT, _MANIFEST, MANAGED_DOCS, ENTRY_TOPICS, REVIEW_TOPICS
+    global _ACTIVE_ROOT, _MANIFEST, MANAGED_DOCS, ENTRY_TOPICS
     resolved = platform_root_for(root)
     if resolved == _ACTIVE_ROOT:
         return resolved
@@ -96,7 +116,6 @@ def activate_platform_root(root: str | Path) -> Path:
     _MANIFEST = load_manifest(resolved / "policy" / "manifest.toml")
     MANAGED_DOCS = tuple(spec.path for spec in _MANIFEST.docs)
     ENTRY_TOPICS = _host_topics(ENTRYPOINTS[0])
-    REVIEW_TOPICS = _host_topics(REVIEW_DOC)
     return resolved
 
 
@@ -139,17 +158,66 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
         for item in data.get("section", ())
     )
     hosts = tuple(
-        HostSpec(str(item["path"]), tuple(str(topic) for topic in item["topics"]))
+        HostSpec(
+            str(item["path"]),
+            tuple(str(topic) for topic in item["topics"]),
+            str(item.get("title", "")),
+            str(item.get("intro", "")),
+        )
         for item in data.get("host", ())
     )
     scaffolds = tuple(str(item["path"]) for item in data.get("scaffold", ()))
+    retires = tuple(
+        RetireSpec(str(item["path"]).strip(), str(item["superseded_by"]).strip())
+        for item in data.get("retire", ())
+    )
 
     _unique([spec.topic for spec in entries], "entry topic")
     _unique([spec.path for spec in docs], "managed_doc path")
     _unique([f"{spec.doc}#{spec.topic}" for spec in sections], "section")
     _unique([host.path for host in hosts], "host path")
     _unique(list(scaffolds), "scaffold path")
-    return Manifest(entries, docs, sections, hosts, scaffolds)
+    _unique([spec.path for spec in retires], "retire path")
+    for host in hosts:
+        if host.path.startswith(COMMAND_DIR) and not (host.title and host.intro):
+            raise ValueError(f"命令宿主 {host.path} 必须声明 title 与 intro")
+    _validate_retires(retires, docs, sections, hosts, scaffolds)
+    return Manifest(entries, docs, sections, hosts, scaffolds, retires)
+
+
+def _validate_retires(
+    retires: tuple[RetireSpec, ...],
+    docs: tuple[ManagedDocSpec, ...],
+    sections: tuple[SectionSpec, ...],
+    hosts: tuple[HostSpec, ...],
+    scaffolds: tuple[str, ...],
+) -> None:
+    """退役路径必须是仓内相对 POSIX 路径，且不得与分发单元重叠。"""
+    distributed = (
+        {spec.path for spec in docs}
+        | {spec.doc for spec in sections}
+        | {host.path for host in hosts}
+        | set(scaffolds)
+    )
+    for spec in retires:
+        parts = PurePosixPath(spec.path).parts
+        if (
+            not spec.path
+            or spec.path.startswith("/")
+            or "\\" in spec.path
+            or ".." in parts
+        ):
+            raise ValueError(
+                f"policy/manifest.toml 中 retire path 必须是仓内相对 POSIX 路径：{spec.path!r}"
+            )
+        if not spec.superseded_by:
+            raise ValueError(
+                f"policy/manifest.toml 中 retire 条目 {spec.path} 缺少 superseded_by"
+            )
+        if spec.path in distributed:
+            raise ValueError(
+                f"policy/manifest.toml 中 retire 路径与分发单元重叠：{spec.path}"
+            )
 
 
 _MANIFEST = load_manifest()
@@ -177,6 +245,10 @@ def scaffold_paths() -> tuple[str, ...]:
     return _MANIFEST.scaffolds
 
 
+def retirements() -> tuple[RetireSpec, ...]:
+    return _MANIFEST.retires
+
+
 def _host_topics(path: str) -> tuple[str, ...]:
     for host in _MANIFEST.hosts:
         if host.path == path:
@@ -185,7 +257,6 @@ def _host_topics(path: str) -> tuple[str, ...]:
 
 
 ENTRY_TOPICS: tuple[str, ...] = _host_topics(ENTRYPOINTS[0])
-REVIEW_TOPICS: tuple[str, ...] = _host_topics(REVIEW_DOC)
 
 
 def entry_spec(topic: str) -> EntrySpec:
@@ -203,16 +274,89 @@ def entry_text(topic: str) -> str:
     return text
 
 
-def render_block(topic: str) -> str:
-    """渲染主题受管块；检查与测试共用此口径。"""
+def render_block(topic: str, config: Config | None = None) -> str:
+    """渲染主题受管块；检查与测试共用此口径。
+
+    `doc-matrix` 会按 `config.doc_matrix` 注入本仓登记表，并让同主题行覆盖平台行；
+    其余主题与配置无关，保持平台原文。
+    """
+    text = entry_text(topic)
+    if topic == DOC_MATRIX_TOPIC:
+        text = _render_doc_matrix(text, config)
     begin = f"<!-- governance:{topic} begin -->"
     end = f"<!-- governance:{topic} end -->"
-    return f"{begin}\n{entry_text(topic)}\n{end}"
+    return f"{begin}\n{text}\n{end}"
 
 
-def managed_blocks(topics: tuple[str, ...] = ENTRY_TOPICS) -> tuple[str, ...]:
+def _render_doc_matrix(text: str, config: Config | None) -> str:
+    rows = tuple(
+        row
+        for row in (config.doc_matrix if config is not None else ())
+        if row.topic.strip() and row.doc.strip()
+    )
+    lines = text.split("\n")
+    if DOC_MATRIX_OWNER_MARKER not in lines:
+        if rows:
+            raise ValueError(
+                "policy/entry/doc-matrix.md 缺少本仓登记占位标记 "
+                f"{DOC_MATRIX_OWNER_MARKER}"
+            )
+        return text
+
+    owner_topics = {row.topic.strip() for row in rows}
+    lines = _filter_platform_matrix_rows(lines, owner_topics)
+    index = lines.index(DOC_MATRIX_OWNER_MARKER)
+    if rows:
+        lines[index] = _doc_matrix_owner_section(rows)
+    else:
+        del lines[index]
+        if 0 < index < len(lines) and lines[index - 1] == "" and lines[index] == "":
+            del lines[index]
+    return "\n".join(lines)
+
+
+def _filter_platform_matrix_rows(lines: list[str], owner_topics: set[str]) -> list[str]:
+    """去掉被本仓登记覆盖的平台行；无覆盖时原样返回。"""
+    if not owner_topics:
+        return lines
+    header = "| 主题 | 唯一权威来源 |"
+    try:
+        start = lines.index(header)
+    except ValueError:
+        return lines
+    end = start + 2  # 表头与分隔行
+    while end < len(lines) and lines[end].startswith("|"):
+        end += 1
+    kept = lines[: start + 2]
+    for line in lines[start + 2 : end]:
+        if _first_cell(line) not in owner_topics:
+            kept.append(line)
+    return kept + lines[end:]
+
+
+def _first_cell(line: str) -> str:
+    return line.strip().strip("|").split("|")[0].strip()
+
+
+def _doc_matrix_owner_section(rows) -> str:
+    body = "\n".join(
+        f"| {row.topic.strip()} | `{normalize_doc_matrix_path(row.doc)}` |"
+        for row in rows
+    )
+    return (
+        "### 本仓登记\n\n"
+        "以下由 `governance.toml` 的 `[[doc_matrix]]` 登记，`governance sync` 渲染；同主题覆盖平台行。\n\n"
+        "| 主题 | 唯一权威来源 |\n"
+        "|---|---|\n"
+        f"{body}"
+    )
+
+
+def managed_blocks(
+    topics: tuple[str, ...] = ENTRY_TOPICS, config: Config | None = None
+) -> tuple[str, ...]:
     """按清单顺序渲染一组主题块。"""
-    return tuple(render_block(topic) for topic in topics)
+    return tuple(render_block(topic, config) for topic in topics)
 
 
 def managed_doc_text(relative: str) -> str:
@@ -290,6 +434,12 @@ def install_managed(root: str | Path) -> list[str]:
     """按清单写入 A 类文档、guard 钩子、入口主题块与 B 类受管章节。"""
     root = Path(root)
     activate_platform_root(root)
+    config = load_config(root)
+    errors = doc_matrix_errors(config.doc_matrix)
+    if errors:
+        raise RuntimeError(
+            "governance.toml 的 [[doc_matrix]] 配置非法：" + "；".join(errors)
+        )
     actions: list[str] = []
 
     for spec in _MANIFEST.docs:
@@ -305,16 +455,18 @@ def install_managed(root: str | Path) -> list[str]:
         _write(hook_target, hook_expected)
         actions.append(f"写入 {GUARD_HOOK_TARGET}")
 
+    _migrate_legacy_review(root, config, actions)
+
     for host in _MANIFEST.hosts:
         path = root / host.path
         existed = path.exists()
         current = _read_text(path) if existed else ""
         updated = _upsert_blocks(
             current,
-            name=host.path,
-            topics=host.topics,
+            host=host,
             repo_name=root.name,
             create=not existed,
+            config=config,
         )
         if not existed or updated != current:
             _write(path, updated)
@@ -384,33 +536,314 @@ def init_repo(root: str | Path) -> list[str]:
         _write(settings, scaffold.SETTINGS_JSON)
         actions.append(f"写入 {scaffold.SETTINGS_FILE}")
     actions.extend(install_managed(root))
+    syncstate.write_baseline(root)
     return actions
 
 
+# ---------------------------------------------------------------------------
+# 退役通道（ADR-0021）
+# ---------------------------------------------------------------------------
+
+RETIRE_HOOK_FILE = ".pre-commit-config.yaml"
+
+
+def retire_superseded(root: str | Path) -> list[str]:
+    """删除 `[[retire]]` 登记的消费仓同源旧脚本，并移除引用它的钩子条目。
+
+    同源关系由负责人在清单登记，本函数只处理精确路径，不做相似度扫描。
+    """
+    root = Path(root)
+    activate_platform_root(root)
+    actions: list[str] = []
+    for spec in _MANIFEST.retires:
+        path = root / spec.path
+        if path.is_file():
+            path.unlink()
+            actions.append(f"退役 {spec.path}（同源：{spec.superseded_by}）")
+
+    hook_path = root / RETIRE_HOOK_FILE
+    if not hook_path.exists():
+        return actions
+    text = _read_text(hook_path)
+    updated, removed = remove_hook_entries(
+        text, tuple(spec.path for spec in _MANIFEST.retires)
+    )
+    if removed:
+        _write(hook_path, updated)
+        actions.append(f"移除 {removed} 个引用已退役脚本的 pre-commit 钩子")
+    return actions
+
+
+def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
+    """删除块内命中 markers 的 pre-commit 钩子条目（含所属缩进块）。"""
+    lines = text.split("\n")
+    kept: list[str] = []
+    removed = 0
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        match = re.match(r"^(\s*)- id: ", line)
+        if match:
+            block = [line]
+            indent = match.group(1)
+            index += 1
+            while index < len(lines):
+                nxt = lines[index]
+                if nxt.strip() and not nxt.startswith(indent + " ") and not nxt.startswith(indent + "\t"):
+                    break
+                block.append(nxt)
+                index += 1
+            if not any(marker in "\n".join(block) for marker in markers):
+                kept.extend(block)
+            else:
+                removed += 1
+            continue
+        kept.append(line)
+        index += 1
+    return "\n".join(kept), removed
+
+
 def sync_repo(root: str | Path) -> list[str]:
-    """平台更新后刷新受管内容；不改配置、骨架文档与受管块之外的正文。"""
+    """平台更新后刷新受管内容，并输出相对上次 sync 的逐仓差异。
+
+    先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0021），再刷新受管
+    内容，并只校正受管排除清单（ADR-0018）。骨架文档与受管块之外的正文不改；
+    `governance.toml` 不改；仅把新增受管文档补入 `end-of-file-fixer` 的 exclude，
+    保证 `contract_pack` 的逐字比对前提。收尾读写 `.governance-syncstate.json`
+    内容基线并附带差异行（ADR-0025），差异供负责人汇报、语义由执行会话补述。
+    """
     root = Path(root)
     if not (root / "governance.toml").exists():
         raise RuntimeError("未初始化：先运行 governance init --repo <目标仓>")
-    return install_managed(root)
+    baseline = syncstate.read_baseline(root)
+    actions = list(retire_superseded(root))
+    actions.extend(install_managed(root))
+    actions.extend(_sync_eof_exclude(root))
+    diff = syncstate.diff_against_baseline(baseline)
+    actions.extend(f"相对上次 sync：{line}" for line in diff)
+    syncstate.write_baseline(root)
+    return actions
+
+
+# ---------------------------------------------------------------------------
+# pre-commit 钩子排除（ADR-0018）
+# ---------------------------------------------------------------------------
+
+_HOOK_EXCLUDE_RE = re.compile(r"^(\s*)exclude:\s*(.*)$")
+_QUOTE_CHARS = ("'", '"')
+
+
+def managed_exclude_entries() -> tuple[str, ...]:
+    """end-of-file-fixer 必须排除的受管路径：全部 A 类文档与 guard 钩子。
+
+    平台源可能没有结尾换行，钩子补换行会让 `contract_pack` 永久判漂移。
+    """
+    return (*(spec.path for spec in _MANIFEST.docs), GUARD_HOOK_TARGET)
+
+
+def _hook_block_end(lines: list[str], start: int) -> int:
+    """从 `- id:` 行起按缩进确定钩子条目的结束下标（不含）。"""
+    indent = lines[start][: len(lines[start]) - len(lines[start].lstrip())]
+    end = start + 1
+    while end < len(lines) and lines[end].strip() and lines[end].startswith(indent + "  "):
+        end += 1
+    return end
+
+
+def _field_indent(lines: list[str], start: int) -> str:
+    return lines[start][: len(lines[start]) - len(lines[start].lstrip())] + "  "
+
+
+def _exclude_line_index(block: list[str]) -> int | None:
+    for index, line in enumerate(block[1:], 1):
+        if _HOOK_EXCLUDE_RE.match(line):
+            return index
+    return None
+
+
+def ensure_hook_exclude(text: str, hook_id: str, exclude: str) -> tuple[str, bool]:
+    """钩子条目没有 exclude 行时追加给定正则；已有 exclude 原样保留。
+
+    用于 adopt 首次注入 ruff 的目录排除；受管路径的增量校正见
+    `ensure_managed_eof_exclude`。
+    """
+    lines = text.split("\n")
+    out: list[str] = []
+    changed = False
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.strip() != f"- id: {hook_id}":
+            out.append(line)
+            index += 1
+            continue
+        end = _hook_block_end(lines, index)
+        block = lines[index:end]
+        out.extend(block)
+        if _exclude_line_index(block) is None:
+            out.append(f"{_field_indent(lines, index)}exclude: {exclude}")
+            changed = True
+        index = end
+    return "\n".join(out), changed
+
+
+def ensure_managed_eof_exclude(text: str) -> tuple[str, bool, str | None]:
+    """把受管路径并入 end-of-file-fixer 的 exclude；只增不减，幂等。
+
+    返回 (新文本, 是否修改, 提示)。已有 exclude 覆盖全部受管路径时不改动；
+    格式无法安全合并时不改写并返回提示，交由人工处理（ADR-0018）。
+    """
+    entries = managed_exclude_entries()
+    lines = text.split("\n")
+    out: list[str] = []
+    changed = False
+    warning: str | None = None
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line.strip() != "- id: end-of-file-fixer":
+            out.append(line)
+            index += 1
+            continue
+        end = _hook_block_end(lines, index)
+        block = lines[index:end]
+        exclude_index = _exclude_line_index(block)
+        if exclude_index is None:
+            block.append(f"{_field_indent(lines, index)}exclude: {_render_exclude(entries)}")
+            changed = True
+        else:
+            indent, value = _HOOK_EXCLUDE_RE.match(block[exclude_index]).groups()
+            merged, reason = _merge_exclude(value.strip(), entries)
+            if merged is not None:
+                block[exclude_index] = f"{indent}exclude: {merged}"
+                changed = True
+            elif reason is not None:
+                warning = warning or reason
+        out.extend(block)
+        index = end
+    return "\n".join(out), changed, warning
+
+
+def _merge_exclude(
+    value: str, entries: tuple[str, ...] | list[str]
+) -> tuple[str | None, str | None]:
+    """并入未被现有 exclude 覆盖的受管路径；返回 (新值, 无法合并的原因)。"""
+    if not value:
+        return _render_exclude(entries), None
+    quote, body = _split_quotes(value)
+    try:
+        pattern = re.compile(body)
+    except re.error:
+        return None, f"exclude 正则无法解析：{value}"
+    missing = [entry for entry in entries if not pattern.search(entry)]
+    if not missing:
+        return None, None
+    parts = _wrapped_alternatives(body)
+    if parts is None:
+        return None, f"exclude 格式无法安全追加受管路径：{value}"
+    parts.extend(_escape_path(entry) for entry in missing)
+    return f"{quote}^({'|'.join(parts)})${quote}", None
+
+
+def _split_quotes(value: str) -> tuple[str, str]:
+    """拆出 YAML 引号；未成对时按无引号处理，交给正则编译判定。"""
+    if len(value) >= 2 and value[0] in _QUOTE_CHARS and value[-1] == value[0]:
+        return value[0], value[1:-1]
+    return "", value
+
+
+def _wrapped_alternatives(body: str) -> list[str] | None:
+    """拆 `^(a|b)$` 的顶层分支；不是该形态或括号不配对时返回 None。"""
+    if not body.startswith("^(") or not body.endswith(")$"):
+        return None
+    return _split_top_level(body[2:-2])
+
+
+def _split_top_level(expression: str) -> list[str] | None:
+    """按顶层 `|` 切分正则分支；嵌套组、字符类与转义内部不切。"""
+    parts: list[str] = []
+    current: list[str] = []
+    depth = 0
+    in_class = False
+    escaped = False
+    for char in expression:
+        if escaped:
+            current.append(char)
+            escaped = False
+            continue
+        if char == "\\":
+            current.append(char)
+            escaped = True
+            continue
+        if in_class:
+            current.append(char)
+            if char == "]":
+                in_class = False
+            continue
+        if char == "[":
+            in_class = True
+            current.append(char)
+            continue
+        if char == "(":
+            depth += 1
+            current.append(char)
+            continue
+        if char == ")":
+            depth -= 1
+            if depth < 0:
+                return None
+            current.append(char)
+            continue
+        if char == "|" and depth == 0:
+            parts.append("".join(current))
+            current = []
+            continue
+        current.append(char)
+    if depth != 0 or in_class or escaped:
+        return None
+    parts.append("".join(current))
+    return parts
+
+
+def _render_exclude(entries: tuple[str, ...] | list[str]) -> str:
+    return "^(" + "|".join(_escape_path(entry) for entry in entries) + ")$"
+
+
+def _escape_path(entry: str) -> str:
+    # 保留路径中的连字符可读性，只转义正则元字符。
+    return re.escape(entry).replace(r"\-", "-")
+
+
+def _sync_eof_exclude(root: Path) -> list[str]:
+    path = root / scaffold.PRE_COMMIT_FILE
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8")
+    updated, changed, warning = ensure_managed_eof_exclude(text)
+    if changed:
+        _write(path, updated)
+        return [f"更新 {scaffold.PRE_COMMIT_FILE} 的 end-of-file-fixer 受管排除"]
+    if warning:
+        return [f"{scaffold.PRE_COMMIT_FILE} 的 end-of-file-fixer 排除未校正：{warning}"]
+    return []
 
 
 def _upsert_blocks(
     text: str,
     *,
-    name: str,
-    topics: tuple[str, ...],
+    host: HostSpec,
     repo_name: str,
     create: bool,
+    config: Config | None = None,
 ) -> str:
     """替换已有主题块或追加缺失主题块；返回完整的新文件文本。"""
-    blocks = tuple(render_block(topic) for topic in topics)
+    blocks = tuple(render_block(topic, config) for topic in host.topics)
     if create:
-        if name == REVIEW_DOC:
-            return scaffold.review_command(blocks)
+        if host.title:
+            return scaffold.command_document(host.title, host.intro, blocks)
         return scaffold.entry_document(repo_name, blocks)
     updated = text
-    for topic, expected in zip(topics, blocks):
+    for topic, expected in zip(host.topics, blocks):
         span = find_block(updated, topic)
         if span is None:
             updated = updated.rstrip("\n") + "\n\n" + expected + "\n"
@@ -419,6 +852,58 @@ def _upsert_blocks(
             if updated[start:end] != expected:
                 updated = updated[:start] + expected + updated[end:]
     return updated
+
+
+def _migrate_legacy_review(root: Path, config: Config, actions: list[str]) -> None:
+    """一次性把旧审查命令迁到后端命令，保留块外的本仓专属正文。"""
+    legacy = root / LEGACY_REVIEW_DOC
+    target = root / MIGRATED_REVIEW_DOC
+    if not legacy.is_file():
+        return
+    if target.exists():
+        actions.append(
+            f"{LEGACY_REVIEW_DOC} 与 {MIGRATED_REVIEW_DOC} 并存；"
+            "确认本仓专属内容已迁移后手动删除旧文件"
+        )
+        return
+    try:
+        text = _read_text(legacy)
+        span = find_block(text, LEGACY_REVIEW_TOPIC)
+    except (OSError, UnicodeError, ValueError):
+        actions.append(
+            f"{LEGACY_REVIEW_DOC} 无法安全迁移；请手动处理后删除旧文件"
+        )
+        return
+    if span is None:
+        actions.append(
+            f"{LEGACY_REVIEW_DOC} 不含旧审查受管块，无法自动合并；请手动迁移后删除旧文件"
+        )
+        return
+    host = next(
+        (item for item in _MANIFEST.hosts if item.path == MIGRATED_REVIEW_DOC),
+        None,
+    )
+    if host is None:
+        return
+    start, end = span
+    owner = _legacy_owner_content(text[:start], text[end:])
+    blocks = tuple(render_block(topic, config) for topic in host.topics)
+    _write(target, scaffold.command_document(host.title, host.intro, blocks, owner))
+    legacy.unlink()
+    actions.append(
+        f"迁移 {LEGACY_REVIEW_DOC} 到 {MIGRATED_REVIEW_DOC} 并保留块外内容"
+    )
+
+
+def _legacy_owner_content(before: str, after: str) -> str:
+    """合并旧命令块外正文；只剥离旧版生成的标题与职责说明，避免重复。"""
+    head = before.strip("\n")
+    if head.startswith(LEGACY_REVIEW_TITLE):
+        head = head[len(LEGACY_REVIEW_TITLE) :].lstrip("\n")
+        if head.startswith(LEGACY_REVIEW_INTRO):
+            head = head[len(LEGACY_REVIEW_INTRO) :].lstrip("\n")
+    parts = (head, after.strip("\n"))
+    return "\n\n".join(part for part in parts if part) or scaffold.COMMAND_OWNER
 
 
 def _read_text(path: Path) -> str:

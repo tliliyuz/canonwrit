@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-03
+
+- **架构分层模式作为受管规范（2026-12-03，accepted）**：新增 A 类受管文档 `docs/guides/ARCHITECTURE_LAYERING.md`，统一定义源码目录的分包与分层模式选项——按技术层分包、按能力域 + 域内分层、进程或包为域的 monorepo、微服务，并要求 Agent 项目另落统一工具注册中心与 memory 层两个横切件；给出选型判据、反模式与声明方式，**不设默认模式、不评判优劣、不做机械校验**，消费仓在自身 `docs/tech/architecture.md` 登记所选模式与理由。与 `ARCHITECTURE_BASELINE` 职责正交，后者 §3 增加反向指针；搬运清单登记为 `[[managed_doc]]`，入口权威矩阵与 `guides/README` 各加一行。不新增检查器（仍十二项），`governance.toml` 与契约不变。决策 [ADR-0024](decisions/ADR-0024-architecture-layering-guide.md)。验收：全量测试、`governance verify` 与 `git diff --check` 通过，入口镜像一致。
+
 ## 2026-12-02
 
 - **检查闭环补强：遍历语义、权威类型、目录索引、引用域与环境键反向校验（2026-12-02，accepted）**：`Repo.files()` 在 Git 仓按 `git ls-files --cached --others --exclude-standard` 取参与检查的文件集，`.gitignore` 命中的目录（如 `.e2e/`）不再进入检查，非 Git 目录回落全量遍历并保留硬编码跳过集；`doc_matrix` 禁止 `authority_docs` 与 `[[doc_matrix]]` 指向 `docs/plans/`（计划不是长期真源）；`document_format` 检查 `docs/`、`contracts/`、`guides/`、`plans/`、`tech/`、`decisions/` 六个标准目录的 README 存在性，并对现行文档正文的裸 `ADR-NNNN` 引用报错，要求改为相对链接或标注「平台 ADR-NNNN」来源（`decisions_dir`、`docs/plans/`、`history_docs`、代码块与行内代码豁免）；`env_keys` 扫描 `os.environ[...]`、`os.environ.get(...)`、`os.getenv(...)`、`process.env.X` 字面量读取，代码读取但未在 `.env.example` 登记的键报错，测试路径默认豁免，新增 `env_scan_exclude` 配置键。契约、`DOCUMENT_FORMAT`、示例配置与平台自身文档同步补齐。决策 [ADR-0023](decisions/ADR-0023-check-loop-hardening.md)。验收：全量测试 187 项、`governance verify` 与 `git diff --check` 通过，入口镜像一致。

@@ -43,6 +43,7 @@
 
 | 键 | 类型 | 默认 | 含义 |
 |---|---|---|---|
+| `language` | 字符串 | `zh` | 分发内容语言，可选 `zh` \| `en`；`init`/`adopt` 按 `--lang` 写入，owner 维护，`sync` 只按此声明刷新、不改写本键 |
 | `[repo] name` | 字符串 | 仓库目录名 | 仓库标识 |
 | `[repo] pack` | 字符串 | `python-service` | 选择 L1 技术包 |
 | `excluded_prefixes` | 字符串数组 | `[]` | 不参与文档结构检查的目录前缀 |

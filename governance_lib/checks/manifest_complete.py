@@ -14,8 +14,11 @@ from pathlib import Path
 from .. import pack, scaffold
 from ..context import CheckContext
 
-BLOCK_RE = re.compile(r"<!-- governance:([a-z0-9:-]+) begin -->")
-SECTION_RE = re.compile(r"<!-- governance:section:([a-z0-9-]+) begin -->")
+# 受管标记双识别（ADR-0026 阶段二）：新名与旧名都算已登记，迁移窗口内不误报。
+BLOCK_RE = re.compile(r"<!-- (?:canonwrit|governance):([a-z0-9:-]+) begin -->")
+SECTION_RE = re.compile(
+    r"<!-- (?:canonwrit|governance):section:([a-z0-9-]+) begin -->"
+)
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
@@ -60,12 +63,12 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         for topic in sorted(found - set(host.topics)):
             failures.append(
                 f"{host.path} 含未登记主题块 {topic}；通用规范只能由清单声明，"
-                "迁移旧块后运行 governance sync"
+                "迁移旧块后运行 canonwrit sync"
             )
         for topic in host.topics:
             if topic not in found:
                 failures.append(
-                    f"{host.path} 缺少登记主题块 {topic}；运行 governance sync"
+                    f"{host.path} 缺少登记主题块 {topic}；运行 canonwrit sync"
                 )
 
     for doc in pack.section_docs():
@@ -85,7 +88,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
                 f"{doc} 含未登记受管章节 {topic}；检查 policy/manifest.toml"
             )
         for topic in sorted(expected - found):
-            failures.append(f"{doc} 缺少受管章节 {topic}；运行 governance sync")
+            failures.append(f"{doc} 缺少受管章节 {topic}；运行 canonwrit sync")
 
     for relative in manifest.scaffolds:
         if scaffold.template_for(relative) is None:
@@ -104,7 +107,7 @@ def _check_retires(manifest, root: Path, failures: list[str]) -> None:
         if (root / spec.path).exists():
             failures.append(
                 f"{spec.path} 已退役（同源：{spec.superseded_by}）；"
-                "运行 governance sync 清理"
+                "运行 canonwrit sync 清理"
             )
     hook_path = root / pack.RETIRE_HOOK_FILE
     if not hook_path.exists():
@@ -118,7 +121,7 @@ def _check_retires(manifest, root: Path, failures: list[str]) -> None:
         if spec.path in text:
             failures.append(
                 f"{pack.RETIRE_HOOK_FILE} 仍引用已退役脚本 {spec.path}；"
-                "运行 governance sync 清理"
+                "运行 canonwrit sync 清理"
             )
 
 

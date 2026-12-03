@@ -7,7 +7,8 @@
 - D 类检查器：由平台执行，消费仓不再复制脚本。
 
 入口短文本来自 `policy/entry/*.md`，渲染成 `AGENTS.md` / `CLAUDE.md` 的主题块；
-代码里不再枚举受管内容。`governance.toml` 由 owner 维护，init 只在缺失时生成初稿。
+代码里不再枚举受管内容。`canonwrit.toml`（旧名 `governance.toml` 兼容回退）由
+owner 维护，init 只在两种配置名都不存在时生成新名初稿。
 """
 
 from __future__ import annotations
@@ -19,7 +20,15 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from . import scaffold, syncstate
-from .config import Config, doc_matrix_errors, load_config, normalize_doc_matrix_path
+from .config import (
+    CONFIG_FILE,
+    Config,
+    config_path,
+    doc_matrix_errors,
+    load_config,
+    normalize_doc_matrix_path,
+    uses_legacy_config_only,
+)
 from .hooks import emit_pre_commit
 
 PLATFORM_ROOT = Path(__file__).resolve().parents[1]
@@ -32,14 +41,16 @@ LEGACY_REVIEW_TOPIC = "review"
 LEGACY_REVIEW_TITLE = "# /review — 代码审查"
 LEGACY_REVIEW_INTRO = (
     "按本文件审查当前分支或用户指定范围的改动，输出有证据的分级问题清单。`review`\n"
-    "主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+    "主题块由 `canonwrit sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
 )
 MIGRATED_REVIEW_DOC = ".claude/commands/backend-review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
 GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
 EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
 DOC_MATRIX_TOPIC = "doc-matrix"
-DOC_MATRIX_OWNER_MARKER = "<!-- governance:doc-matrix:owner -->"
+# 受管块标记命名空间（ADR-0026 阶段二）：下发用新名，识别兼容旧名并就地迁移。
+MARKER_NAMESPACES = ("canonwrit", "governance")
+DOC_MATRIX_OWNER_MARKER = "<!-- canonwrit:doc-matrix:owner -->"
 
 
 @dataclass(frozen=True)
@@ -283,8 +294,9 @@ def render_block(topic: str, config: Config | None = None) -> str:
     text = entry_text(topic)
     if topic == DOC_MATRIX_TOPIC:
         text = _render_doc_matrix(text, config)
-    begin = f"<!-- governance:{topic} begin -->"
-    end = f"<!-- governance:{topic} end -->"
+    ns = MARKER_NAMESPACES[0]
+    begin = f"<!-- {ns}:{topic} begin -->"
+    end = f"<!-- {ns}:{topic} end -->"
     return f"{begin}\n{text}\n{end}"
 
 
@@ -345,7 +357,7 @@ def _doc_matrix_owner_section(rows) -> str:
     )
     return (
         "### 本仓登记\n\n"
-        "以下由 `governance.toml` 的 `[[doc_matrix]]` 登记，`governance sync` 渲染；同主题覆盖平台行。\n\n"
+        "以下由 `canonwrit.toml` 的 `[[doc_matrix]]` 登记，`canonwrit sync` 渲染；同主题覆盖平台行。\n\n"
         "| 主题 | 唯一权威来源 |\n"
         "|---|---|\n"
         f"{body}"
@@ -385,7 +397,8 @@ def section_text(spec: SectionSpec) -> str:
 def render_section(spec: SectionSpec) -> tuple[str, str]:
     """B 类受管章节的块名与期望文本。"""
     key = f"section:{spec.topic}"
-    return key, f"<!-- governance:{key} begin -->\n{section_text(spec)}\n<!-- governance:{key} end -->"
+    ns = MARKER_NAMESPACES[0]
+    return key, f"<!-- {ns}:{key} begin -->\n{section_text(spec)}\n<!-- {ns}:{key} end -->"
 
 
 def sections_for(doc: str) -> tuple[SectionSpec, ...]:
@@ -406,16 +419,24 @@ def section_docs() -> tuple[str, ...]:
 
 
 def find_block(text: str, key: str) -> tuple[int, int] | None:
-    """返回某块起止下标；缺失返回 None，只有开始标记时抛 ValueError。"""
-    begin_marker = f"<!-- governance:{key} begin -->"
-    end_marker = f"<!-- governance:{key} end -->"
-    begin = text.find(begin_marker)
-    if begin < 0:
-        return None
-    end = text.find(end_marker, begin)
-    if end < 0:
-        raise ValueError(f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步")
-    return begin, end + len(end_marker)
+    """返回某块起止下标；缺失返回 None，只有开始标记时抛 ValueError。
+
+    阶段二双识别（ADR-0026）：先找新命名空间，再回退旧命名空间；两套标记
+    并存时以新名为准。`sync` 用此口径把旧标记块就地替换为新标记块。
+    """
+    for ns in MARKER_NAMESPACES:
+        begin_marker = f"<!-- {ns}:{key} begin -->"
+        end_marker = f"<!-- {ns}:{key} end -->"
+        begin = text.find(begin_marker)
+        if begin < 0:
+            continue
+        end = text.find(end_marker, begin)
+        if end < 0:
+            raise ValueError(
+                f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步"
+            )
+        return begin, end + len(end_marker)
+    return None
 
 
 def block_state(text: str, key: str, expected: str) -> str:
@@ -438,7 +459,7 @@ def install_managed(root: str | Path) -> list[str]:
     errors = doc_matrix_errors(config.doc_matrix)
     if errors:
         raise RuntimeError(
-            "governance.toml 的 [[doc_matrix]] 配置非法：" + "；".join(errors)
+            "仓库配置（canonwrit.toml）的 [[doc_matrix]] 配置非法：" + "；".join(errors)
         )
     actions: list[str] = []
 
@@ -499,7 +520,7 @@ def install_managed(root: str | Path) -> list[str]:
 
 
 def config_draft(repo_name: str) -> str:
-    """governance.toml 初稿：回填仓名，其余取自平台示例。"""
+    """canonwrit.toml 初稿：回填仓名，其余取自平台示例。"""
     text = EXAMPLE_CONFIG.read_text(encoding="utf-8")
     value = json.dumps(repo_name, ensure_ascii=False)
     updated, count = re.subn(r'(?m)^name = ".*"$', f"name = {value}", text, count=1)
@@ -521,10 +542,10 @@ def init_repo(root: str | Path) -> list[str]:
             raise KeyError(f"policy/manifest.toml 的骨架 {relative} 没有模板")
         _write(path, template)
         actions.append(f"搭建 {relative}")
-    config = root / "governance.toml"
-    if not config.exists():
+    config = root / CONFIG_FILE
+    if config_path(root) is None:
         _write(config, config_draft(root.name))
-        actions.append("生成 governance.toml")
+        actions.append(f"生成 {CONFIG_FILE}")
     pre_commit = root / scaffold.PRE_COMMIT_FILE
     if not pre_commit.exists():
         _write(pre_commit, scaffold.pre_commit_config())
@@ -608,15 +629,23 @@ def sync_repo(root: str | Path) -> list[str]:
 
     先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0021），再刷新受管
     内容，并只校正受管排除清单（ADR-0018）。骨架文档与受管块之外的正文不改；
-    `governance.toml` 不改；仅把新增受管文档补入 `end-of-file-fixer` 的 exclude，
-    保证 `contract_pack` 的逐字比对前提。收尾读写 `.governance-syncstate.json`
-    内容基线并附带差异行（ADR-0025），差异供负责人汇报、语义由执行会话补述。
+    `canonwrit.toml`（旧名 `governance.toml` 兼容读取）不改，仅当仓内只有旧名时
+    输出迁移提示；受管标记就地迁移为新命名空间（ADR-0026）。仅把新增受管文档
+    补入 `end-of-file-fixer` 的 exclude，保证 `contract_pack` 的逐字比对前提。
+    收尾读写 `.governance-syncstate.json` 内容基线并附带差异行（ADR-0025），
+    差异供负责人汇报、语义由执行会话补述。
     """
     root = Path(root)
-    if not (root / "governance.toml").exists():
-        raise RuntimeError("未初始化：先运行 governance init --repo <目标仓>")
+    if config_path(root) is None:
+        raise RuntimeError("未初始化：先运行 canonwrit init --repo <目标仓>")
+    actions: list[str] = []
+    if uses_legacy_config_only(root):
+        actions.append(
+            "检测到仅存在旧配置名 governance.toml；建议 owner 将其重命名为 "
+            "canonwrit.toml（平台不改写 owner 维护的配置）"
+        )
     baseline = syncstate.read_baseline(root)
-    actions = list(retire_superseded(root))
+    actions.extend(retire_superseded(root))
     actions.extend(install_managed(root))
     actions.extend(_sync_eof_exclude(root))
     diff = syncstate.diff_against_baseline(baseline)

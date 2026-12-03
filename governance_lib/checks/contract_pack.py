@@ -21,7 +21,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             continue
         path = root / spec.path
         if not path.exists():
-            failures.append(f"{spec.path} 缺失；运行 governance sync 写入平台版本")
+            failures.append(f"{spec.path} 缺失；运行 canonwrit sync 写入平台版本")
             continue
         try:
             text = path.read_text(encoding="utf-8")
@@ -30,7 +30,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         else:
             if text != expected:
                 failures.append(
-                    f"{spec.path} 与平台版本不一致；运行 governance sync"
+                    f"{spec.path} 与平台版本不一致；运行 canonwrit sync"
                 )
 
     for host in pack.hosts():
@@ -48,11 +48,11 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             state = pack.block_state(text, topic, expected_block)
             if state == "dangling":
                 failures.append(
-                    f"{host.path} 治理主题块 {topic} 缺少结束标记；需手动修复后运行 governance sync"
+                    f"{host.path} 治理主题块 {topic} 缺少结束标记；需手动修复后运行 canonwrit sync"
                 )
             elif state == "stale":
                 failures.append(
-                    f"{host.path} 治理主题块 {topic} 与平台版本不一致；运行 governance sync"
+                    f"{host.path} 治理主题块 {topic} 与平台版本不一致；运行 canonwrit sync"
                 )
 
     for spec in pack.sections():
@@ -69,11 +69,11 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         state = pack.block_state(text, key, expected)
         if state == "dangling":
             failures.append(
-                f"{spec.doc} 受管章节 {spec.topic} 缺少结束标记；需手动修复后运行 governance sync"
+                f"{spec.doc} 受管章节 {spec.topic} 缺少结束标记；需手动修复后运行 canonwrit sync"
             )
         elif state == "stale":
             failures.append(
-                f"{spec.doc} 受管章节 {spec.topic} 与平台版本不一致；运行 governance sync"
+                f"{spec.doc} 受管章节 {spec.topic} 与平台版本不一致；运行 canonwrit sync"
             )
 
     hook_path = root / pack.GUARD_HOOK_TARGET
@@ -85,5 +85,5 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         else:
             if installed != pack.guard_hook_text():
                 failures.append(
-                    f"{pack.GUARD_HOOK_TARGET} 与平台权威副本不一致；运行 governance sync"
+                    f"{pack.GUARD_HOOK_TARGET} 与平台权威副本不一致；运行 canonwrit sync"
                 )

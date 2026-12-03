@@ -11,7 +11,7 @@ from ..context import CheckContext
 
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
 OWNER_HEADING = "## 本仓专属"
-BLOCK_PREFIX = "<!-- governance:"
+BLOCK_PREFIXES = ("<!-- canonwrit:", "<!-- governance:")
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
@@ -57,7 +57,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             else:
                 failures.append(
                     f"{name}:{index + 1} 受管块外出现二级标题「{line.strip()}」；"
-                    "本仓内容只放入「## 本仓专属」，通用内容由 governance sync 维护"
+                    "本仓内容只放入「## 本仓专属」，通用内容由 canonwrit sync 维护"
                 )
 
         if owner_start is not None:
@@ -70,4 +70,8 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
 
 
 def _is_marker(line: str, kind: str) -> bool:
-    return line.startswith(BLOCK_PREFIX) and line.endswith(" -->") and f" {kind} " in line
+    return (
+        line.startswith(BLOCK_PREFIXES)
+        and line.endswith(" -->")
+        and f" {kind} " in line
+    )

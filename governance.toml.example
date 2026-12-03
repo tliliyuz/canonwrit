@@ -6,6 +6,10 @@
 #
 # 顶层键必须出现在任何 [段] 之前（TOML 规则）。
 
+# 分发内容语言：本仓声明的文档语言，可选 zh | en，缺省 zh。
+# init/adopt 按 --lang 写入，之后由 owner 维护；sync 只按此声明刷新，不改写本键。
+language = "zh"
+
 # 不适用治理文档结构规则的目录（worktree 工作副本、知识产出、抽取 profile 等）
 excluded_prefixes = [".claude/worktree/"]
 

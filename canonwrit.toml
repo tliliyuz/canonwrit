@@ -1,7 +1,11 @@
 # 顶层键必须出现在任何 [段] 之前（TOML 规则）。
-# policy/entry 与 policy/sections 是渲染片段，不是独立文档：没有 H1，
-# 链接按目标仓根解析。片段内容由 manifest 与 contract_pack 校验。
-excluded_prefixes = ["policy/entry/", "policy/sections/", ".claude/worktree/"]
+# 平台仓自身按其治理文档语言取中文；英文变体作为分发源放在 policy/ 下，不影响本仓。
+language = "zh"
+# policy/entry、policy/sections 是渲染片段（无 H1，链接按目标仓根解析）；
+# policy/scaffold 与 policy/docs/en 是分发源：链接按消费仓布局解析，在平台仓内
+# 不成立，属正常。它们的存在性、非空与语言结构由 manifest_complete 与
+# language_variants 检查，不走本仓 document_format。
+excluded_prefixes = ["policy/entry/", "policy/sections/", "policy/scaffold/", "policy/docs/", ".claude/worktree/"]
 numbered_docs = ["docs/tech/architecture.md", "docs/guides/WORKTREE.md"]
 authority_docs = [
     "docs/tech/architecture.md",

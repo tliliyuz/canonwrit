@@ -30,7 +30,7 @@
 | 层级 | 时点 | 内容 | 成本 |
 |---|---|---|---|
 | tier 1 | commit-msg | 提交信息（无工具署名行） | 常数 |
-| tier 2 | pre-commit | 暂存区文件级治理检查 | 与变更规模成正比 |
+| tier 2 | pre-commit | 暂存区文件级治理检查；平台受管漂移仅告警 | 与变更规模成正比 |
 | tier 3 | pre-push / CI | 全量终验 | 与仓库规模成正比，每批次一次 |
 
 原子提交门禁只保留层纯度：单次提交至多一个实现层；tests/docs 收尾层可同提交。
@@ -46,7 +46,10 @@ python <治理平台路径>/governance.py verify
 ```
 
 `check` 读取暂存区文件列表；`verify` 全量扫描。两者共用同一检查注册表，
-不存在「快检通过、全量却漏项」的双实现漂移。
+不存在「快检通过、全量却漏项」的双实现漂移。tier 2 对平台受管内容相对平台版本的
+漂移（`contract_pack`、`manifest_complete`）只输出警告、不阻塞提交：漂移属于待
+`canonwrit sync` 收敛的存量，与本次变更无关；阻断与全量保证由 tier 3 承担
+（[ADR-0001](../decisions/ADR-0001-governance-baseline.md) 修订）。
 
 ## 5. 时间与时区
 

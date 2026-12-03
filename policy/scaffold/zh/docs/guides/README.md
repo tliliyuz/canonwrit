@@ -1,0 +1,15 @@
+# 操作指南（guides/）
+
+本目录说明如何执行开发、文档变更与治理校验，定义「怎么做」，不定义系统行为或对外契约。
+
+| 主题 | 指南 | 覆盖范围 |
+|---|---|---|
+| 规范驱动开发 | [SDD.md](SDD.md) | ADR 检查、规格与验收、RED/GREEN、最小实现 |
+| 文档结构、编号与冗余 | [DOCUMENT_FORMAT.md](DOCUMENT_FORMAT.md) | 仓库内全部 Markdown 文档 |
+| 文档归属、冲突裁决与状态治理 | [DOCUMENT_GOVERNANCE.md](DOCUMENT_GOVERNANCE.md) | 入口镜像、事实状态、裁决顺序 |
+| 开发环境、命令与分支闭环 | [DEVELOPMENT.md](DEVELOPMENT.md) | 本仓的命令、验证矩阵、提交与 worktree 闭环 |
+
+## 阅读顺序
+
+改动前先读 [DOCUMENT_FORMAT](DOCUMENT_FORMAT.md) 与 [DOCUMENT_GOVERNANCE](DOCUMENT_GOVERNANCE.md)；
+业务变更按 [SDD](SDD.md) 走；涉及开发环境、验证与分支按 [DEVELOPMENT](DEVELOPMENT.md)。

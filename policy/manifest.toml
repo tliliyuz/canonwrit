@@ -9,35 +9,35 @@ version = 1
 
 [[entry]]
 topic = "intro"
-source = "policy/entry/intro.md"
+source = "policy/entry/zh/intro.md"
 
 [[entry]]
 topic = "core"
-source = "policy/entry/core.md"
+source = "policy/entry/zh/core.md"
 
 [[entry]]
 topic = "hard-constraints"
-source = "policy/entry/hard-constraints.md"
+source = "policy/entry/zh/hard-constraints.md"
 
 [[entry]]
 topic = "doc-matrix"
-source = "policy/entry/doc-matrix.md"
+source = "policy/entry/zh/doc-matrix.md"
 
 [[entry]]
 topic = "review-common"
-source = "policy/entry/review-common.md"
+source = "policy/entry/zh/review-common.md"
 
 [[entry]]
 topic = "backend-review"
-source = "policy/entry/backend-review.md"
+source = "policy/entry/zh/backend-review.md"
 
 [[entry]]
 topic = "frontend-review"
-source = "policy/entry/frontend-review.md"
+source = "policy/entry/zh/frontend-review.md"
 
 [[entry]]
 topic = "doc-review"
-source = "policy/entry/doc-review.md"
+source = "policy/entry/zh/doc-review.md"
 
 # --- A 类：整份逐字下发 ----------------------------------------------------
 
@@ -90,12 +90,12 @@ source = "docs/tech/ENVIRONMENT_CONVENTIONS.md"
 [[section]]
 doc = "docs/guides/DEVELOPMENT.md"
 topic = "verification"
-source = "policy/sections/development-verification.md"
+source = "policy/sections/zh/development-verification.md"
 
 [[section]]
 doc = "docs/guides/DEVELOPMENT.md"
 topic = "resources"
-source = "policy/sections/development-resources.md"
+source = "policy/sections/zh/development-resources.md"
 
 # --- 受管块宿主 ------------------------------------------------------------
 

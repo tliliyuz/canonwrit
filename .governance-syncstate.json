@@ -25,7 +25,7 @@
   "entry:CLAUDE.md#doc-matrix": "c601f501137c0b86",
   "entry:CLAUDE.md#hard-constraints": "ed17da0f7ef11654",
   "entry:CLAUDE.md#intro": "8729385e4099d063",
-  "hook:.claude/hooks/guard-git-write.py": "f2f6d324c2bcbd0d",
+  "hook:.claude/hooks/guard-git-write.py": "bf22f95260e4acc9",
   "scaffold:docs/CHANGELOG.md": "7800c2ed6d501740",
   "scaffold:docs/README.md": "40d9089da691d756",
   "scaffold:docs/contracts/README.md": "ebda50ad9078474a",

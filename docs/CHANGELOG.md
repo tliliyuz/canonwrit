@@ -4,7 +4,7 @@
 
 ## 2026-12-03
 
-- **架构分层模式作为受管规范（2026-12-03，accepted）**：新增 A 类受管文档 `docs/guides/ARCHITECTURE_LAYERING.md`，统一定义源码目录的分包与分层模式选项——按技术层分包、按能力域 + 域内分层、进程或包为域的 monorepo、微服务，并要求 Agent 项目另落统一工具注册中心与 memory 层两个横切件；给出选型判据、反模式与声明方式，**不设默认模式、不评判优劣、不做机械校验**，消费仓在自身 `docs/tech/architecture.md` 登记所选模式与理由。与 `ARCHITECTURE_BASELINE` 职责正交，后者 §3 增加反向指针；搬运清单登记为 `[[managed_doc]]`，入口权威矩阵与 `guides/README` 各加一行。不新增检查器（仍十二项），`governance.toml` 与契约不变。决策 [ADR-0024](decisions/ADR-0024-architecture-layering-guide.md)。验收：全量测试、`governance verify` 与 `git diff --check` 通过，入口镜像一致。
+- **架构分层模式作为受管规范（2026-12-03，accepted）**：新增 A 类受管文档 `docs/guides/ARCHITECTURE_LAYERING.md`，统一定义源码目录的分包与分层模式选项——按技术层分包、按能力域 + 域内分层、进程或包为域的 monorepo、微服务，并要求 Agent 项目把共用能力收敛为横切件（单一门面或统一注册点），常见示例为统一工具注册中心与统一 memory 层，清单不封顶；给出选型判据、反模式与声明方式，**不设默认模式、不评判优劣、不做机械校验**，消费仓在自身 `docs/tech/architecture.md` 登记所选模式与理由。与 `ARCHITECTURE_BASELINE` 职责正交，后者 §3 增加反向指针；搬运清单登记为 `[[managed_doc]]`，入口权威矩阵与 `guides/README` 各加一行。不新增检查器（仍十二项），`governance.toml` 与契约不变。决策 [ADR-0024](decisions/ADR-0024-architecture-layering-guide.md)。验收：全量测试、`governance verify` 与 `git diff --check` 通过，入口镜像一致。
 
 ## 2026-12-02
 

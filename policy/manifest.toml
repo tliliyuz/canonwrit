@@ -163,7 +163,7 @@ path = "docs/tech/ENVIRONMENT.md"
 [[scaffold]]
 path = "docs/CHANGELOG.md"
 
-# --- 退役登记：消费仓同源旧脚本，sync 删除并移除引用钩子（ADR-0021） ---------
+# --- 退役登记：消费仓同源旧脚本，sync 删除并移除引用钩子（ADR-0007） ---------
 
 [[retire]]
 path = "scripts/check_adr_governance.py"

@@ -3,7 +3,7 @@
 门禁此前只验证「已登记内容是否漂移」，无法发现清单缺项与入口里的未登记块。
 本检查补上这层：源文件存在且非空；每个宿主的主题集合与清单一致；受管章节
 标记集合与清单一致；骨架模板存在；退役迁移台账登记的路径与引用钩子不得残留
-（ADR-0021）。内容是否漂移由 `contract_pack` 负责。
+（ADR-0007）。内容是否漂移由 `contract_pack` 负责。
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
 
 
 def _check_retires(manifest, root: Path, failures: list[str]) -> None:
-    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0021）。"""
+    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0007）。"""
     if not manifest.retires:
         return
     for spec in manifest.retires:

@@ -1747,7 +1747,7 @@ class PlatformSourceTest(BaseCase):
 
 
 class RetireTest(BaseCase):
-    """退役登记：sync 清理同源存量脚本，manifest_complete 拦截残留（ADR-0021）。"""
+    """退役登记：sync 清理同源存量脚本，manifest_complete 拦截残留（ADR-0007）。"""
 
     SCRIPT = "scripts/check_env_example_keys.py"
 

@@ -79,9 +79,9 @@ tests/                   验收测试与夹具构建器
 `policy/manifest.toml` 是分发内容的唯一来源：入口短文本、整份受管文档、受管章节、
 宿主与一次性骨架都在清单中登记，代码不再枚举。`init` 按清单写出产物，`sync` 先按
 `[[retire]]` 退役登记删除消费仓同源旧脚本并移除引用钩子
-（[ADR-0021](../decisions/ADR-0021-sync-retires-same-origin-legacy.md)），再刷新受管
+（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)），再刷新受管
 内容，并只增不减地把受管文档与 guard 钩子补入 `end-of-file-fixer` 的 exclude
-（[ADR-0018](../decisions/ADR-0018-sync-eof-excludes.md)），其余配置不动；
+（[ADR-0011](../decisions/ADR-0011-adopt-existing-repos.md)），其余配置不动；
 `manifest_complete` 校验清单与安装结果一一对应（含退役登记：登记路径不得残留），
 `contract_pack` 校验已登记内容是否漂移。
 

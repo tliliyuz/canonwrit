@@ -187,7 +187,7 @@ def _check_directory_readmes(ctx: CheckContext, report) -> None:
 
 
 def _check_adr_references(root: Path, md_files: list[str], config, report) -> None:
-    """现行文档正文中的 ADR 编号必须是相对链接或标注平台来源（ADR-0023）。"""
+    """现行文档正文中的 ADR 编号必须是相对链接或标注平台来源。"""
     adr_prefix = f"{config.decisions_dir}/"
     for relative in md_files:
         if relative.startswith(adr_prefix) or relative.startswith("docs/plans/"):

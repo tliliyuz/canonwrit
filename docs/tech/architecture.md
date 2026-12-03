@@ -94,7 +94,7 @@ python <治理平台路径>/governance.py verify
 [ADR-0016](../decisions/ADR-0016-review-command-split.md)。
 
 清单另设 `[[retire]]` 迁移台账
-（[ADR-0021](../decisions/ADR-0021-sync-retires-same-origin-legacy.md)）：登记消费仓中已被平台检查器承接的同源
+（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）：登记消费仓中已被平台检查器承接的同源
 旧脚本，`path` 为仓内相对路径，`superseded_by` 说明承接方。`sync` 先删除登记文件、
 移除 `.pre-commit-config.yaml` 中引用它的钩子条目，再刷新受管内容；
 `manifest_complete` 在残留时失败并提示运行 `sync`。该台账用于一次性迁移，不是分发

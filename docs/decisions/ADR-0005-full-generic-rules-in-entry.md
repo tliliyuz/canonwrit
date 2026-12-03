@@ -2,10 +2,11 @@
 
 ## 元数据
 
-| 状态 | accepted |
+| 状态 | superseded |
 |---|---|
 | 日期 | 2026-11-27 |
 | 决策者 | 负责人 |
+| 相关决策 | [ADR-0006](ADR-0006-entry-budget-and-standard-docs.md) |
 
 ## 背景
 
@@ -93,3 +94,8 @@ ADR-0004 让 `init` 在空仓库产出完整骨架，但产出的入口文件只
 
 - 上一决策：[ADR-0004 初始化搭建完整治理骨架并按主题拆分受管块](ADR-0004-init-scaffold-managed-blocks.md)
 - 规格：[docs/plans/spec/P5-full-generic-rules-spec.md](../plans/spec/P5-full-generic-rules-spec.md)
+
+## 修订记录
+
+- 2026-11-27：起草并裁决为 accepted。
+- 2026-12-03：核心决策「入口承载完整通用规范」被 [ADR-0006](ADR-0006-entry-budget-and-standard-docs.md) 替代——入口收敛为指针与硬约束，通用标准外置为受管文档；状态改为 `superseded`。

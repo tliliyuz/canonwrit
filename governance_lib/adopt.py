@@ -12,7 +12,7 @@ import tomllib
 from pathlib import Path
 
 from . import pack
-from .config import load_config
+from .config import config_path, load_config
 from .pack import init_repo, retire_superseded
 
 # 存量仓常见的本地输出与工作副本目录：存在即加入 excluded_prefixes。
@@ -31,7 +31,7 @@ FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
 GOVERNANCE_LAYER = (
     '[[atomic.layer]]\nname = "governance"\n'
-    'patterns = ["governance.toml", ".pre-commit-config.yaml", ".claude/"]'
+    'patterns = ["canonwrit.toml", "governance.toml", ".pre-commit-config.yaml", ".claude/"]'
 )
 
 
@@ -154,8 +154,8 @@ def _exclude_ruff_hooks_dir(text: str) -> str:
 
 
 def _converge_config(root: Path) -> list[str]:
-    path = root / "governance.toml"
-    if not path.exists():
+    path = config_path(root)
+    if path is None:
         return []
     text = path.read_text(encoding="utf-8")
     updated = text
@@ -292,7 +292,11 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
     if not path.exists():
         return []
     text = path.read_text(encoding="utf-8")
-    if "<!-- governance:intro begin -->" in text and "## 本仓专属" in text:
+    try:
+        has_intro = pack.find_block(text, "intro") is not None
+    except ValueError:
+        has_intro = False
+    if has_intro and "## 本仓专属" in text:
         return []
 
     config = load_config(root)
@@ -302,7 +306,7 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
 
     owner_body = owner if owner else "- 无。"
     owner_section = (
-        "## 本仓专属\n\n> 本节由 `governance sync` 跳过，只写本仓差异。\n\n" + owner_body
+        "## 本仓专属\n\n> 本节由 `canonwrit sync` 跳过，只写本仓差异。\n\n" + owner_body
     )
     blocks = "\n\n".join(
         pack.render_block(topic, config) for topic in pack.ENTRY_TOPICS

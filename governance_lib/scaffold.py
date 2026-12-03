@@ -48,7 +48,7 @@ ADR_0001 = """\
 
 ## 决策
 
-- 选了什么：以 `governance.toml` 声明本仓事实；通用规范由平台统一下发，本仓不自行定义。
+- 选了什么：以 `canonwrit.toml` 声明本仓事实；通用规范由平台统一下发，本仓不自行定义。
 - 放弃了什么：本仓维护整套独立治理规范。
 - 为什么：单一真源便于统一升级，避免各仓规则漂移。
 - 代价是什么：升级依赖平台同步；本仓特有规则的表达空间受限。
@@ -74,11 +74,11 @@ DEVELOPMENT = """\
 # 按本仓技术栈补充常用命令
 ```
 
-<!-- governance:section:verification begin -->
-<!-- governance:section:verification end -->
+<!-- canonwrit:section:verification begin -->
+<!-- canonwrit:section:verification end -->
 
-<!-- governance:section:resources begin -->
-<!-- governance:section:resources end -->
+<!-- canonwrit:section:resources begin -->
+<!-- canonwrit:section:resources end -->
 """
 
 ARCHITECTURE = """\
@@ -218,7 +218,7 @@ SDD 先出裁决再实施。
 
 | 文档 | 内容 |
 |---|---|
-| [governance-toml.md](governance-toml.md) | `governance.toml` 键清单、受管文件归属与漂移门禁 |
+| [governance-toml.md](governance-toml.md) | `canonwrit.toml` 键清单、受管文件归属与漂移门禁 |
 
 ## 阅读顺序
 
@@ -331,7 +331,7 @@ SETTINGS_FILE = ".claude/settings.json"
 ENTRY_OWNER = """\
 ## 本仓专属
 
-> 本节由 `governance sync` 跳过，只写本仓差异。
+> 本节由 `canonwrit sync` 跳过，只写本仓差异。
 
 - 真源位置：按本仓补充（数据库表、外部系统、采集入口）。
 - 模块与目录：按本仓补充。
@@ -341,7 +341,7 @@ ENTRY_OWNER = """\
 COMMAND_OWNER = """\
 ## 本仓专属检查项
 
-> 本节归本仓所有，`governance sync` 不触碰。
+> 本节归本仓所有，`canonwrit sync` 不触碰。
 
 ### 模块与权威文档
 

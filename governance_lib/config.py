@@ -1,9 +1,9 @@
-"""治理配置：pack 默认值 + 仓库 governance.toml 覆盖。
+"""治理配置：pack 默认值 + 仓库 canonwrit.toml 覆盖。
 
 配置分三层：
 - L0 基线规则（policy/）不参与解析，是文本约束；
 - L1 技术包（packs/<pack>.toml）提供工具链与原子层默认值；
-- L2 仓库事实（governance.toml）覆盖同名键。
+- L2 仓库事实（canonwrit.toml，旧名 governance.toml 兼容回退）覆盖同名键。
 
 只使用标准库 `tomllib`，不引入第三方依赖。
 """
@@ -14,6 +14,10 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+
+# 阶段二配置双读（ADR-0026）：优先读新名，回退旧名；平台不改写 owner 配置。
+CONFIG_FILE = "canonwrit.toml"
+LEGACY_CONFIG_FILE = "governance.toml"
 
 DEFAULT_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
@@ -72,7 +76,7 @@ DEFAULT_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 @dataclass(frozen=True)
 class DocMatrixRow:
-    """`governance.toml` 的 `[[doc_matrix]]` 行：本仓权威文档矩阵的补充或覆盖。"""
+    """`canonwrit.toml` 的 `[[doc_matrix]]` 行：本仓权威文档矩阵的补充或覆盖。"""
 
     topic: str
     doc: str
@@ -119,13 +123,36 @@ def _layers_from_toml(data: dict) -> tuple[tuple[str, tuple[str, ...]], ...] | N
     )
 
 
+def config_path(repo_root: str | Path) -> Path | None:
+    """仓库实际使用的配置文件：优先 canonwrit.toml，回退 governance.toml。
+
+    阶段二双读（ADR-0026）：两个文件名都不存在时返回 None。
+    """
+    repo_root = Path(repo_root)
+    preferred = repo_root / CONFIG_FILE
+    if preferred.exists():
+        return preferred
+    legacy = repo_root / LEGACY_CONFIG_FILE
+    if legacy.exists():
+        return legacy
+    return None
+
+
+def uses_legacy_config_only(repo_root: str | Path) -> bool:
+    """仓内只有旧配置名、没有新名时返回 True；供 sync 输出迁移提示。"""
+    repo_root = Path(repo_root)
+    return (repo_root / LEGACY_CONFIG_FILE).exists() and not (
+        repo_root / CONFIG_FILE
+    ).exists()
+
+
 def load_config(repo_root: str | Path) -> Config:
     """读取仓库治理配置；缺失时回落到默认技术包。"""
     repo_root = Path(repo_root).resolve()
     repo_data: dict = {}
-    governance = repo_root / "governance.toml"
-    if governance.exists():
-        repo_data = _read_toml(governance)
+    path = config_path(repo_root)
+    if path is not None:
+        repo_data = _read_toml(path)
 
     repo_section = repo_data.get("repo", {})
     pack = repo_section.get("pack", "python-service")

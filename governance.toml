@@ -41,7 +41,7 @@ allow_paths = ["governance_lib/checks/time_conventions.py"]
 
 [[atomic.layer]]
 name = "config"
-patterns = ["governance.toml", "governance.toml.example", "VERSION", "pyproject.toml", ".env.example"]
+patterns = ["canonwrit.toml", "governance.toml", "governance.toml.example", "VERSION", "pyproject.toml", ".env.example"]
 
 [[atomic.layer]]
 name = "tooling"

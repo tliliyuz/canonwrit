@@ -18,21 +18,25 @@ python governance.py init --repo <目标仓>    # 初始化：配置初稿 + 清
 python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 ```
 
-<!-- governance:section:verification begin -->
+已安装平台包时主命令为 `canonwrit`：`canonwrit verify`、`canonwrit hooks`、
+`canonwrit init --repo <目标仓>`、`canonwrit sync --repo <目标仓>`；
+`governance` 在阶段二迁移窗口内仍可用（[ADR-0026](../decisions/ADR-0026-canonwrit-rename.md)）。
+
+<!-- canonwrit:section:verification begin -->
 ## 验证矩阵
 
 | 变更类型 | 必跑 |
 |---|---|
 | 业务代码 | 受影响模块的测试命令 |
 | 接口与数据契约 | 契约测试与受影响模块测试 |
-| 文档 | `governance verify` 与本仓格式检查 |
+| 文档 | `canonwrit verify` 与本仓格式检查 |
 | 配置与依赖 | 启动 smoke 与受影响模块测试 |
-| 纯注释、生成物与配置 | `governance verify`；说明无法制造业务 RED 的理由 |
+| 纯注释、生成物与配置 | `canonwrit verify`；说明无法制造业务 RED 的理由 |
 
 验证结果必须附在完成声明中，写明实际执行的命令与结果；未执行的项写明原因，不得写成通过。
-<!-- governance:section:verification end -->
+<!-- canonwrit:section:verification end -->
 
-<!-- governance:section:resources begin -->
+<!-- canonwrit:section:resources begin -->
 ## 资源与浏览器验收
 
 - 页面验收只使用一个 space：不为单个任务另开 space，不占用、接管或关闭负责人正在使用的 space 与标签页；分步验收在同一标签内导航。
@@ -40,7 +44,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 - 验收结束关闭本次打开的全部标签页与 space，结束本次启动的进程与容器（`docker compose down` 或等价方式），关闭本次启动的 VM；清理本次创建的端口映射、卷与网络，不让服务或容器常驻。
 - 容器与 VM 启动前确认归属；无法确认是否本次启动时先问负责人，不得默认保留，也不得删除他人正在运行的实例；不关闭负责人常驻的 Docker daemon 或宿主机服务。
 - 需要多开并发进程、容器或 VM，或并行验收时先取得负责人确认；归属无法确认时先问负责人。
-<!-- governance:section:resources end -->
+<!-- canonwrit:section:resources end -->
 
 ## 3. 提交与分支
 
@@ -66,7 +70,7 @@ tests/                   验收测试与夹具构建器
 
 ## 5. 时间与时区检查
 
-消费仓在 `governance.toml` 声明 `[time] business_timezone` 后启用
+消费仓在 `canonwrit.toml` 声明 `[time] business_timezone` 后启用
 `time_conventions`；未声明时跳过。可追加 `[[time.forbid]]` 规则与 `allow_paths`
 豁免，内置规则与验收条件见 [P2 规格](../plans/spec/P2-time-conventions-spec.md)。
 

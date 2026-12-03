@@ -1,4 +1,4 @@
-"""`governance` 命令行实现。"""
+"""`canonwrit` 命令行实现（阶段二期间 `governance` 别名仍可用）。"""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _repo_option(parser: argparse.ArgumentParser) -> None:
 
 def _run(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        prog="governance", description="统一开发治理体系的检查入口"
+        prog="canonwrit", description="统一开发治理体系的检查入口"
     )
     parser.add_argument("--repo", default=".", help="目标仓库根目录（默认当前目录）")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -92,7 +92,7 @@ def _init(root: Path) -> int:
     print(
         "下一步：安装 git 钩子——`pre-commit install` 与 "
         "`pre-commit install --hook-type commit-msg --hook-type pre-push`；"
-        "配置片段可随时用 `governance hooks` 查看。"
+        "配置片段可随时用 `canonwrit hooks` 查看。"
     )
     return 0
 

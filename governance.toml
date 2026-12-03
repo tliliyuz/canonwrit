@@ -14,7 +14,7 @@ authority_docs = [
 history_docs = ["docs/CHANGELOG.md"]
 
 [repo]
-name = "governance-platform"
+name = "canonwrit"
 pack = "python-service"
 
 [checks]

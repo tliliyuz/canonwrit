@@ -84,12 +84,38 @@ READ_ONLY_SUBCOMMANDS = frozenset(
 # 才算只读；这与「参数白名单」不同：`git config --get user.name` 里的 `user.name`
 # 是值不是选项，必须允许。
 LIST_FLAGS = {
-    "tag": ("-l", "--list", "-v", "--verify", "-n", "--sort", "--format",
-            "--contains", "--points-at", "--merged", "--no-merged",
-            "--column", "--no-column"),
-    "branch": ("-a", "--all", "-r", "--remotes", "-v", "--verbose", "--list",
-               "--show-current", "--contains", "--merged", "--no-merged",
-               "--format", "--sort", "--column", "--no-column"),
+    "tag": (
+        "-l",
+        "--list",
+        "-v",
+        "--verify",
+        "-n",
+        "--sort",
+        "--format",
+        "--contains",
+        "--points-at",
+        "--merged",
+        "--no-merged",
+        "--column",
+        "--no-column",
+    ),
+    "branch": (
+        "-a",
+        "--all",
+        "-r",
+        "--remotes",
+        "-v",
+        "--verbose",
+        "--list",
+        "--show-current",
+        "--contains",
+        "--merged",
+        "--no-merged",
+        "--format",
+        "--sort",
+        "--column",
+        "--no-column",
+    ),
     "remote": ("-v", "--verbose", "get-url"),
     "config": ("--get", "--get-all", "--get-regexp", "--list", "-l"),
     "stash": ("list", "show"),
@@ -99,27 +125,62 @@ LIST_FLAGS = {
 
 # 写类参数：出现即判定为非只读，优先于列举参数。
 WRITE_FLAGS = {
-    "tag": ("-d", "--delete", "-a", "--annotate", "-f", "--force", "-m",
-            "--message", "-F", "--file", "-s", "--sign", "-u", "--local-user",
-            "-e", "--edit"),
-    "branch": ("-d", "-D", "--delete", "-m", "-M", "--move", "-c", "-C",
-               "--copy", "-f", "--force", "-u", "--set-upstream-to",
-               "--unset-upstream", "--edit-description", "--create-reflog",
-               "--track", "--no-track"),
-    "remote": ("add", "remove", "rm", "rename", "set-url", "set-head",
-               "prune", "update"),
-    "config": ("--unset", "--unset-all", "--add", "--replace-all", "--rename-section",
-               "--remove-section", "--edit", "-e"),
-    "stash": ("save", "push", "pop", "apply", "drop", "clear", "create", "store",
-              "branch"),
+    "tag": (
+        "-d",
+        "--delete",
+        "-a",
+        "--annotate",
+        "-f",
+        "--force",
+        "-m",
+        "--message",
+        "-F",
+        "--file",
+        "-s",
+        "--sign",
+        "-u",
+        "--local-user",
+        "-e",
+        "--edit",
+    ),
+    "branch": (
+        "-d",
+        "-D",
+        "--delete",
+        "-m",
+        "-M",
+        "--move",
+        "-c",
+        "-C",
+        "--copy",
+        "-f",
+        "--force",
+        "-u",
+        "--set-upstream-to",
+        "--unset-upstream",
+        "--edit-description",
+        "--create-reflog",
+        "--track",
+        "--no-track",
+    ),
+    "remote": ("add", "remove", "rm", "rename", "set-url", "set-head", "prune", "update"),
+    "config": (
+        "--unset",
+        "--unset-all",
+        "--add",
+        "--replace-all",
+        "--rename-section",
+        "--remove-section",
+        "--edit",
+        "-e",
+    ),
+    "stash": ("save", "push", "pop", "apply", "drop", "clear", "create", "store", "branch"),
     "reflog": ("expire", "delete", "drop"),
     "submodule": ("add", "init", "update", "deinit", "foreach", "sync", "absorbgitdirs"),
 }
 
 # 无参数即为只读（列目录、看历史）；`stash` 不在此列 —— 裸 `git stash` 是保存改动。
-EMPTY_IS_READ_ONLY = frozenset(
-    {"tag", "branch", "remote", "config", "reflog", "submodule"}
-)
+EMPTY_IS_READ_ONLY = frozenset({"tag", "branch", "remote", "config", "reflog", "submodule"})
 
 # 影响远端：一律交回权限层，与本地操作分开授权。
 REMOTE_SUBCOMMANDS = frozenset(
@@ -199,9 +260,7 @@ def split_segments(command: str) -> list[str]:
             buffer.append(char)
             index += 1
             continue
-        matched = next(
-            (op for op in SEGMENT_OPERATORS if command.startswith(op, index)), None
-        )
+        matched = next((op for op in SEGMENT_OPERATORS if command.startswith(op, index)), None)
         if matched:
             segments.append("".join(buffer))
             buffer = []
@@ -273,11 +332,7 @@ def is_read_only(subcommand: str, args: list[str]) -> bool:
         if any(arg == flag or arg.startswith(flag) for flag in write_flags):
             return False
     # 有列举参数即可判定只读；剩余 token 是值或引用（`user.name`、`origin`）而非动作。
-    return any(
-        arg == flag or arg.startswith(flag)
-        for arg in args
-        for flag in list_flags
-    )
+    return any(arg == flag or arg.startswith(flag) for arg in args for flag in list_flags)
 
 
 def is_remote_operation(subcommand: str, args: list[str]) -> bool:

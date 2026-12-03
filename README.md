@@ -1,36 +1,58 @@
 # canonwrit
 
-Canonwrit（canon + writ，正典令）是统一开发治理体系：L0 基线、L1 技术包与 L2 仓库配置，
-以及唯一的治理检查入口。消费仓不再各自复制检查脚本，只保留 `governance.toml` 声明差异。
+Canonwrit（canon + writ，正典令）是统一开发治理体系：平台以三层结构承载规则——
+L0 基线（`policy/`）定义所有仓共同遵守的文本规则与分发清单，L1 技术包
+（`packs/`）提供工具链与原子层默认值，L2 仓库配置（`governance.toml`）只声明
+各仓差异。消费仓不再各自复制检查脚本，通过唯一的治理入口 `governance`
+（别名 `canonwrit`）完成检查。
 
-品牌与公开标识符分阶段迁移中：命令同时提供 `governance` 与 `canonwrit`，配置名与受管
-标记将在下个 `sync` 周期切换，计划见 [ADR-0026](docs/decisions/ADR-0026-canonwrit-rename.md)。
+品牌与公开标识符正按 [ADR-0026](docs/decisions/ADR-0026-canonwrit-rename.md)
+分三阶段迁移：命令已双名并存，配置名 `governance.toml`、模块名 `governance_lib`
+与受管标记 `governance:section:*` 保持不变，将在后续阶段切换并退役旧名。
 
 ## 快速开始
 
-1. 平台以可编辑安装就位后（`pip install -e <本仓路径>`），在目标仓执行
-   `governance init --repo <目标仓>`：按 `policy/manifest.toml` 搭建治理骨架
-   （决策索引、开发指南、架构说明、运行周期、CHANGELOG、
-   `.pre-commit-config.yaml`、guard 钩子、审查命令），生成 `governance.toml`
-   初稿，写入通用标准文档（SDD、架构基线、沟通规范、分支与 worktree、文档格式、
-   文档治理、时间口径、环境约定）、开发指南的受管章节，并在 `AGENTS.md`、`CLAUDE.md`
-   注入 `intro`、`core`、`hard-constraints`、`doc-matrix` 四个主题块。骨架文档
-   按本仓自由改写；按需调整 `governance.toml` 差异。最后安装 git 钩子：
-   `pre-commit install` 与
-   `pre-commit install --hook-type commit-msg --hook-type pre-push`。
-2. 平台更新契约、规则或钩子后，在目标仓执行
-   `governance sync --repo <目标仓>` 刷新受管内容（不动骨架与块外正文）。
-3. 每个特性批次合入 `dev` 前执行一次 `governance verify`。
+1. 平台以可编辑安装就位（`pip install -e <本仓路径>`）。
+2. 在目标仓执行 `governance init --repo <目标仓>`：按 `policy/manifest.toml`
+   生成治理骨架（`docs/` 分层索引、
+   [ADR-0001](docs/decisions/ADR-0001-governance-baseline.md)、架构说明、开发指南、
+   CHANGELOG、`.pre-commit-config.yaml`、guard 钩子、审查命令），写入通用标准文档
+   （SDD、架构基线、架构分层、前端交互、沟通规范、分支与 worktree、文档格式、
+   文档治理、时间口径、环境约定）与开发指南受管章节，在 `AGENTS.md`、
+   `CLAUDE.md` 注入 `intro`、`core`、`hard-constraints`、`doc-matrix`
+   四个主题块，并生成 `governance.toml` 初稿。
+3. 骨架文档按本仓自由改写，`governance.toml` 按需调整差异；最后安装 git 钩子：
+   `pre-commit install` 与 `pre-commit install --hook-type commit-msg --hook-type pre-push`。
+4. 平台更新契约、规则或钩子后，在目标仓执行 `governance sync --repo <目标仓>`
+   刷新受管内容：不动骨架与块外正文，先按迁移台账清理被承接的旧脚本，再写回
+   基线并输出差异行。
+5. 每个特性批次合入 `dev` 前执行一次 `governance verify`（全量终验）；
+   日常提交由三层钩子自动把关（tier 1 提交信息、tier 2 暂存区快检、
+   tier 3 推送前全量终验）。
+
+## 命令
+
+| 命令 | 用途 |
+|---|---|
+| `governance init` | 初始化目标仓：治理骨架 + 配置初稿 + 受管内容 |
+| `governance sync` | 同步平台契约文档与入口受管块 |
+| `governance adopt` | 存量仓一次性接入：init + 钩子合并 + 入口重建 |
+| `governance check --staged --fast` | 暂存区快速检查（tier 2） |
+| `governance verify` | 全量终验（tier 3） |
+| `governance commit-msg <file>` | 提交信息检查（tier 1） |
+| `governance hooks` | 输出三层 pre-commit 配置 |
 
 ## 组成
 
-- `policy/manifest.toml`：搬运清单，分发内容的唯一来源（[ADR-0007](docs/decisions/ADR-0007-transport-manifest.md)）。
+- `policy/manifest.toml`：搬运清单，分发内容的唯一来源
+  （[ADR-0007](docs/decisions/ADR-0007-transport-manifest.md)）。
 - `policy/entry/`、`policy/sections/`：入口短文本与受管章节的渲染源。
 - `packs/*.toml`：L1 技术包，提供工具链与原子层默认值。
-- `governance.toml`：本仓的 L2 配置；消费仓在各自根目录维护同类文件。
-- `docs/contracts/governance-toml.md`：配置契约，随 `init` 打包到消费仓。
+- `governance.toml`：本仓的 L2 配置；消费仓在各自根目录维护同类文件，
+  键清单见 [配置契约](docs/contracts/governance-toml.md)。
 - `governance_lib/pack.py`：按清单初始化与同步，写入受管内容。
-- `governance_lib/checks/`：十二项可机械裁决的检查。
+- `governance_lib/checks/`：十二项可机械裁决的检查，`check` 与 `verify`
+  共用同一注册表。
 - `hooks/guard-git-write.py`：guard 钩子权威副本，随 `init`/`sync` 下发。
 - `docs/decisions/`：本平台的 ADR 与索引。
 - `tests/`：验收测试；`python -m unittest discover -s tests -t .` 运行。
@@ -38,6 +60,7 @@ Canonwrit（canon + writ，正典令）是统一开发治理体系：L0 基线�
 ## 设计边界
 
 只自动化可机械裁决的边界，不尝试用正则替代负责人对产品语义的裁决。规格与验收
-条件见 `docs/plans/spec/P0-transport-manifest-spec.md`、
-`docs/plans/spec/P1-skeleton-spec.md`、`docs/plans/spec/P2-time-conventions-spec.md` 与
-`docs/plans/spec/P6-entry-budget-spec.md`。
+条件见 `docs/plans/spec/`（搬运清单、骨架、时间口径、入口预算等单批规格与
+跨批次计划）。系统分层与组件职责见
+[架构说明](docs/tech/architecture.md)；文档入口见
+[文档中心](docs/README.md)。

@@ -97,6 +97,12 @@ python <治理平台路径>/governance.py verify
 `manifest_complete` 在残留时失败并提示运行 `sync`。该台账用于一次性迁移，不是分发
 单元，`init` 不写入，且不得与 A/B/C 类路径或宿主重叠。
 
+`init`/`sync` 收尾把各分发单元的内容指纹写入仓库根 `.governance-syncstate.json`
+（随仓提交，`atomic_layers` 豁免、不计实现层）。下次 `sync` 读取旧基线、写回新基线，
+并输出「新增 / 移除 / 内容更新 <unit>」差异行，作为逐仓汇报的底稿；语义说明仍由执行
+会话按对应 ADR 补述。首次接入（基线缺失或损坏）只报登记事实，状态文件读写失败不阻断
+同步。决策见 [ADR-0025](../decisions/ADR-0025-sync-content-baseline.md)。
+
 ## 7. 平台自持
 
 平台层治理遵循一条自持（dogfooding）等式：

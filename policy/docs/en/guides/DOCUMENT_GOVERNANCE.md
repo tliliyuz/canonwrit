@@ -140,9 +140,14 @@ A new authoritative document must deliver a four-part set within the same change
 
 When the decision is not to create one, the fact class must be assigned to some existing authoritative document's receiving statement, so the decision leaves a trace that later readers can review.
 
+### 7.3 Derived-translation rule
+
+English and other translations are artifacts derived from the authoritative Chinese document; the Chinese original remains the single authoritative source, and a translation does not constitute a second authoritative source. Each translation carries a top annotation naming the Chinese source path and stating that ambiguity is governed by the Chinese original. When the Chinese specification changes, the corresponding translation is updated in the same change; a translation may change wording and examples, but rule semantics, thresholds, and exit conditions must correspond one-to-one with the original, and example values must stay illustrative rather than being read as defaults.
+
 ## 8. Review checklist
 
 - [ ] one fact has only one authoritative source;
+- [ ] translations correspond one-to-one with the Chinese original, name their Chinese source, and do not form a second authority;
 - [ ] new facts land in the single authoritative document for their fact class; cross-fact-class changes update all receiving documents in the same change; new authoritative documents deliver the four-part set per §7.2 or leave a trace for not creating one;
 - [ ] DOCUMENT_FORMAT and DOCUMENT_GOVERNANCE were read in full before modification;
 - [ ] document type, section template, heading numbering, and entry grammar follow DOCUMENT_FORMAT;

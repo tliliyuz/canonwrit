@@ -3,8 +3,8 @@
 language = "zh"
 # policy/entry、policy/sections 是渲染片段（无 H1，链接按目标仓根解析）；
 # policy/scaffold 与 policy/docs/en 是分发源：链接按消费仓布局解析，在平台仓内
-# 不成立，属正常。它们的存在性、非空与语言结构由 manifest_complete 与
-# language_variants 检查，不走本仓 document_format。
+# 不成立，属正常。它们的存在性、非空与语言结构由 manifest_complete 的双语齐备
+# 检查约束，不走本仓 document_format。
 excluded_prefixes = ["policy/entry/", "policy/sections/", "policy/scaffold/", "policy/docs/", ".claude/worktree/"]
 numbered_docs = ["docs/tech/architecture.md", "docs/guides/WORKTREE.md"]
 authority_docs = [

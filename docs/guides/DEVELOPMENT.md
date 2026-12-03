@@ -61,9 +61,11 @@ governance.py            命令行入口
 governance_lib/          配置、仓库事实、检查器与执行器
 governance_lib/checks/   十二项可机械裁决的检查
 packs/                   L1 技术包
-policy/manifest.toml     搬运清单（ADR-0007）
-policy/entry/            入口主题短文本源
-policy/sections/         受管章节源
+policy/manifest.toml     搬运清单（ADR-0007，按语言登记 sources）
+policy/entry/{zh,en}/    入口主题短文本源
+policy/sections/{zh,en}/ 受管章节源
+policy/scaffold/{zh,en}/ C 类骨架模板源
+policy/docs/en/          A 类规范英文译本（中文原件为唯一权威）
 docs/                    架构、开发指南、决策与变更记录
 tests/                   验收测试与夹具构建器
 ```
@@ -84,6 +86,11 @@ tests/                   验收测试与夹具构建器
 （[ADR-0011](../decisions/ADR-0011-adopt-existing-repos.md)），其余配置不动；
 `manifest_complete` 校验清单与安装结果一一对应（含退役登记：登记路径不得残留），
 `contract_pack` 校验已登记内容是否漂移。
+
+分发内容按语言维度选取：清单每个单元的源按仓声明的 `language`（`zh`/`en`）取值，
+目标路径与权威文档矩阵不随语言变化。`init`/`adopt` 用 `--lang zh|en` 写入仓级声明，
+`sync` 只按声明刷新、不接受语言切换，平台 `verify` 校验已声明语言下各单元齐备
+（[ADR-0028](../decisions/ADR-0028-language-variants.md)）。
 
 分发分四类：A 类整份逐字（契约、SDD、文档格式、文档治理、时间口径）、B 类受管
 章节（本指南的「验证矩阵」与「资源与浏览器验收」两节）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、

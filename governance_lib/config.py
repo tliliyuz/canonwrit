@@ -19,6 +19,10 @@ from pathlib import Path
 CONFIG_FILE = "canonwrit.toml"
 LEGACY_CONFIG_FILE = "governance.toml"
 
+# 分发语言：仓级声明，缺省中文；英文是派生译本，中文原件仍为权威（ADR-0028）。
+LANGUAGES: tuple[str, ...] = ("zh", "en")
+DEFAULT_LANGUAGE = "zh"
+
 DEFAULT_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "config",
@@ -86,6 +90,7 @@ class DocMatrixRow:
 class Config:
     name: str = "governance-platform"
     pack: str = "python-service"
+    language: str = DEFAULT_LANGUAGE
     excluded_prefixes: tuple[str, ...] = ()
     numbered_docs: tuple[str, ...] = ()
     authority_docs: tuple[str, ...] = ()
@@ -214,6 +219,13 @@ def load_config(repo_root: str | Path) -> Config:
         entrypoints.get("max_owner_lines", Config.entry_max_owner_lines)
     )
 
+    language = str(repo_data.get("language", DEFAULT_LANGUAGE)).strip() or DEFAULT_LANGUAGE
+    if language not in LANGUAGES:
+        raise ValueError(
+            "canonwrit.toml 的 language 必须是 " + "/".join(LANGUAGES)
+            + f"，实际为 {language!r}；请 owner 手工修正"
+        )
+
     raw_doc_matrix = repo_data.get("doc_matrix", ())
     if isinstance(raw_doc_matrix, dict):
         raw_doc_matrix = [raw_doc_matrix]
@@ -225,6 +237,7 @@ def load_config(repo_root: str | Path) -> Config:
     return Config(
         name=repo_section.get("name", repo_root.name),
         pack=pack,
+        language=language,
         excluded_prefixes=tuple(_key("excluded_prefixes", ())),
         numbered_docs=tuple(_key("numbered_docs", ())),
         authority_docs=tuple(_key("authority_docs", ())),

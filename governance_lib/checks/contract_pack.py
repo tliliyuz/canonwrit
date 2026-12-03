@@ -12,10 +12,11 @@ from ..context import CheckContext
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
     root = ctx.repo.root
+    language = ctx.config.language
 
     for spec in pack.managed_docs():
         try:
-            expected = pack.managed_doc_text(spec.path)
+            expected = pack.managed_doc_text(spec.path, language)
         except OSError as exc:
             failures.append(f"平台受管文档 {spec.path} 不可读：{exc}")
             continue
@@ -65,7 +66,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         except (OSError, UnicodeError):
             failures.append(f"{spec.doc} 无法读取")
             continue
-        key, expected = pack.render_section(spec)
+        key, expected = pack.render_section(spec, language)
         state = pack.block_state(text, key, expected)
         if state == "dangling":
             failures.append(

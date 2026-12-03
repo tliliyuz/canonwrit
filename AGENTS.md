@@ -41,6 +41,7 @@ governance-platform 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致�
 | 对外契约 | `docs/contracts/`（`README.md` 为索引） |
 | 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/SDD.md` |
 | 架构基线与最小实现的最小边界 | `docs/guides/ARCHITECTURE_BASELINE.md` |
+| 架构分层模式：可选模式、选型判据与声明方式 | `docs/guides/ARCHITECTURE_LAYERING.md` |
 | 前端交互基线：反馈、确认、数据容量、表单承载与状态覆盖 | `docs/guides/FRONTEND_INTERACTION.md` |
 | 汇报与沟通：消息意图判定、抽象层级、术语与标识符 | `docs/guides/COMMUNICATION.md` |
 | 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |

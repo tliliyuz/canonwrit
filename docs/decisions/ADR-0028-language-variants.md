@@ -2,10 +2,10 @@
 
 ## 元数据
 
-| 状态 | proposed |
+| 状态 | accepted |
 |---|---|
 | 日期 | 2026-12-03 |
-| 决策人 | 负责人（待裁决） |
+| 决策人 | 负责人 |
 | 相关决策 | [ADR-0007](ADR-0007-transport-manifest.md)、[ADR-0006](ADR-0006-entry-budget-and-standard-docs.md) |
 
 ## ADR 检查
@@ -144,3 +144,4 @@
 - 2026-12-03 创建（proposed）。负责人已确定覆盖范围（全量 33 单元）、语言语义
   （`init`/`adopt` 定档、`sync` 不换）、L0 规则随语言出英文变体，以及平台根 README
   出英文版；待裁决是否按本候选创建并接受 ADR。
+- 2026-12-03 负责人裁决 accepted；按本 ADR 实施与验收。

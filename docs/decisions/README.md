@@ -85,10 +85,9 @@
 | [ADR-0002](ADR-0002-time-conventions.md) | 时间与时区规范以可配置检查落地 | accepted |
 | [ADR-0003](ADR-0003-contract-packaging.md) | 治理契约随初始化打包并以检查防漂移 | accepted |
 | [ADR-0004](ADR-0004-init-scaffold-managed-blocks.md) | 初始化搭建完整治理骨架并按主题拆分受管块 | accepted |
-| [ADR-0005](ADR-0005-full-generic-rules-in-entry.md) | 入口文件承载完整通用规范并把审查命令纳入受管块 | accepted |
+| [ADR-0005](ADR-0005-full-generic-rules-in-entry.md) | 入口文件承载完整通用规范并把审查命令纳入受管块 | superseded |
 | [ADR-0006](ADR-0006-entry-budget-and-standard-docs.md) | 入口瘦身、通用标准文档化与入口预算门禁 | accepted |
 | [ADR-0007](ADR-0007-transport-manifest.md) | 以搬运清单作为治理分发的一等对象 | accepted |
-| [ADR-0008](ADR-0008-architecture-under-tech.md) | 架构文档统一归入 docs/tech/ | accepted |
 | [ADR-0009](ADR-0009-platform-self-holding-and-tiering.md) | 平台自持原则与交付物分档 | accepted |
 | [ADR-0010](ADR-0010-decision-record-cost-and-evaluability.md) | 决策记录补「代价与可评估性」 | accepted |
 | [ADR-0011](ADR-0011-adopt-existing-repos.md) | 存量仓接入用 adopt 自动化 | accepted |
@@ -98,12 +97,7 @@
 | [ADR-0015](ADR-0015-worktree-loop-as-managed-rule.md) | 分支与 worktree 闭环作为受管规范 | accepted |
 | [ADR-0016](ADR-0016-review-command-split.md) | 审查命令分层与反直觉审查 | accepted |
 | [ADR-0017](ADR-0017-fact-level-ownership.md) | 文档权威判定从变更级升级为事实级并闭环派生 | accepted |
-| [ADR-0018](ADR-0018-sync-eof-excludes.md) | sync 校正 end-of-file-fixer 受管排除清单 | accepted |
 | [ADR-0019](ADR-0019-frontend-interaction-baseline.md) | 前端交互基线作为受管规范 | accepted |
-| [ADR-0020](ADR-0020-governance-scope-correction.md) | 治理范围校正：环境骨架、业务周期边界与入口矩阵完整性 | accepted |
-| [ADR-0021](ADR-0021-sync-retires-same-origin-legacy.md) | sync 一次性退役同源存量脚本 | accepted |
-| [ADR-0022](ADR-0022-managed-section-unnumbered-headings.md) | 受管章节去编号化与宿主编号强制检查 | accepted |
-| [ADR-0023](ADR-0023-check-loop-hardening.md) | 检查闭环补强：遍历语义、权威类型、目录索引、引用域与环境键反向校验 | accepted |
 | [ADR-0024](ADR-0024-architecture-layering-guide.md) | 架构分层模式作为受管规范，只定义选项不替消费仓选型 | accepted |
 | [ADR-0025](ADR-0025-sync-content-baseline.md) | sync 内容基线：逐仓差异由机器对比而非会话记忆 | accepted |
 | [ADR-0026](ADR-0026-canonwrit-rename.md) | 项目定名 canonwrit 并分阶段迁移公开标识符 | accepted |

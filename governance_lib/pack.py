@@ -562,7 +562,7 @@ def init_repo(root: str | Path) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# 退役通道（ADR-0021）
+# 退役通道（ADR-0007）
 # ---------------------------------------------------------------------------
 
 RETIRE_HOOK_FILE = ".pre-commit-config.yaml"
@@ -627,8 +627,8 @@ def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
 def sync_repo(root: str | Path) -> list[str]:
     """平台更新后刷新受管内容，并输出相对上次 sync 的逐仓差异。
 
-    先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0021），再刷新受管
-    内容，并只校正受管排除清单（ADR-0018）。骨架文档与受管块之外的正文不改；
+    先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0007），再刷新受管
+    内容，并只校正受管排除清单（ADR-0011）。骨架文档与受管块之外的正文不改；
     `canonwrit.toml`（旧名 `governance.toml` 兼容读取）不改，仅当仓内只有旧名时
     输出迁移提示；受管标记就地迁移为新命名空间（ADR-0026）。仅把新增受管文档
     补入 `end-of-file-fixer` 的 exclude，保证 `contract_pack` 的逐字比对前提。
@@ -655,7 +655,7 @@ def sync_repo(root: str | Path) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# pre-commit 钩子排除（ADR-0018）
+# pre-commit 钩子排除（ADR-0011）
 # ---------------------------------------------------------------------------
 
 _HOOK_EXCLUDE_RE = re.compile(r"^(\s*)exclude:\s*(.*)$")
@@ -720,7 +720,7 @@ def ensure_managed_eof_exclude(text: str) -> tuple[str, bool, str | None]:
     """把受管路径并入 end-of-file-fixer 的 exclude；只增不减，幂等。
 
     返回 (新文本, 是否修改, 提示)。已有 exclude 覆盖全部受管路径时不改动；
-    格式无法安全合并时不改写并返回提示，交由人工处理（ADR-0018）。
+    格式无法安全合并时不改写并返回提示，交由人工处理（ADR-0011）。
     """
     entries = managed_exclude_entries()
     lines = text.split("\n")

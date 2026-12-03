@@ -45,7 +45,7 @@ def adopt_repo(root: str | Path) -> list[str]:
     actions.extend(init_repo(root))
     # init 会在治理基线 ADR 缺失时重写它；已重编过的仓删除重复副本，保证幂等。
     actions.extend(_drop_duplicate_baseline(root))
-    # 退役通道与 sync 共用（ADR-0021）：删除登记路径的同源旧脚本并移除引用钩子。
+    # 退役通道与 sync 共用（ADR-0007）：删除登记路径的同源旧脚本并移除引用钩子。
     actions.extend(retire_superseded(root))
     actions.extend(_merge_hooks(root))
     actions.extend(_converge_config(root))

@@ -31,7 +31,7 @@ governance adopt --repo <仓>
 
 - 注入 governance 三层钩子（`governance-commit-msg`、`governance-staged-fast`、
   `governance-verify`），id 已存在时跳过。
-- 同义钩子按 `policy/manifest.toml` 的 `[[retire]]` 退役登记移除（ADR-0021）：
+- 同义钩子按 `policy/manifest.toml` 的 `[[retire]]` 退役登记移除（ADR-0007）：
   `adopt` 复用 `sync` 的退役通道，删除登记路径的存量脚本并移除
   `.pre-commit-config.yaml` 中引用它的钩子条目；平台检查器的承接关系是本判定的
   唯一依据，不再单独维护同义名单。

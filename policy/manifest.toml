@@ -54,6 +54,10 @@ path = "docs/guides/ARCHITECTURE_BASELINE.md"
 source = "docs/guides/ARCHITECTURE_BASELINE.md"
 
 [[managed_doc]]
+path = "docs/guides/ARCHITECTURE_LAYERING.md"
+source = "docs/guides/ARCHITECTURE_LAYERING.md"
+
+[[managed_doc]]
 path = "docs/guides/FRONTEND_INTERACTION.md"
 source = "docs/guides/FRONTEND_INTERACTION.md"
 

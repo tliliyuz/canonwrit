@@ -24,7 +24,7 @@ SECTION_END_RE = re.compile(
     r"^<!--\s*(?:canonwrit|governance):section:[\w.-]+\s+end\s*-->\s*$"
 )
 ADR_TOKEN_RE = re.compile(r"ADR-[0-9]{4}")
-PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|governance-platform|canonwrit)\s*$")
+PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|platform|governance-platform|canonwrit)\s*$")
 STANDARD_DOC_DIRS = (
     "docs",
     "docs/contracts",

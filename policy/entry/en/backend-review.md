@@ -1,0 +1,15 @@
+## Backend review checklist
+
+The review has three layers, concluding layer by layer:
+
+- Implementation layer: whether behavior matches the acceptance criteria, external contracts, data definitions, and time conventions; do not redefine existing definitions, only report deviations. Focus on transaction boundaries, idempotency and retries, concurrency and locking, failure and rollback semantics, and the migration order and compatibility window of schema or data changes.
+- Architecture layer: whether this change damages structural quality. Check each item on the following list and conclude "pass / issue / not applicable" for each:
+  - Coupling and dependencies: module dependencies are one-way and acyclic; a single requirement's change stays within one module and does not cut across layers.
+  - God files and god classes: a single file or class that piles up multiple unrelated responsibilities (data access, business rules, interface protocol, and presentation mixed together) is reported, with a suggestion to split by responsibility; do not decide the split for the owner.
+  - Design of key mechanisms: paths triggered repeatedly, such as idempotency, retries, concurrency, and failure semantics, have an explicit design rather than relying on callers' discipline; when there is no design basis, report "missing specification".
+  - Use of design patterns: introduce a pattern only when it serves the immediate problem; abstraction layers that exist for the pattern's own sake, or interface layers reserved with only one implementation, are reported as over-engineering.
+  - Dead code: unreachable code, exported functions and classes with no callers, and old paths left behind after being replaced by a new implementation are reported with a suggestion to delete; commented-out business code is always reported.
+  - Not wired up: an interface or page exists but has no real caller, frontend events connect to throwaway scripts or mocks, or a configuration item is read by no one—check against the real-wiring criteria in ARCHITECTURE_BASELINE §4.
+  - Time and storage: storage and interfaces use UTC ISO 8601 absolute instants and timezone-aware time columns; the business timezone is converted only in the presentation layer and does not scatter through business logic.
+  - Data access boundary: database access goes only through the persistence layer declared by this repository; the aggregation definition and query construction have a single copy, and aggregation is not written into routers or the presentation layer.
+- Specification layer (counter-intuitive review): whether interface methods, status codes, idempotency semantics, pagination, error structures, and resource naming follow industry conventions; whether operational flows have hidden ordering, unexpected side effects, or unnecessary manual steps. When a specification fixes temporary compatibility, a past incident, or an implementation limit as long-term behavior, report a specification defect with an alternative even if both implementation and tests conform; let the owner decide, and do not change the design directly during review.

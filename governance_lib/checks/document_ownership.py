@@ -91,10 +91,20 @@ def _check_lines(
         if content is None:
             return
         head = "\n".join(content.split("\n")[:40])
-        if not _has_field(head, "适用范围"):
-            failures.append(f"{path} 缺少权威文档元数据「适用范围」")
-        if not _has_field(head, "不负责"):
-            failures.append(f"{path} 缺少权威文档元数据「不负责」")
+        scope_label, non_goal_label = BOUNDARY_LABELS.get(
+            config.language, BOUNDARY_LABELS["zh"]
+        )
+        if not _has_field(head, scope_label):
+            failures.append(f"{path} 缺少权威文档元数据「{scope_label}」")
+        if not _has_field(head, non_goal_label):
+            failures.append(f"{path} 缺少权威文档元数据「{non_goal_label}」")
+
+
+# 权威文档的边界元数据标签随语言（ADR-0028）。
+BOUNDARY_LABELS = {
+    "zh": ("适用范围", "不负责"),
+    "en": ("Scope", "Out of scope"),
+}
 
 
 def _has_field(head: str, label: str) -> bool:

@@ -46,7 +46,12 @@ def _execute(
     label: str,
 ) -> int:
     if config is None:
-        config = load_config(repo.root)
+        try:
+            config = load_config(repo.root)
+        except (OSError, ValueError) as exc:
+            if not quiet:
+                print(f"配置无法解析：{exc}", file=sys.stderr)
+            return 1
     from .pack import activate_platform_root
 
     activate_platform_root(repo.root)

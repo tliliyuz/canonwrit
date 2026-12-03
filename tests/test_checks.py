@@ -1706,7 +1706,7 @@ class PlatformSourceTest(BaseCase):
 
     def _init_with_local_policy(self) -> None:
         """目标仓自带平台清单与「本检出」的 policy 源（与模块默认内容不同）。"""
-        policy = self.root / "policy" / "entry"
+        policy = self.root / "policy" / "entry" / "zh"
         policy.mkdir(parents=True, exist_ok=True)
         (self.root / "policy" / "manifest.toml").write_text(
             (pack.PLATFORM_ROOT / "policy" / "manifest.toml").read_text(

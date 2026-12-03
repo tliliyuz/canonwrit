@@ -12,7 +12,7 @@ import tomllib
 from pathlib import Path
 
 from . import pack
-from .config import config_path, load_config
+from .config import DEFAULT_LANGUAGE, config_path, load_config
 from .pack import init_repo, retire_superseded
 
 # 存量仓常见的本地输出与工作副本目录：存在即加入 excluded_prefixes。
@@ -20,6 +20,14 @@ DETECTABLE_EXCLUSIONS = (".claude/worktree/", "out/", "artifacts/", "runs/")
 
 BASELINE_ADR_NAME = "ADR-0001-governance-baseline.md"
 CANDIDATES_FILE = ".governance-adopt-candidates.txt"
+
+# 入口重建的固定文本随语言（ADR-0028）。
+ENTRY_TITLE = {"zh": "# Agent 指南", "en": "# Agent Guide"}
+OWNER_HEADING = {"zh": "## 本仓专属", "en": "## Repository-specific"}
+OWNER_INTRO = {
+    "zh": "> 本节由 `canonwrit sync` 跳过，只写本仓差异。",
+    "en": "> `canonwrit sync` skips this section; keep only differences specific to this repository.",
+}
 
 COVERED_SIMILARITY = 0.7
 GRAY_SIMILARITY = 0.3
@@ -35,21 +43,23 @@ GOVERNANCE_LAYER = (
 )
 
 
-def adopt_repo(root: str | Path) -> list[str]:
+def adopt_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     """存量仓一次性接入；返回动作清单，空清单表示已接入且无改动。"""
     root = Path(root)
     pack.activate_platform_root(root)
     actions: list[str] = []
     candidates: list[str] = []
 
-    actions.extend(init_repo(root))
+    actions.extend(init_repo(root, language))
+    # init 会按 --lang 生成配置；已有配置则沿用 owner 声明，后续步骤统一以配置为准。
+    language = load_config(root).language
     # init 会在治理基线 ADR 缺失时重写它；已重编过的仓删除重复副本，保证幂等。
     actions.extend(_drop_duplicate_baseline(root))
     # 退役通道与 sync 共用（ADR-0007）：删除登记路径的同源旧脚本并移除引用钩子。
     actions.extend(retire_superseded(root))
-    actions.extend(_merge_hooks(root))
-    actions.extend(_converge_config(root))
-    actions.extend(_rebuild_entry(root, candidates))
+    actions.extend(_merge_hooks(root, language))
+    actions.extend(_converge_config(root, language))
+    actions.extend(_rebuild_entry(root, candidates, language))
     actions.extend(_renumber_baseline_adr(root, candidates))
     _write_candidates(root, candidates)
     return actions
@@ -75,7 +85,21 @@ def _drop_duplicate_baseline(root: Path) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _merge_hooks(root: Path) -> list[str]:
+HOOK_NAMES = {
+    "zh": (
+        "治理提交信息（tier 1）",
+        "治理暂存区快速检查（tier 2）",
+        "治理批量终验（tier 3）",
+    ),
+    "en": (
+        "Governance commit message (tier 1)",
+        "Governance staged fast checks (tier 2)",
+        "Governance full verification (tier 3)",
+    ),
+}
+
+
+def _merge_hooks(root: Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     path = root / ".pre-commit-config.yaml"
     if not path.exists():
         return []
@@ -90,7 +114,7 @@ def _merge_hooks(root: Path) -> list[str]:
         actions.append(f"移除 {removed} 个与平台同义的存量钩子")
 
     if "governance-commit-msg" not in updated:
-        updated = _inject_governance_hooks(updated)
+        updated = _inject_governance_hooks(updated, language)
         actions.append("注入 governance 三层钩子")
 
     updated, excluded, warning = pack.ensure_managed_eof_exclude(updated)
@@ -106,22 +130,25 @@ def _merge_hooks(root: Path) -> list[str]:
     return actions
 
 
-def _inject_governance_hooks(text: str) -> str:
-    block = """      - id: governance-commit-msg
-        name: 治理提交信息（tier 1）
+def _inject_governance_hooks(text: str, language: str = DEFAULT_LANGUAGE) -> str:
+    commit_name, staged_name, verify_name = HOOK_NAMES.get(
+        language, HOOK_NAMES["zh"]
+    )
+    block = f"""      - id: governance-commit-msg
+        name: {commit_name}
         entry: python -m governance_lib commit-msg
         language: system
         stages: [commit-msg]
 
       - id: governance-staged-fast
-        name: 治理暂存区快速检查（tier 2）
+        name: {staged_name}
         entry: python -m governance_lib check --staged --fast
         language: system
         pass_filenames: false
         stages: [pre-commit]
 
       - id: governance-verify
-        name: 治理批量终验（tier 3）
+        name: {verify_name}
         entry: python -m governance_lib verify
         language: system
         pass_filenames: false
@@ -153,13 +180,17 @@ def _exclude_ruff_hooks_dir(text: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _converge_config(root: Path) -> list[str]:
+def _converge_config(root: Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     path = config_path(root)
     if path is None:
         return []
     text = path.read_text(encoding="utf-8")
     updated = text
     actions: list[str] = []
+
+    updated, lang_changed = _ensure_language(updated, language)
+    if lang_changed:
+        actions.append(f"顶层 language 声明为 {language}")
 
     detected = _detect_pack(root)
     updated, pack_changed = _set_repo_value(updated, "pack", detected)
@@ -237,6 +268,20 @@ def _set_repo_value(text: str, key: str, value: str) -> tuple[str, bool]:
     return text[: section.start()] + body + text[section.end() :], body != section.group(0)
 
 
+def _ensure_language(text: str, language: str) -> tuple[str, bool]:
+    """配置缺 language 顶层键时补上；已有该键则不动（owner 所有，不静默改写）。"""
+    if re.search(r"(?m)^language\s*=", text):
+        return text, False
+    line = f'language = "{language}"'
+    lines = text.split("\n")
+    for index, current in enumerate(lines):
+        if current.lstrip().startswith("["):
+            lines.insert(index, line)
+            lines.insert(index + 1, "")
+            return "\n".join(lines), True
+    return text.rstrip("\n") + "\n" + line + "\n", True
+
+
 def _render_pack_layers(pack_name: str) -> str:
     pack_path = pack.active_platform_root() / "packs" / f"{pack_name}.toml"
     data = tomllib.loads(pack_path.read_text(encoding="utf-8"))
@@ -287,16 +332,19 @@ def _append_excluded_prefixes(text: str, prefixes: list[str]) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
+def _rebuild_entry(
+    root: Path, candidates: list[str], language: str = DEFAULT_LANGUAGE
+) -> list[str]:
     path = root / "AGENTS.md"
     if not path.exists():
         return []
     text = path.read_text(encoding="utf-8")
+    owner_heading = OWNER_HEADING.get(language, OWNER_HEADING["zh"])
     try:
         has_intro = pack.find_block(text, "intro") is not None
     except ValueError:
         has_intro = False
-    if has_intro and "## 本仓专属" in text:
+    if has_intro and owner_heading in text:
         return []
 
     config = load_config(root)
@@ -304,14 +352,14 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
     owner_blocks = _owner_blocks(text, corpus, candidates)
     owner = "\n\n".join(owner_blocks).strip()
 
-    owner_body = owner if owner else "- 无。"
-    owner_section = (
-        "## 本仓专属\n\n> 本节由 `canonwrit sync` 跳过，只写本仓差异。\n\n" + owner_body
-    )
+    owner_body = owner if owner else "- 无。" if language == "zh" else "- None."
+    owner_intro = OWNER_INTRO.get(language, OWNER_INTRO["zh"])
+    owner_section = f"{owner_heading}\n\n{owner_intro}\n\n" + owner_body
     blocks = "\n\n".join(
         pack.render_block(topic, config) for topic in pack.ENTRY_TOPICS
     )
-    content = f"# Agent 指南\n\n{blocks}\n\n{owner_section}"
+    title = ENTRY_TITLE.get(language, ENTRY_TITLE["zh"])
+    content = f"{title}\n\n{blocks}\n\n{owner_section}"
 
     owner_lines = len(owner_section.splitlines())
     if owner_lines > config.entry_max_owner_lines:
@@ -332,7 +380,7 @@ def _rebuild_entry(root: Path, candidates: list[str]) -> list[str]:
 
 def _platform_corpus(config) -> str:
     return "\n".join(pack.managed_blocks(config=config)) + "\n" + "\n".join(
-        pack.managed_doc_text(spec.path) for spec in pack.managed_docs()
+        pack.managed_doc_text(spec.path, config.language) for spec in pack.managed_docs()
     )
 
 

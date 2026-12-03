@@ -14,6 +14,8 @@
 三个审查命令各查一层，不重复展开：后端用 `/backend-review`，前端用 `/frontend-review`，文档用 `/doc-review`。三者都执行反直觉审查：规范缺陷按 DOCUMENT_GOVERNANCE §6 输出裁决候选，不与实现缺陷混计。跨层改动按主要风险选择命令；确有跨层影响时在结论中说明，不把其他命令的清单复制进来。
 
 文档审查同时核对事实级归属：新增事实是否按其事实类落在唯一权威文档，是否把组件形态、视觉取值、测试方法等跨类事实误塞进入口文档；新建权威文档是否按 `DOCUMENT_GOVERNANCE` §7.2 交付四件套。发现越界按规范缺陷报告，附证据与归属建议。
+
+核对 ADR 门禁证据：本仓存在 `docs/decisions/`（或 `canonwrit.toml` 登记了决策目录）时，规格评审没有 ADR 检查结果时阻止进入验收测试设计；审查发现明显命中触发清单却没有 ADR、修订或豁免记录时作为阻断问题。未命中必须有 `ADR 检查 1–8：否` 记录，只写「无需 ADR」不满足要求。
 <!-- canonwrit:review-common end -->
 
 <!-- canonwrit:backend-review begin -->

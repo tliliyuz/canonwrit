@@ -73,6 +73,59 @@ class RunnerTest(BaseCase):
         self.assertEqual(exit_code, 0)
 
 
+class Tier2DriftTest(BaseCase):
+    """tier 2 只阻塞与变更相关的仓库自身违规；平台受管漂移降级为警告（ADR-0001 修订）。"""
+
+    def _drifted_doc_repo(self) -> Repo:
+        repo = self.clean_repo()
+        doc = self.root / "docs/contracts/governance-toml.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n本地漂移。\n", encoding="utf-8"
+        )
+        return repo
+
+    def test_staged_fast_warns_on_managed_doc_drift(self) -> None:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            exit_code = staged_fast(self._drifted_doc_repo(), staged=["src/service.py"])
+        output = stderr.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("[警告][contract_pack]", output)
+        self.assertIn("canonwrit sync", output)
+        self.assertIn("暂存区快速检查通过", stdout.getvalue())
+
+    def test_staged_fast_warns_on_missing_managed_section(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        text = doc.read_text(encoding="utf-8")
+        stripped = re.sub(
+            r"<!-- canonwrit:section:verification begin -->.*?"
+            r"<!-- canonwrit:section:verification end -->\n?",
+            "",
+            text,
+            flags=re.DOTALL,
+        )
+        self.assertNotEqual(stripped, text)
+        doc.write_text(stripped, encoding="utf-8")
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            exit_code = staged_fast(repo, staged=["src/service.py"])
+        output = stderr.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("[警告][manifest_complete]", output)
+        self.assertIn("缺少受管章节", output)
+
+    def test_verify_still_blocks_managed_doc_drift(self) -> None:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            exit_code = verify(self._drifted_doc_repo())
+        output = stderr.getvalue()
+        self.assertEqual(exit_code, 1)
+        self.assertIn("[contract_pack]", output)
+        self.assertNotIn("[警告][contract_pack]", output)
+
+
 class EntrypointsTest(BaseCase):
     def test_divergent_entrypoints_fail(self) -> None:
         repo = self.violating_repo()

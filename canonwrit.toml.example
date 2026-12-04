@@ -1,8 +1,8 @@
-# canonwrit 平台仓库配置（L2 仓库事实，文件名 canonwrit.toml；旧名 governance.toml 兼容回退）。
+# canonwrit 平台仓库配置（L2 仓库事实，文件名 canonwrit.toml）。
 # init 生成的初稿，之后按本仓调整。
 # 三层：L0 基线规则（policy/）为文本约束；L1 技术包（packs/<pack>.toml）
 # 提供工具链与原子层默认值；本文件是 L2 仓库事实，覆盖同名键。
-# 键的完整语义见 docs/contracts/governance-toml.md（init 会一并打包到消费仓）。
+# 键的完整语义见 docs/contracts/canonwrit-toml.md（init 会一并打包到消费仓）。
 #
 # 顶层键必须出现在任何 [段] 之前（TOML 规则）。
 

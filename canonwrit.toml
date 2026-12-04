@@ -12,7 +12,7 @@ authority_docs = [
     "docs/tech/ENVIRONMENT.md",
     "docs/guides/DEVELOPMENT.md",
     "docs/guides/WORKTREE.md",
-    "docs/contracts/governance-toml.md",
+    "docs/contracts/canonwrit-toml.md",
     "docs/decisions/README.md",
 ]
 history_docs = ["docs/CHANGELOG.md"]
@@ -45,7 +45,7 @@ allow_paths = ["governance_lib/checks/time_conventions.py"]
 
 [[atomic.layer]]
 name = "config"
-patterns = ["canonwrit.toml", "governance.toml", "governance.toml.example", "VERSION", "pyproject.toml", ".env.example"]
+patterns = ["canonwrit.toml", "canonwrit.toml.example", "VERSION", "pyproject.toml", ".env.example"]
 
 [[atomic.layer]]
 name = "tooling"

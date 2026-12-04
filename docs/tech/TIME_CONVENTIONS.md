@@ -5,7 +5,7 @@
 
 本文件定义时间处理的两条轴：存储与接口使用 UTC 绝对时刻，业务与展示按仓库声明的
 `business_timezone` 统一格式化。配置键见
-[治理配置契约](../contracts/governance-toml.md)，文档写法见
+[治理配置契约](../contracts/canonwrit-toml.md)，文档写法见
 [DOCUMENT_GOVERNANCE](../guides/DOCUMENT_GOVERNANCE.md)。
 
 ## 1. 存储与接口

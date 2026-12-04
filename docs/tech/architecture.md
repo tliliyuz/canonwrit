@@ -11,7 +11,7 @@
 |---|---|---|
 | L0 基线 | 平台 `policy/`（`manifest.toml` 与规则文本） | 所有仓共同遵守的文本规则与分发清单，不可按仓裁剪 |
 | L1 技术包 | `packs/<pack>.toml` | 工具链命令与原子层默认值，按技术栈选择 |
-| L2 仓库事实 | `canonwrit.toml`（旧名 `governance.toml` 兼容回退） | 排除前缀、编号文档、权威文档、层覆盖等差异 |
+| L2 仓库事实 | `canonwrit.toml` | 排除前缀、编号文档、权威文档、层覆盖等差异 |
 
 ## 2. 组件
 
@@ -67,7 +67,7 @@ python <治理平台路径>/governance.py verify
 `policy/manifest.toml` 是分发内容的唯一清单（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）。`init` 与 `sync` 按清单把
 四类内容写进消费仓：
 
-- A 类，整份逐字：[治理配置契约](../contracts/governance-toml.md)、`docs/guides/SDD.md`、
+- A 类，整份逐字：[治理配置契约](../contracts/canonwrit-toml.md)、`docs/guides/SDD.md`、
   `docs/guides/ARCHITECTURE_BASELINE.md`、`docs/guides/COMMUNICATION.md`、
   `docs/guides/WORKTREE.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、
   `docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、

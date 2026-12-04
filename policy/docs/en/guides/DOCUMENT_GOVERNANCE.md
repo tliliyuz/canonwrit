@@ -113,8 +113,9 @@ Document arbitration candidate
 - Owner ruling: pending
 ```
 
-A valid ruling must explicitly reply with one of: `implementation obeys the specification: <reason>`, `approve specification change: <option and reason>`, or, per ADR governance, `create ADR` / `revise ADR-NNNN: <option and reason>` / `exempt ADR: <reason>` / `no ADR matched: <reason>`.
-Ordinary implementation authorization such as "continue" or "okay" cannot replace the document ruling when a conflict exists.
+A valid ruling only needs to name the selected option or course of action; wording is free and may be terse: for example, "yes, option 1" selects option 1, and "implementation obeys the specification, because ..." selects the former; no fixed phrasing or template is required.
+Replying only "yes", "okay", "continue", or a bare link without naming an option does not constitute a ruling when several options exist.
+The same applies to ADRs: name which ADR to create or revise, or that it is exempt, and keep pausing when the reply is ambiguous.
 
 ## 7. Redundancy, length, and authoritative document derivation
 

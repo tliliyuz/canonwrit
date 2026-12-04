@@ -28,22 +28,7 @@
 
 ## 工作原理
 
-```mermaid
-flowchart TB
-    subgraph repo["你的每个业务仓库"]
-        D["标准文档 + AI Agent 入口"]
-        F["canonwrit.toml<br/>只写本仓差异"]
-        H["git hooks<br/>commit-msg / pre-commit / pre-push"]
-    end
-    subgraph platform["canonwrit 平台仓库"]
-        P["规范文本 + 分发清单<br/>policy/"]
-        K["技术栈模板<br/>packs/"]
-        C["12 项检查器<br/>governance_lib/"]
-    end
-    P -- "init / sync 写入" --> D
-    K -- "init 生成配置初稿" --> F
-    H -- "提交 / 推送时调用" --> C
-```
+![canonwrit 架构图](docs/assets/canonwrit-architecture.svg)
 
 规则只有一份，住在平台仓库；业务仓库不复制规则文本，只通过 `canonwrit.toml` 声明差异（如排除哪些目录、业务时区是什么）。工具链与目录默认值按技术栈选择，内置 `python-service`、`python-vue`、`ts-monorepo` 三种模板。
 

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" role="img" aria-labelledby="title desc">
+  <title id="title">canonwrit 架构图</title>
+  <desc id="desc">canonwrit 平台把共享规范、技术栈模板与各仓库自身事实组合起来，向业务仓库分发文档与钩子，并在提交与推送的三个阶段运行检查。</desc>
+  <defs>
+    <linearGradient id="header" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#172554"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+    <linearGradient id="platform" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eff6ff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient>
+    <linearGradient id="product" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecfdf5"/><stop offset="1" stop-color="#d1fae5"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0f172a" flood-opacity="0.12"/></filter>
+    <marker id="blueArrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#2563eb"/></marker>
+    <marker id="greenArrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#059669"/></marker>
+    <marker id="slateArrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#64748b"/></marker>
+    <style>
+      .font { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .title { font-size: 40px; font-weight: 750; letter-spacing: -0.02em; }
+      .subtitle { font-size: 19px; font-weight: 450; }
+      .section { font-size: 22px; font-weight: 750; }
+      .eyebrow { font-size: 13px; font-weight: 750; letter-spacing: 0.12em; }
+      .cardTitle { font-size: 19px; font-weight: 750; }
+      .body { font-size: 16px; font-weight: 550; }
+      .small { font-size: 14px; font-weight: 500; }
+      .tiny { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; }
+      .dark { fill: #0f172a; } .muted { fill: #475569; } .blue { fill: #1d4ed8; }
+      .green { fill: #047857; } .white { fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="1040" fill="#f8fafc"/>
+  <rect x="40" y="32" width="1520" height="150" rx="28" fill="url(#header)" filter="url(#shadow)"/>
+  <text x="88" y="91" class="font title white">canonwrit</text>
+  <text x="88" y="130" class="font subtitle" fill="#bfdbfe">一套共享规则，各仓只声明差异，提交与推送全程守门</text>
+  <text x="1508" y="91" text-anchor="end" class="font eyebrow" fill="#93c5fd">架构总览</text>
+  <text x="1508" y="130" text-anchor="end" class="font small" fill="#dbeafe">L0 基线  ·  L1 技术包  ·  L2 仓库事实</text>
+
+  <text x="64" y="238" class="font section dark">1. 组装平台</text>
+  <text x="64" y="270" class="font small muted">唯一的规则来源与各仓库声明的差异组合在一起。</text>
+
+  <rect x="64" y="302" width="410" height="338" rx="24" fill="url(#platform)" stroke="#bfdbfe" stroke-width="2"/>
+  <text x="96" y="348" class="font eyebrow blue">平台仓库</text>
+  <text x="96" y="385" class="font cardTitle dark">共享规则源</text>
+  <rect x="96" y="412" width="346" height="62" rx="14" fill="#ffffff" stroke="#bfdbfe"/>
+  <circle cx="122" cy="443" r="14" fill="#2563eb"/><text x="122" y="448" text-anchor="middle" class="font tiny white">L0</text>
+  <text x="150" y="439" class="font body dark">policy/</text><text x="150" y="460" class="font small muted">规范文本 + 分发清单</text>
+  <rect x="96" y="490" width="346" height="62" rx="14" fill="#ffffff" stroke="#bfdbfe"/>
+  <circle cx="122" cy="521" r="14" fill="#3b82f6"/><text x="122" y="526" text-anchor="middle" class="font tiny white">L1</text>
+  <text x="150" y="517" class="font body dark">packs/</text><text x="150" y="538" class="font small muted">技术栈默认值</text>
+  <rect x="96" y="568" width="346" height="48" rx="14" fill="#dbeafe"/>
+  <text x="122" y="598" class="font small blue">governance_lib/</text><text x="282" y="598" class="font small muted">12 项检查器 + 执行器</text>
+
+  <rect x="584" y="302" width="432" height="338" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" filter="url(#shadow)"/>
+  <text x="616" y="348" class="font eyebrow blue">CANONWRIT 命令行</text>
+  <text x="616" y="385" class="font cardTitle dark">组装与分发</text>
+  <rect x="616" y="412" width="368" height="60" rx="14" fill="#eff6ff"/>
+  <text x="642" y="449" class="font body blue">配置合并</text><text x="804" y="449" class="font small muted">L1 + L2 → 配置</text>
+  <rect x="616" y="488" width="368" height="60" rx="14" fill="#eff6ff"/>
+  <text x="642" y="514" class="font body blue">init / adopt / sync</text><text x="642" y="536" class="font small muted">生成骨架、合并、刷新</text>
+  <rect x="616" y="564" width="368" height="52" rx="14" fill="#dbeafe"/>
+  <text x="642" y="596" class="font body blue">check / verify</text><text x="808" y="596" class="font small muted">暂存区或全量扫描</text>
+
+  <rect x="1126" y="302" width="410" height="338" rx="24" fill="url(#product)" stroke="#a7f3d0" stroke-width="2"/>
+  <text x="1158" y="348" class="font eyebrow green">业务仓库</text>
+  <text x="1158" y="385" class="font cardTitle dark">本仓事实</text>
+  <rect x="1158" y="412" width="346" height="62" rx="14" fill="#ffffff" stroke="#a7f3d0"/>
+  <circle cx="1184" cy="443" r="14" fill="#059669"/><text x="1184" y="448" text-anchor="middle" class="font tiny white">L2</text>
+  <text x="1212" y="439" class="font body dark">canonwrit.toml</text><text x="1212" y="460" class="font small muted">排除目录、时区、权威文档</text>
+  <rect x="1158" y="490" width="346" height="62" rx="14" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="1184" y="516" class="font body green">生成内容</text><text x="1184" y="538" class="font small muted">标准文档 + AGENTS.md + CLAUDE.md</text>
+  <rect x="1158" y="568" width="346" height="48" rx="14" fill="#d1fae5"/>
+  <text x="1184" y="598" class="font small green">.pre-commit-config.yaml</text><text x="1395" y="598" class="font small muted">三层钩子</text>
+
+  <path d="M474 465 H574" stroke="#2563eb" stroke-width="4" fill="none" marker-end="url(#blueArrow)"/>
+  <text x="524" y="448" text-anchor="middle" class="font tiny blue">规则源</text>
+  <path d="M1016 465 H1116" stroke="#059669" stroke-width="4" fill="none" marker-end="url(#greenArrow)"/>
+  <text x="1066" y="448" text-anchor="middle" class="font tiny green">init / sync</text>
+
+  <text x="64" y="762" class="font section dark">2. 守住上线之路</text>
+  <text x="64" y="794" class="font small muted">同一套检查同时服务本地提交与 CI，每道关卡的检查范围逐级扩大。</text>
+  <rect x="64" y="826" width="1472" height="150" rx="24" fill="#0f172a" filter="url(#shadow)"/>
+  <text x="100" y="868" class="font eyebrow" fill="#93c5fd">三层 GIT 钩子门禁</text>
+  <line x1="252" y1="913" x2="1378" y2="913" stroke="#475569" stroke-width="4"/>
+  <circle cx="252" cy="913" r="12" fill="#60a5fa"/><circle cx="810" cy="913" r="12" fill="#34d399"/><circle cx="1378" cy="913" r="12" fill="#fbbf24"/>
+  <text x="252" y="898" text-anchor="middle" class="font body white">commit-msg</text><text x="252" y="944" text-anchor="middle" class="font small" fill="#cbd5e1">提交信息格式</text>
+  <text x="810" y="898" text-anchor="middle" class="font body white">pre-commit</text><text x="810" y="944" text-anchor="middle" class="font small" fill="#cbd5e1">暂存区快检</text>
+  <text x="1378" y="898" text-anchor="middle" class="font body white">pre-push / CI</text><text x="1378" y="944" text-anchor="middle" class="font small" fill="#cbd5e1">全量终验</text>
+  <path d="M800 826 V650" stroke="#64748b" stroke-width="3" stroke-dasharray="8 8" fill="none" marker-end="url(#slateArrow)"/>
+  <text x="816" y="742" class="font tiny muted">钩子调用 check / verify</text>
+</svg>

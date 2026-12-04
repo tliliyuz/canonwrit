@@ -1,6 +1,6 @@
 # /frontend-review — 前端审查
 
-按本文件审查当前分支或用户指定范围的前端改动，输出有证据的分级问题清单。后端与文档分别用 `/backend-review`、`/doc-review`。`review-common` 与 `frontend-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。
+按本文件审查当前分支或用户指定范围的前端改动，输出有证据的分级问题清单。后端与文档分别用 `/backend-review`、`/doc-review`。`review-common` 与 `frontend-review` 主题块由 `canonwrit sync` 维护，块之外的「本仓专属检查项」归本仓所有。
 
 <!-- canonwrit:review-common begin -->
 ## 审查原则
@@ -54,7 +54,7 @@
 
 ## 本仓专属检查项
 
-> 本节归本仓所有，`governance sync` 不触碰。
+> 本节归本仓所有，`canonwrit sync` 不触碰。
 
 ### 模块与权威文档
 

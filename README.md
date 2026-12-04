@@ -80,7 +80,7 @@ tests/            验收测试
 ## 文档
 
 - [架构说明](docs/tech/architecture.md)：分层、组件职责与钩子模型
-- [配置契约](docs/contracts/governance-toml.md)：`canonwrit.toml` 全部键的语义与默认值
+- [配置契约](docs/contracts/canonwrit-toml.md)：`canonwrit.toml` 全部键的语义与默认值
 - [开发指南](docs/guides/DEVELOPMENT.md)：平台自身的开发环境与验证矩阵
 - [决策记录](docs/decisions/README.md)：重要取舍的 ADR 索引
 - [变更记录](docs/CHANGELOG.md)

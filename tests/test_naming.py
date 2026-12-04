@@ -1,4 +1,4 @@
-"""命名迁移：CLI 同时暴露旧命令与 canonwrit 别名。"""
+"""命名迁移：CLI 只暴露 canonwrit 主命令，旧别名已退役（ADR-0026 阶段三）。"""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from pathlib import Path
 
 
 class NamingTest(unittest.TestCase):
-    def test_cli_exposes_brand_and_legacy_entry_points(self) -> None:
+    def test_cli_exposes_only_canonwrit_entry_point(self) -> None:
         root = Path(__file__).resolve().parents[1]
         data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
         scripts = data["project"]["scripts"]
-        self.assertEqual(scripts.get("governance"), "governance_lib.cli:main")
         self.assertEqual(scripts.get("canonwrit"), "governance_lib.cli:main")
+        self.assertNotIn("governance", scripts)
 
 
 if __name__ == "__main__":

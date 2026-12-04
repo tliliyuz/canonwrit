@@ -78,7 +78,7 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
 |---|---|---|
 | 阶段一（本次） | 展示名、`canonwrit` 命令别名、生成文本品牌、仓库远端与本地目录改名；模块名、配置名与受管标记不动 | 两个命令入口均可用；全量测试与 `verify` 通过 |
 | 阶段二（下次 `sync` 周期） | 配置优先读 `canonwrit.toml`、回退 `governance.toml`；`init`/`adopt` 只生成新名；受管标记双识别并就地迁移；ADR 引用前缀接受 `canonwrit`；钩子与文档主命令切换为新名 | 全部消费仓完成一次 `sync` 与 `verify`；旧名回退测试通过 |
-| 阶段三（退役） | 移除旧配置名回退、旧标记识别与 `governance` 命令别名 | 消费仓无旧名引用；拒绝旧写法的测试通过 |
+| 阶段三（本次，退役） | 移除旧配置名回退、旧标记识别与 `governance` 命令别名；契约文档改名为 `docs/contracts/canonwrit-toml.md`，示例配置改名为 `canonwrit.toml.example` | 消费仓无旧名引用；拒绝旧写法的测试通过 |
 
 阶段一不改变 `python -m governance_lib`，因为 `hook_wiring` 与消费仓既有钩子都依赖该
 模块入口。模块名与分发名是否改为 `canonwrit`，在阶段二结束后以独立 ADR 裁决，避免把
@@ -133,3 +133,9 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
 
 - 2026-12-03 创建。负责人选定 `canonwrit`，并裁决分阶段改名、仓库远端与本地目录同步
   改名。
+- 2026-12-04 阶段三执行。负责人裁决阶段三范围一并包含契约文档改名：`governance-toml.md`
+  → `canonwrit-toml.md`（zh 原件与 `policy/docs/en` 译本同步），示例配置
+  `governance.toml.example` → `canonwrit.toml.example`。旧配置名回退、旧标记识别与
+  `governance` 命令别名退役；`init`/`sync` 在受管宿主或章节文档仍含旧命名空间标记时
+  直接报错，不自动追加重复块。模块名 `governance_lib`、分发名 `governance-platform`、
+  根脚本 `governance.py` 与 `.governance-syncstate.json` 仍留待独立 ADR 裁决。

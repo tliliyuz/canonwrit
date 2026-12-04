@@ -1,4 +1,4 @@
-"""`canonwrit` 命令行实现（阶段二期间 `governance` 别名仍可用）。"""
+"""`canonwrit` 命令行实现。"""
 
 from __future__ import annotations
 

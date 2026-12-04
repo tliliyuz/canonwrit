@@ -14,11 +14,9 @@ from pathlib import Path
 from .. import pack, scaffold
 from ..context import CheckContext
 
-# 受管标记双识别（ADR-0026 阶段二）：新名与旧名都算已登记，迁移窗口内不误报。
-BLOCK_RE = re.compile(r"<!-- (?:canonwrit|governance):([a-z0-9:-]+) begin -->")
-SECTION_RE = re.compile(
-    r"<!-- (?:canonwrit|governance):section:([a-z0-9-]+) begin -->"
-)
+# 受管标记只识别新命名空间（ADR-0026 阶段三）：旧名视为普通正文，不算已登记。
+BLOCK_RE = re.compile(r"<!-- canonwrit:([a-z0-9:-]+) begin -->")
+SECTION_RE = re.compile(r"<!-- canonwrit:section:([a-z0-9-]+) begin -->")
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:

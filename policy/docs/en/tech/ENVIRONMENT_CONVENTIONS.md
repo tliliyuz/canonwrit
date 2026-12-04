@@ -5,7 +5,7 @@
 | Scope | Key registration, on-disk storage, and by-name reference of sensitive values |
 | Out of scope | Concrete key names and the list of readers; see each repository's `docs/tech/ENVIRONMENT.md` |
 
-This document constrains the full path of a sensitive value from "being provided" to "being referenced": the value is a long-term project fact, must be written to the local `.env` within the same session, and afterwards is referenced only by name and does not disappear with the session or command. Configuration keys are in the [governance configuration contract](../contracts/governance-toml.md).
+This document constrains the full path of a sensitive value from "being provided" to "being referenced": the value is a long-term project fact, must be written to the local `.env` within the same session, and afterwards is referenced only by name and does not disappear with the session or command. Configuration keys are in the [governance configuration contract](../contracts/canonwrit-toml.md).
 
 ## 1. Key registration
 

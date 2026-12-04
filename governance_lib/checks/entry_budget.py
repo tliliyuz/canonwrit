@@ -12,7 +12,7 @@ from ..context import CheckContext
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
 # 块外唯一允许的二级标题随仓声明语言（ADR-0028）。
 OWNER_HEADING = {"zh": "## 本仓专属", "en": "## Repository-specific"}
-BLOCK_PREFIXES = ("<!-- canonwrit:", "<!-- governance:")
+BLOCK_PREFIXES = ("<!-- canonwrit:",)
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:

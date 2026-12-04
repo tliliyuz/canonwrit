@@ -80,7 +80,7 @@ tests/            Acceptance tests
 ## Documentation
 
 - [Architecture](docs/tech/architecture.md): layering, component responsibilities, and the hook model
-- [Configuration contract](docs/contracts/governance-toml.md): semantics and defaults of every `canonwrit.toml` key
+- [Configuration contract](docs/contracts/canonwrit-toml.md): semantics and defaults of every `canonwrit.toml` key
 - [Development guide](docs/guides/DEVELOPMENT.md): the platform's own development environment and verification matrix
 - [Decision records](docs/decisions/README.md): index of ADRs for important trade-offs
 - [Change log](docs/CHANGELOG.md)

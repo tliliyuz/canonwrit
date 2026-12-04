@@ -7,8 +7,8 @@
 - D 类检查器：由平台执行，消费仓不再复制脚本。
 
 入口短文本来自 `policy/entry/*.md`，渲染成 `AGENTS.md` / `CLAUDE.md` 的主题块；
-代码里不再枚举受管内容。`canonwrit.toml`（旧名 `governance.toml` 兼容回退）由
-owner 维护，init 只在两种配置名都不存在时生成新名初稿。
+代码里不再枚举受管内容。`canonwrit.toml` 由 owner 维护，init 只在该文件不存在时
+生成初稿；旧配置名 `governance.toml` 已于 ADR-0026 阶段三退役。
 """
 
 from __future__ import annotations
@@ -29,13 +29,12 @@ from .config import (
     doc_matrix_errors,
     load_config,
     normalize_doc_matrix_path,
-    uses_legacy_config_only,
 )
 from .hooks import emit_pre_commit
 
 PLATFORM_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_FILE = PLATFORM_ROOT / "policy" / "manifest.toml"
-CONTRACT_DOC = "docs/contracts/governance-toml.md"
+CONTRACT_DOC = "docs/contracts/canonwrit-toml.md"
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
 COMMAND_DIR = ".claude/commands/"
 LEGACY_REVIEW_DOC = ".claude/commands/review.md"
@@ -48,10 +47,11 @@ LEGACY_REVIEW_INTRO = (
 MIGRATED_REVIEW_DOC = ".claude/commands/backend-review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
 GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
-EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
+EXAMPLE_CONFIG = PLATFORM_ROOT / "canonwrit.toml.example"
 DOC_MATRIX_TOPIC = "doc-matrix"
-# 受管块标记命名空间（ADR-0026 阶段二）：下发用新名，识别兼容旧名并就地迁移。
-MARKER_NAMESPACES = ("canonwrit", "governance")
+# 受管块标记命名空间（ADR-0026 阶段三）：只识别新名；旧名只用于一次性旧审查迁移。
+MARKER_NAMESPACE = "canonwrit"
+RETIRED_MARKER_NAMESPACE = "governance"
 DOC_MATRIX_OWNER_MARKER = "<!-- canonwrit:doc-matrix:owner -->"
 
 
@@ -344,7 +344,7 @@ def render_block(topic: str, config: Config | None = None) -> str:
     text = entry_text(topic, language)
     if topic == DOC_MATRIX_TOPIC:
         text = _render_doc_matrix(text, config, language)
-    ns = MARKER_NAMESPACES[0]
+    ns = MARKER_NAMESPACE
     begin = f"<!-- {ns}:{topic} begin -->"
     end = f"<!-- {ns}:{topic} end -->"
     return f"{begin}\n{text}\n{end}"
@@ -484,7 +484,7 @@ def render_section(
 ) -> tuple[str, str]:
     """B 类受管章节的块名与期望文本。"""
     key = f"section:{spec.topic}"
-    ns = MARKER_NAMESPACES[0]
+    ns = MARKER_NAMESPACE
     return key, f"<!-- {ns}:{key} begin -->\n{section_text(spec, language)}\n<!-- {ns}:{key} end -->"
 
 
@@ -505,25 +505,25 @@ def section_docs() -> tuple[str, ...]:
 # ---------------------------------------------------------------------------
 
 
-def find_block(text: str, key: str) -> tuple[int, int] | None:
+def find_block(
+    text: str, key: str, namespace: str = MARKER_NAMESPACE
+) -> tuple[int, int] | None:
     """返回某块起止下标；缺失返回 None，只有开始标记时抛 ValueError。
 
-    阶段二双识别（ADR-0026）：先找新命名空间，再回退旧命名空间；两套标记
-    并存时以新名为准。`sync` 用此口径把旧标记块就地替换为新标记块。
+    只识别新命名空间（ADR-0026 阶段三）：旧命名空间的块不再算受管块。
+    一次性旧审查文件迁移可显式传 `namespace=RETIRED_MARKER_NAMESPACE`。
     """
-    for ns in MARKER_NAMESPACES:
-        begin_marker = f"<!-- {ns}:{key} begin -->"
-        end_marker = f"<!-- {ns}:{key} end -->"
-        begin = text.find(begin_marker)
-        if begin < 0:
-            continue
-        end = text.find(end_marker, begin)
-        if end < 0:
-            raise ValueError(
-                f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步"
-            )
-        return begin, end + len(end_marker)
-    return None
+    begin_marker = f"<!-- {namespace}:{key} begin -->"
+    end_marker = f"<!-- {namespace}:{key} end -->"
+    begin = text.find(begin_marker)
+    if begin < 0:
+        return None
+    end = text.find(end_marker, begin)
+    if end < 0:
+        raise ValueError(
+            f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步"
+        )
+    return begin, end + len(end_marker)
 
 
 def block_state(text: str, key: str, expected: str) -> str:
@@ -536,6 +536,21 @@ def block_state(text: str, key: str, expected: str) -> str:
         return "missing"
     start, end = span
     return "ok" if text[start:end] == expected else "stale"
+
+
+def _reject_retired_markers(text: str, path: str) -> None:
+    """受管宿主或章节文档仍含旧标记命名空间时拒绝同步。
+
+    ADR-0026 阶段三只识别新命名空间；旧标记块会被当成普通正文，继续同步会在
+    文件末尾追加同名新块造成内容重复，因此直接报错，要求 owner 先把旧标记
+    改成 `canonwrit:` 再同步。
+    """
+    marker = f"<!-- {RETIRED_MARKER_NAMESPACE}:"
+    if marker in text:
+        raise RuntimeError(
+            f"{path} 仍含旧命名空间的受管块标记（{marker} …）；"
+            "请把旧标记改成 canonwrit: 后重新运行 canonwrit sync"
+        )
 
 
 def install_managed(root: str | Path) -> list[str]:
@@ -570,6 +585,8 @@ def install_managed(root: str | Path) -> list[str]:
         path = root / host.path
         existed = path.exists()
         current = _read_text(path) if existed else ""
+        if existed:
+            _reject_retired_markers(current, host.path)
         updated = _upsert_blocks(
             current,
             host=host,
@@ -593,6 +610,7 @@ def install_managed(root: str | Path) -> list[str]:
             _write(path, template)
             actions.append(f"创建 {doc}（含受管章节）")
         current = _read_text(path)
+        _reject_retired_markers(current, doc)
         updated = current
         for spec in sections_for(doc):
             key, expected = render_section(spec, language)
@@ -615,13 +633,13 @@ def config_draft(repo_name: str, language: str = DEFAULT_LANGUAGE) -> str:
     value = json.dumps(repo_name, ensure_ascii=False)
     updated, count = re.subn(r'(?m)^name = ".*"$', f"name = {value}", text, count=1)
     if count != 1:
-        raise RuntimeError("governance.toml.example 缺少 [repo] name 键，无法生成初稿")
+        raise RuntimeError("canonwrit.toml.example 缺少 [repo] name 键，无法生成初稿")
     lang_value = json.dumps(language, ensure_ascii=False)
     updated, lang_count = re.subn(
         r'(?m)^language = ".*"$', f"language = {lang_value}", updated, count=1
     )
     if lang_count != 1:
-        raise RuntimeError("governance.toml.example 缺少顶层 language 键，无法生成初稿")
+        raise RuntimeError("canonwrit.toml.example 缺少顶层 language 键，无法生成初稿")
     return updated
 
 
@@ -731,21 +749,16 @@ def sync_repo(root: str | Path) -> list[str]:
 
     先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0007），再刷新受管
     内容，并只校正受管排除清单（ADR-0011）。骨架文档与受管块之外的正文不改；
-    `canonwrit.toml`（旧名 `governance.toml` 兼容读取）不改，仅当仓内只有旧名时
-    输出迁移提示；受管标记就地迁移为新命名空间（ADR-0026）。仅把新增受管文档
-    补入 `end-of-file-fixer` 的 exclude，保证 `contract_pack` 的逐字比对前提。
-    收尾读写 `.governance-syncstate.json` 内容基线并附带差异行（ADR-0025），
-    差异供负责人汇报、语义由执行会话补述。
+    `canonwrit.toml` 不改；受管宿主或章节仍含旧命名空间标记时直接报错，不自动
+    重复追加块（ADR-0026 阶段三）。仅把新增受管文档补入 `end-of-file-fixer` 的
+    exclude，保证 `contract_pack` 的逐字比对前提。收尾读写
+    `.governance-syncstate.json` 内容基线并附带差异行（ADR-0025），差异供负责人
+    汇报、语义由执行会话补述。
     """
     root = Path(root)
     if config_path(root) is None:
         raise RuntimeError("未初始化：先运行 canonwrit init --repo <目标仓>")
     actions: list[str] = []
-    if uses_legacy_config_only(root):
-        actions.append(
-            "检测到仅存在旧配置名 governance.toml；建议 owner 将其重命名为 "
-            "canonwrit.toml（平台不改写 owner 维护的配置）"
-        )
     baseline = syncstate.read_baseline(root)
     language = load_config(root).language
     actions.extend(retire_superseded(root))
@@ -1010,7 +1023,7 @@ def _migrate_legacy_review(root: Path, config: Config, actions: list[str]) -> No
         return
     try:
         text = _read_text(legacy)
-        span = find_block(text, LEGACY_REVIEW_TOPIC)
+        span = find_block(text, LEGACY_REVIEW_TOPIC, namespace=RETIRED_MARKER_NAMESPACE)
     except (OSError, UnicodeError, ValueError):
         actions.append(
             f"{LEGACY_REVIEW_DOC} 无法安全迁移；请手动处理后删除旧文件"

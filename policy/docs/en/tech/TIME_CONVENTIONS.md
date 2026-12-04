@@ -5,7 +5,7 @@
 | Scope | The storage, parsing, and display of time and the business-timezone definition |
 | Out of scope | Business run cycles and idempotency keys; see each repository's business documents |
 
-This document defines two axes of time handling: storage and interfaces use UTC absolute instants, and business and display format uniformly by the repository-declared `business_timezone`. Configuration keys are in the [governance configuration contract](../contracts/governance-toml.md), and document conventions are in [DOCUMENT_GOVERNANCE](../guides/DOCUMENT_GOVERNANCE.md).
+This document defines two axes of time handling: storage and interfaces use UTC absolute instants, and business and display format uniformly by the repository-declared `business_timezone`. Configuration keys are in the [governance configuration contract](../contracts/canonwrit-toml.md), and document conventions are in [DOCUMENT_GOVERNANCE](../guides/DOCUMENT_GOVERNANCE.md).
 
 ## 1. Storage and interfaces
 

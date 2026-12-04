@@ -39,7 +39,7 @@ FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
 GOVERNANCE_LAYER = (
     '[[atomic.layer]]\nname = "governance"\n'
-    'patterns = ["canonwrit.toml", "governance.toml", ".pre-commit-config.yaml", ".claude/"]'
+    'patterns = ["canonwrit.toml", ".pre-commit-config.yaml", ".claude/"]'
 )
 
 

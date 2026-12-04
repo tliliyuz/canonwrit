@@ -1,6 +1,6 @@
 # Governance configuration contract
 
-> English translation of the authoritative Chinese document `docs/contracts/governance-toml.md` maintained by the governance platform. If the translation and the Chinese original differ, the Chinese original governs.
+> English translation of the authoritative Chinese document `docs/contracts/canonwrit-toml.md` maintained by the governance platform. If the translation and the Chinese original differ, the Chinese original governs.
 
 | Scope | The consumer repository's `canonwrit.toml`, managed entry blocks, contract documents, and the init/sync flow |
 | Out of scope | Each repository's business specifications and directory structure; the checker implementation and L0 rule text live in the governance platform repository |
@@ -11,8 +11,8 @@ This document is packaged into consumer repositories by the governance platform 
 
 | File | Owner | Maintenance |
 |---|---|---|
-| `canonwrit.toml` (legacy name `governance.toml` compatible fallback) | Consumer repository | Maintained by hand by the owner; write only this repository's differences; the owner renames it at will, the platform never rewrites it silently |
-| `docs/contracts/governance-toml.md` | Platform | Written by `init` / `sync`; do not edit by hand |
+| `canonwrit.toml` | Consumer repository | Maintained by hand by the owner; write only this repository's differences; the platform never rewrites it silently |
+| `docs/contracts/canonwrit-toml.md` | Platform | Written by `init` / `sync`; do not edit by hand |
 | `docs/guides/SDD.md`, `docs/guides/ARCHITECTURE_BASELINE.md`, `docs/guides/COMMUNICATION.md`, `docs/guides/WORKTREE.md`, `docs/guides/DOCUMENT_GOVERNANCE.md`, `docs/guides/DOCUMENT_FORMAT.md`, `docs/tech/TIME_CONVENTIONS.md`, `docs/tech/ENVIRONMENT_CONVENTIONS.md` | Platform | Written byte-for-byte by `init` / `sync`; do not edit by hand |
 | Managed topic blocks in `AGENTS.md`, `CLAUDE.md` | Platform | Written by `init` / `sync`; content outside the blocks belongs to the owner |
 | The `verification` and `resources` managed sections of `docs/guides/DEVELOPMENT.md` | Platform | `sync` replaces only inside the section blocks; content outside belongs to the owner |
@@ -30,7 +30,7 @@ Governance rules have three layers; the consumer repository declares only its ow
 | L1 technology pack | Platform `packs/<pack>.toml` | Toolchain commands and atomic-layer defaults |
 | L2 repository facts | Consumer repository `canonwrit.toml` | Excluded prefixes, document lists, layer overrides, timezone, and other differences |
 
-Merge rules: a key with the same name lets L2 override L1; `[atomic]` and `[time]` merge by section; undeclared keys fall back to defaults. Top-level keys must appear before any `[section]` (TOML rule); a top-level key mistakenly written under `[checks]` is read compatibly but is not the way to write new configuration. The configuration file name prefers `canonwrit.toml`, falling back to `governance.toml` when absent; the rename is performed by the owner, the platform never rewrites it silently, and only `sync` prints a migration hint when the repository has only the legacy name.
+Merge rules: a key with the same name lets L2 override L1; `[atomic]` and `[time]` merge by section; undeclared keys fall back to defaults. Top-level keys must appear before any `[section]` (TOML rule); a top-level key mistakenly written under `[checks]` is read compatibly but is not the way to write new configuration. The legacy configuration name `governance.toml` is retired; the platform reads only `canonwrit.toml`.
 
 The platform-side `policy/manifest.toml` is the single manifest of distributed content (entry short texts, full managed documents, managed sections, hosts, and one-time scaffolds). The manifest is not shipped by `init`; the consumer repository maintains only its own `canonwrit.toml` differences.
 
@@ -74,10 +74,10 @@ python <platform path>/governance.py init --repo <target repo>
 python <platform path>/governance.py sync --repo <target repo>
 ```
 
-The two lines above are kept in module-entry form (`governance.py` is the platform script entry); after installation use the main commands `canonwrit init --repo <target repo>` and `canonwrit sync --repo <target repo>`. The main command name has switched to `canonwrit`, and `governance` remains usable during stage two (`canonwrit verify`, `canonwrit hooks`, and so on).
+The two lines above are kept in module-entry form (`governance.py` is the platform script entry); after installation use the main commands `canonwrit init --repo <target repo>` and `canonwrit sync --repo <target repo>`. The legacy alias `governance` is retired (`canonwrit verify`, `canonwrit hooks`, and so on).
 
-- `init`: generates a draft `canonwrit.toml` per `policy/manifest.toml` (`[repo] name` takes the target directory name; does not regenerate when a legacy-name file exists), writes this contract document and all standard documents, builds the scaffold document set (including `docs/tech/ENVIRONMENT.md`), fills the managed sections of `DEVELOPMENT`, writes `.pre-commit-config.yaml`, and injects the managed blocks of the entry and layered review commands. Re-running produces no changes.
-- `sync`: updates managed content to the platform's current version per the manifest, without changing `canonwrit.toml`, scaffold documents, or body text outside managed blocks. It errors when uninitialized; run `init` first. When the repository has only the legacy configuration name it prints a migration hint and does not rewrite the owner's configuration; managed markers are recognized across the new and legacy namespaces and old marker blocks are migrated in place to the new name `canonwrit:`. The old `.claude/commands/review.md` is migrated to `backend-review.md` on first sync: owner-specific body outside the old managed block is preserved, the new topic blocks are written, and then the old file is deleted; when the target file already exists or the old block is incomplete, the old file is not deleted and only a manual-handling hint is printed in the result.
+- `init`: generates a draft `canonwrit.toml` per `policy/manifest.toml` (`[repo] name` takes the target directory name), writes this contract document and all standard documents, builds the scaffold document set (including `docs/tech/ENVIRONMENT.md`), fills the managed sections of `DEVELOPMENT`, writes `.pre-commit-config.yaml`, and injects the managed blocks of the entry and layered review commands. Re-running produces no changes.
+- `sync`: updates managed content to the platform's current version per the manifest, without changing `canonwrit.toml`, scaffold documents, or body text outside managed blocks. It errors when uninitialized; run `init` first. It errors when a managed host or section document still contains legacy `governance:` markers instead of appending duplicate blocks. The old `.claude/commands/review.md` is migrated to `backend-review.md` on first sync: owner-specific body outside the old managed block is preserved, the new topic blocks are written, and then the old file is deleted; when the target file already exists or the old block is incomplete, the old file is not deleted and only a manual-handling hint is printed in the result.
 - `.pre-commit-config.yaml` is written by `init` when missing and left untouched when present. Installing git hooks requires `pre-commit install` and `pre-commit install --hook-type commit-msg --hook-type pre-push`.
 
 ## 5. Drift gates
@@ -87,7 +87,7 @@ The two lines above are kept in module-entry form (`governance.py` is the platfo
 - `doc_matrix`: `[[doc_matrix]]` `topic` is non-empty and unique, `doc` is a repository-relative path whose target exists; a file-type `doc` under `docs/` must also be written into `authority_docs`. Directory-type `doc` is exempt from the authoritative-metadata requirement. Neither `authority_docs` nor `[[doc_matrix]]` may point to `docs/plans/`: plans are not a long-term truth source. Directory index, numbering, and ADR reference rules are in `docs/guides/DOCUMENT_FORMAT.md`.
 - `entrypoints`: `AGENTS.md` and `CLAUDE.md` must be byte-for-byte identical.
 - `entry_budget`: total entry lines do not exceed `[entrypoints] max_lines`; outside managed blocks only a level-2 heading "Repository-specific" is allowed, and that block does not exceed `max_owner_lines`. Shared standards go into `docs/`, and the entry keeps only hard constraints and indexes.
-- Topic blocks are delimited by `<!-- canonwrit:<topic> begin -->` and `end` (during the migration window the legacy `governance:` marker is still recognized and migrated in place to the new name during `sync`); the entry carries the four topics `intro`, `core`, `hard-constraints`, and `doc-matrix`; the three layered review commands each carry a `review-common` and respectively carry `backend-review`, `frontend-review`, and `doc-review`. Managed sections use `<!-- canonwrit:section:<topic> begin -->`, the section heading does not carry a number, and headings inside the block do not occupy the host's H2 numbering sequence. The `doc-matrix` block consists of the platform table and this repository's `[[doc_matrix]]` table; a repository row with the same topic overrides the platform row.
+- Topic blocks are delimited by `<!-- canonwrit:<topic> begin -->` and `end` (the legacy `governance:` marker is retired and no longer recognized); the entry carries the four topics `intro`, `core`, `hard-constraints`, and `doc-matrix`; the three layered review commands each carry a `review-common` and respectively carry `backend-review`, `frontend-review`, and `doc-review`. Managed sections use `<!-- canonwrit:section:<topic> begin -->`, the section heading does not carry a number, and headings inside the block do not occupy the host's H2 numbering sequence. The `doc-matrix` block consists of the platform table and this repository's `[[doc_matrix]]` table; a repository row with the same topic overrides the platform row.
 
 ## 6. Upgrade flow
 

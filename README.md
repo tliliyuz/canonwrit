@@ -28,7 +28,7 @@
 
 ## 工作原理
 
-![canonwrit 架构图](docs/assets/canonwrit-architecture.svg)
+![canonwrit 架构图](docs/assets/canonwrit-architecture.zh.svg)
 
 规则只有一份，住在平台仓库；业务仓库不复制规则文本，只通过 `canonwrit.toml` 声明差异（如排除哪些目录、业务时区是什么）。工具链与目录默认值按技术栈选择，内置 `python-service`、`python-vue`、`ts-monorepo` 三种模板。
 

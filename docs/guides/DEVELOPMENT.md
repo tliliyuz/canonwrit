@@ -81,12 +81,13 @@ tests/                   验收测试与夹具构建器
 
 `policy/manifest.toml` 是分发内容的唯一来源：入口短文本、整份受管文档、受管章节、
 宿主与一次性骨架都在清单中登记，代码不再枚举。`init` 按清单写出产物，`sync` 先按
-`[[retire]]` 退役登记删除消费仓同源旧内容并移除引用钩子
-（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)），再刷新受管
+`[[retire]]` 退役登记删除消费仓同源旧内容并清理引用钩子——非 `exclude` 字段引用
+旧路径时删除整条钩子，`exclude` 正则中与旧路径完全相等的分支就地剪除，其余分支
+保留（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）——再刷新受管
 内容，并只增不减地把受管文档与 guard 钩子补入 `end-of-file-fixer` 的 exclude
 （[ADR-0011](../decisions/ADR-0011-adopt-existing-repos.md)），其余配置不动；
-`manifest_complete` 校验清单与安装结果一一对应（含退役登记：登记路径不得残留），
-`contract_pack` 校验已登记内容是否漂移。
+`manifest_complete` 校验清单与安装结果一一对应（含退役登记：登记路径不得残留，
+钩子引用按「`sync` 是否仍会改动」判定），`contract_pack` 校验已登记内容是否漂移。
 
 分发内容按语言维度选取：清单每个单元的源按仓声明的 `language`（`zh`/`en`）取值，
 目标路径与权威文档矩阵不随语言变化。`init`/`adopt` 用 `--lang zh|en` 写入仓级声明，

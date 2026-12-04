@@ -107,11 +107,16 @@ def _merge_hooks(root: Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     updated = text
     actions: list[str] = []
 
-    updated, removed = pack.remove_hook_entries(
-        updated, tuple(spec.path for spec in pack.retirements())
-    )
+    updated, removed, pruned, warnings = pack.prune_retired_references(updated)
     if removed:
         actions.append(f"移除 {removed} 个与平台同义的存量钩子")
+    if pruned:
+        actions.append(
+            f"清理 .pre-commit-config.yaml 的 exclude 中已退役路径：{'、'.join(pruned)}"
+        )
+    actions.extend(
+        f".pre-commit-config.yaml 的 exclude 未清理：{item}" for item in warnings
+    )
 
     if "governance-commit-msg" not in updated:
         updated = _inject_governance_hooks(updated, language)

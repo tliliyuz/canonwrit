@@ -1823,6 +1823,79 @@ class RetireTest(BaseCase):
         self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
 
 
+class RetireExcludePruneTest(BaseCase):
+    """退役路径在钩子 exclude 中的分支剪除（ADR-0007 与 ADR-0011 的边界）。"""
+
+    PATH = "docs/contracts/governance-toml.md"
+    ESCAPED = r"docs/contracts/governance-toml\.md"
+
+    def prune(self, text: str):
+        return pack.prune_retired_hook_excludes(text, (self.PATH,))
+
+    def test_prunes_escaped_alternative_and_keeps_others(self) -> None:
+        text = (
+            "  - repo: local\n"
+            "    hooks:\n"
+            "      - id: end-of-file-fixer\n"
+            f"        exclude: ^({self.ESCAPED}|vendor/keep\\.txt)$\n"
+        )
+        updated, pruned, warnings = self.prune(text)
+        self.assertEqual(pruned, [self.PATH])
+        self.assertEqual(warnings, [])
+        self.assertIn(r"vendor/keep\.txt", updated)
+        self.assertNotIn("governance-toml", updated)
+        self.assertIn("exclude: ^(vendor/keep\\.txt)$", updated)
+
+    def test_prunes_literal_alternative_and_preserves_quotes(self) -> None:
+        text = f"        exclude: '^({self.PATH}|vendor/keep\\.txt)$'\n"
+        updated, pruned, warnings = self.prune(text)
+        self.assertEqual(pruned, [self.PATH])
+        self.assertEqual(warnings, [])
+        self.assertIn("exclude: '^(vendor/keep\\.txt)$'", updated)
+
+    def test_removes_exclude_line_with_only_retired_path(self) -> None:
+        text = f"        exclude: ^({self.ESCAPED})$\n"
+        updated, pruned, warnings = self.prune(text)
+        self.assertEqual(pruned, [self.PATH])
+        self.assertEqual(warnings, [])
+        self.assertNotIn("exclude:", updated)
+
+    def test_keeps_prefix_similar_alternative(self) -> None:
+        text = f"        exclude: ^({self.ESCAPED}\\.bak|vendor/keep\\.txt)$\n"
+        updated, pruned, warnings = self.prune(text)
+        self.assertEqual(pruned, [])
+        self.assertEqual(warnings, [])
+        self.assertEqual(updated, text)
+
+    def test_warns_on_non_exact_reference(self) -> None:
+        text = f"        exclude: ^({self.ESCAPED}x?|vendor/keep\\.txt)$\n"
+        updated, pruned, warnings = self.prune(text)
+        self.assertEqual(pruned, [])
+        self.assertEqual(updated, text)
+        self.assertTrue(warnings)
+
+    def test_exclude_reference_does_not_remove_hook(self) -> None:
+        text = (
+            "      - id: end-of-file-fixer\n"
+            f"        exclude: ^({self.PATH})$\n"
+        )
+        updated, removed = pack.remove_hook_entries(text, (self.PATH,))
+        self.assertEqual(removed, 0)
+        self.assertIn("end-of-file-fixer", updated)
+
+    def test_non_exclude_reference_removes_hook(self) -> None:
+        text = (
+            "      - id: old-check\n"
+            f"        entry: python {self.PATH}\n"
+            "      - id: business-check\n"
+            "        entry: python scripts/check_no_raw_sql.py\n"
+        )
+        updated, removed = pack.remove_hook_entries(text, (self.PATH,))
+        self.assertEqual(removed, 1)
+        self.assertNotIn("old-check", updated)
+        self.assertIn("business-check", updated)
+
+
 class RetireManifestTest(BaseCase):
     """退役登记的清单校验：重复、非法路径、空承接说明、与分发单元重叠。"""
 
@@ -2053,6 +2126,63 @@ class Stage3NamingTest(BaseCase):
             any("docs/contracts/governance-toml.md" in message for message in failures),
             failures,
         )
+
+    def seed_contract_exclude(self) -> Path:
+        """模拟阶段三前 sync 生成的 exclude：旧契约路径以正则转义形态残留。"""
+        path = self.root / ".pre-commit-config.yaml"
+        _append_eof_hook(
+            path,
+            r"^(docs/contracts/governance-toml\.md|vendor/keep\.txt)$",
+        )
+        return path
+
+    def test_sync_prunes_retired_contract_from_hook_exclude(self) -> None:
+        pack.init_repo(self.root)
+        legacy = self.root / "docs/contracts/governance-toml.md"
+        legacy.write_text("# 旧契约\n", encoding="utf-8")
+        hook = self.seed_contract_exclude()
+        actions = pack.sync_repo(self.root)
+        text = hook.read_text(encoding="utf-8")
+        self.assertNotIn("governance-toml", text)
+        self.assertIn(r"vendor/keep\.txt", text)
+        self.assertTrue(
+            any("exclude 中已退役路径" in action for action in actions), actions
+        )
+        pattern = _exclude_pattern(text)
+        self.assertIsNotNone(pattern.search(pack.CONTRACT_DOC))
+
+    def test_sync_contract_exclude_prune_is_idempotent(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / "docs/contracts/governance-toml.md").write_text(
+            "# 旧契约\n", encoding="utf-8"
+        )
+        self.seed_contract_exclude()
+        pack.sync_repo(self.root)
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(
+            any("exclude 中已退役路径" in action for action in actions), actions
+        )
+
+    def test_manifest_complete_flags_escaped_contract_reference(self) -> None:
+        repo = Repo(self.root)
+        pack.init_repo(self.root)
+        self.seed_contract_exclude()
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(
+            any(
+                ".pre-commit-config.yaml" in message
+                and "docs/contracts/governance-toml.md" in message
+                for message in failures
+            ),
+            failures,
+        )
+
+    def test_manifest_complete_passes_after_escaped_residue_sync(self) -> None:
+        repo = Repo(self.root)
+        pack.init_repo(self.root)
+        self.seed_contract_exclude()
+        pack.sync_repo(self.root)
+        self.assertEqual(repo_check(repo, "manifest_complete"), [])
 
 
 def repo_check(

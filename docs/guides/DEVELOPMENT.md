@@ -53,6 +53,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 - 分支来源、worktree 落点、合并与清理按 [WORKTREE](WORKTREE.md) 执行。
 - 提交信息用中文，只描述实际改动，不加 `Co-Authored-By` 等工具署名行。
 - 原子提交按层纯度执行：单次至多一个实现层；每批次结束执行一次 `verify`。
+- 纯机械格式化（`ruff format`、`eslint`/`prettier --fix` 等工具自动产出、无人工逻辑改动）不适用原子拆分：允许单次全仓提交，执行时临时清空钩子注册，提交后恢复三层钩子并执行一次全量 `verify`；提交信息用 `style`/`format` 标明纯机械性质。是否纯机械由人判断，不得夹带人工逻辑改动；`atomic_layers` 按文件路径判层，无法识别 diff 性质（[ADR-0001](../decisions/ADR-0001-governance-baseline.md) 修订）。
 
 ## 4. 目录结构
 

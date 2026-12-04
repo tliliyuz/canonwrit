@@ -78,7 +78,7 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
 |---|---|---|
 | 阶段一（本次） | 展示名、`canonwrit` 命令别名、生成文本品牌、仓库远端与本地目录改名；模块名、配置名与受管标记不动 | 两个命令入口均可用；全量测试与 `verify` 通过 |
 | 阶段二（下次 `sync` 周期） | 配置优先读 `canonwrit.toml`、回退 `governance.toml`；`init`/`adopt` 只生成新名；受管标记双识别并就地迁移；ADR 引用前缀接受 `canonwrit`；钩子与文档主命令切换为新名 | 全部消费仓完成一次 `sync` 与 `verify`；旧名回退测试通过 |
-| 阶段三（本次，退役） | 移除旧配置名回退、旧标记识别与 `governance` 命令别名；契约文档改名为 `docs/contracts/canonwrit-toml.md`，示例配置改名为 `canonwrit.toml.example` | 消费仓无旧名引用；拒绝旧写法的测试通过 |
+| 阶段三（本次，退役） | 移除旧配置名回退、旧标记识别与 `governance` 命令别名；契约文档改名为 `docs/contracts/canonwrit-toml.md`，示例配置改名为 `canonwrit.toml.example`；旧契约文档路径登记 `[[retire]]` 退役台账，`sync` 删除消费仓残留 | 消费仓无旧名引用；拒绝旧写法的测试通过 |
 
 阶段一不改变 `python -m governance_lib`，因为 `hook_wiring` 与消费仓既有钩子都依赖该
 模块入口。模块名与分发名是否改为 `canonwrit`，在阶段二结束后以独立 ADR 裁决，避免把
@@ -113,7 +113,8 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
   逐字节一致。
 - 阶段二：在干净夹具仓与至少一个消费仓执行 `sync`，验证配置双读、旧名提示与标记
   迁移；回滚测试确认移除新配置后仍能用旧名启动。
-- 阶段三：搜索仓库与消费仓无旧名引用；检查器对旧写法的拒绝测试通过。
+- 阶段三：搜索仓库与消费仓无旧名引用；检查器对旧写法的拒绝测试通过；消费仓执行
+  `sync` 后旧契约文档路径被退役台账删除，残留时报 `manifest_complete` 失败。
 - 成本口径：每个阶段一次全量 unittest 与一次 `verify`；阶段二每个消费仓一次 `sync`
   与一次 `verify`；无新增运行时依赖与服务。
 
@@ -127,7 +128,8 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
   生成新名；受管标记双识别与就地迁移有测试；`sync` 在仅见旧名时输出迁移提示且不改
   owner 配置；引用前缀接受 `canonwrit ADR-NNNN`。
 - 阶段三：旧配置名、旧标记与 `governance` 别名无引用；拒绝旧写法的测试通过；全部
-  消费仓完成一次迁移后的 `sync` 与 `verify`。
+  消费仓完成一次迁移后的 `sync` 与 `verify`；消费仓旧契约文档
+  `docs/contracts/governance-toml.md` 不残留。
 
 ## 修订记录
 
@@ -139,3 +141,9 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
   `governance` 命令别名退役；`init`/`sync` 在受管宿主或章节文档仍含旧命名空间标记时
   直接报错，不自动追加重复块。模块名 `governance_lib`、分发名 `governance-platform`、
   根脚本 `governance.py` 与 `.governance-syncstate.json` 仍留待独立 ADR 裁决。
+- 2026-12-04 阶段三收尾（实现纠偏，核心决策不变）：为落实「消费仓无旧名引用」，将旧契约
+  文档路径 `docs/contracts/governance-toml.md` 登记入 `[[retire]]` 一次性迁移台账，`sync`
+  删除消费仓残留，`manifest_complete` 对残留报错；台账登记对象由「同源旧脚本」澄清为
+  「同源旧内容」。平台文档中「阶段二迁移窗口内 `governance` 别名仍可用」的陈述同步收敛
+  为已退役。依据既有阶段三退出条件修订本 ADR，并同步修订
+  [ADR-0007](ADR-0007-transport-manifest.md)，不新增编号。

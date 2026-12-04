@@ -20,7 +20,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 
 已安装平台包时主命令为 `canonwrit`：`canonwrit verify`、`canonwrit hooks`、
 `canonwrit init --repo <目标仓>`、`canonwrit sync --repo <目标仓>`；
-`governance` 在阶段二迁移窗口内仍可用（[ADR-0026](../decisions/ADR-0026-canonwrit-rename.md)）。
+旧命令别名 `governance` 已退役（[ADR-0026](../decisions/ADR-0026-canonwrit-rename.md)）。
 
 <!-- canonwrit:section:verification begin -->
 ## 验证矩阵
@@ -81,7 +81,7 @@ tests/                   验收测试与夹具构建器
 
 `policy/manifest.toml` 是分发内容的唯一来源：入口短文本、整份受管文档、受管章节、
 宿主与一次性骨架都在清单中登记，代码不再枚举。`init` 按清单写出产物，`sync` 先按
-`[[retire]]` 退役登记删除消费仓同源旧脚本并移除引用钩子
+`[[retire]]` 退役登记删除消费仓同源旧内容并移除引用钩子
 （[ADR-0007](../decisions/ADR-0007-transport-manifest.md)），再刷新受管
 内容，并只增不减地把受管文档与 guard 钩子补入 `end-of-file-fixer` 的 exclude
 （[ADR-0011](../decisions/ADR-0011-adopt-existing-repos.md)），其余配置不动；

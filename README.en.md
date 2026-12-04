@@ -28,22 +28,7 @@ As repositories multiply, standards start to drift: each repo copies its own che
 
 ## How it works
 
-```mermaid
-flowchart TB
-    subgraph repo["Your product repositories"]
-        D["Standard documents + AI agent entry"]
-        F["canonwrit.toml<br/>declare only local differences"]
-        H["git hooks<br/>commit-msg / pre-commit / pre-push"]
-    end
-    subgraph platform["canonwrit platform repository"]
-        P["Rule text + distribution manifest<br/>policy/"]
-        K["Tech-stack templates<br/>packs/"]
-        C["12 checkers<br/>governance_lib/"]
-    end
-    P -- "written by init / sync" --> D
-    K -- "drafts config at init" --> F
-    H -- "invoked on commit / push" --> C
-```
+![canonwrit architecture diagram](docs/assets/canonwrit-architecture.svg)
 
 There is one copy of the rules, and it lives in the platform repository. Product repositories do not copy rule text; they declare differences through `canonwrit.toml` (which directories to exclude, what the business time zone is, and so on). Toolchain and directory defaults come from a tech-stack profile; three are built in: `python-service`, `python-vue`, and `ts-monorepo`.
 

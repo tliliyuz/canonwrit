@@ -132,7 +132,7 @@ def _check_retires(manifest, root: Path, failures: list[str]) -> None:
     for spec in manifest.retires:
         if spec.path in text:
             failures.append(
-                f"{pack.RETIRE_HOOK_FILE} 仍引用已退役脚本 {spec.path}；"
+                f"{pack.RETIRE_HOOK_FILE} 仍引用已退役内容 {spec.path}；"
                 "运行 canonwrit sync 清理"
             )
 

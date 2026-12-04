@@ -689,7 +689,7 @@ RETIRE_HOOK_FILE = ".pre-commit-config.yaml"
 
 
 def retire_superseded(root: str | Path) -> list[str]:
-    """删除 `[[retire]]` 登记的消费仓同源旧脚本，并移除引用它的钩子条目。
+    """删除 `[[retire]]` 登记的消费仓同源旧内容（脚本或文档），并移除引用它的钩子条目。
 
     同源关系由负责人在清单登记，本函数只处理精确路径，不做相似度扫描。
     """
@@ -711,7 +711,7 @@ def retire_superseded(root: str | Path) -> list[str]:
     )
     if removed:
         _write(hook_path, updated)
-        actions.append(f"移除 {removed} 个引用已退役脚本的 pre-commit 钩子")
+        actions.append(f"移除 {removed} 个引用已退役内容的 pre-commit 钩子")
     return actions
 
 

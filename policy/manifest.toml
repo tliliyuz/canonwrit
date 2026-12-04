@@ -163,7 +163,7 @@ path = "docs/tech/ENVIRONMENT.md"
 [[scaffold]]
 path = "docs/CHANGELOG.md"
 
-# --- 退役登记：消费仓同源旧脚本，sync 删除并移除引用钩子（ADR-0007） ---------
+# --- 退役登记：消费仓同源旧内容，sync 删除并移除引用钩子（ADR-0007） ---------
 
 [[retire]]
 path = "scripts/check_adr_governance.py"
@@ -188,3 +188,7 @@ superseded_by = "governance_lib document_ownership 检查"
 [[retire]]
 path = "scripts/check_env_example_keys.py"
 superseded_by = "governance_lib env_keys 检查（含本机 .env 覆盖）"
+
+[[retire]]
+path = "docs/contracts/governance-toml.md"
+superseded_by = "docs/contracts/canonwrit-toml.md"

@@ -2025,6 +2025,35 @@ class Stage3NamingTest(BaseCase):
             any("缺少登记主题块" in message for message in failures), failures
         )
 
+    def test_manifest_retires_renamed_contract(self) -> None:
+        retires = {spec.path: spec.superseded_by for spec in pack.manifest().retires}
+        self.assertEqual(
+            retires.get("docs/contracts/governance-toml.md"),
+            "docs/contracts/canonwrit-toml.md",
+        )
+
+    def test_sync_retires_renamed_contract_doc(self) -> None:
+        pack.init_repo(self.root)
+        legacy = self.root / "docs/contracts/governance-toml.md"
+        legacy.write_text("# 旧契约\n", encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertFalse(legacy.exists())
+        self.assertTrue((self.root / pack.CONTRACT_DOC).is_file())
+        self.assertTrue(
+            any("退役 docs/contracts/governance-toml.md" in action for action in actions),
+            actions,
+        )
+
+    def test_manifest_complete_flags_renamed_contract_residue(self) -> None:
+        pack.init_repo(self.root)
+        legacy = self.root / "docs/contracts/governance-toml.md"
+        legacy.write_text("# 旧契约\n", encoding="utf-8")
+        failures = repo_check(Repo(self.root), "manifest_complete")
+        self.assertTrue(
+            any("docs/contracts/governance-toml.md" in message for message in failures),
+            failures,
+        )
+
 
 def repo_check(
     repo: Repo,

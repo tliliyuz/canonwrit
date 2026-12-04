@@ -16,7 +16,7 @@
 ## 2. 组件
 
 - `governance.py`：命令行入口，提供 `check`、`verify`、`commit-msg`、`hooks`、
-  `init`、`sync`；安装后主命令为 `canonwrit`，`governance` 在迁移窗口内可用。
+  `init`、`sync`；安装后主命令为 `canonwrit`，旧别名 `governance` 已退役。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
 - `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；Git 仓按 ignore 语义取
   参与检查的文件，非 Git 目录回落全量遍历并跳过硬编码的构建产物目录。
@@ -96,8 +96,9 @@ python <治理平台路径>/governance.py verify
 [ADR-0016](../decisions/ADR-0016-review-command-split.md)。
 
 清单另设 `[[retire]]` 迁移台账
-（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）：登记消费仓中已被平台检查器承接的同源
-旧脚本，`path` 为仓内相对路径，`superseded_by` 说明承接方。`sync` 先删除登记文件、
+（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）：登记消费仓中已被平台承接的同源
+旧内容——平台检查器承接的旧脚本、阶段改名后遗留的旧文档路径——`path` 为仓内相对路径，
+`superseded_by` 说明承接方。`sync` 先删除登记文件、
 移除 `.pre-commit-config.yaml` 中引用它的钩子条目，再刷新受管内容；
 `manifest_complete` 在残留时失败并提示运行 `sync`。该台账用于一次性迁移，不是分发
 单元，`init` 不写入，且不得与 A/B/C 类路径或宿主重叠。

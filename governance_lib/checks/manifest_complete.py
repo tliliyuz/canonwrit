@@ -112,7 +112,11 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
 
 
 def _check_retires(manifest, root: Path, failures: list[str]) -> None:
-    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0007）。"""
+    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0007）。
+
+    钩子残留按「sync 是否还会改动它」判定：非 exclude 字段的引用会让整条钩子被
+    删除，exclude 里的引用会让对应分支被剪除；两者都算未清理的残留。
+    """
     if not manifest.retires:
         return
     for spec in manifest.retires:
@@ -130,7 +134,10 @@ def _check_retires(manifest, root: Path, failures: list[str]) -> None:
         failures.append(f"{pack.RETIRE_HOOK_FILE} 无法读取")
         return
     for spec in manifest.retires:
-        if spec.path in text:
+        markers = pack.retire_markers(spec.path)
+        _, removed = pack.remove_hook_entries(text, markers)
+        _, pruned, _ = pack.prune_retired_hook_excludes(text, (spec.path,))
+        if removed or pruned:
             failures.append(
                 f"{pack.RETIRE_HOOK_FILE} 仍引用已退役内容 {spec.path}；"
                 "运行 canonwrit sync 清理"

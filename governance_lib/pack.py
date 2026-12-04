@@ -689,9 +689,11 @@ RETIRE_HOOK_FILE = ".pre-commit-config.yaml"
 
 
 def retire_superseded(root: str | Path) -> list[str]:
-    """删除 `[[retire]]` 登记的消费仓同源旧内容（脚本或文档），并移除引用它的钩子条目。
+    """删除 `[[retire]]` 登记的消费仓同源旧内容（脚本或文档），并清理对它的引用。
 
-    同源关系由负责人在清单登记，本函数只处理精确路径，不做相似度扫描。
+    同源关系由负责人在清单登记，本函数只处理精确路径，不做相似度扫描。钩子配置里的
+    引用按位置区别处理：非 exclude 字段引用旧路径的整条钩子删除；exclude 里旧路径的
+    分支就地剪除，其余分支与 owner 自有内容保持不变（ADR-0007、ADR-0011）。
     """
     root = Path(root)
     activate_platform_root(root)
@@ -706,17 +708,42 @@ def retire_superseded(root: str | Path) -> list[str]:
     if not hook_path.exists():
         return actions
     text = _read_text(hook_path)
-    updated, removed = remove_hook_entries(
-        text, tuple(spec.path for spec in _MANIFEST.retires)
-    )
-    if removed:
+    updated, removed, pruned, warnings = prune_retired_references(text)
+    if updated != text:
         _write(hook_path, updated)
+    if removed:
         actions.append(f"移除 {removed} 个引用已退役内容的 pre-commit 钩子")
+    if pruned:
+        actions.append(
+            f"清理 {RETIRE_HOOK_FILE} 的 exclude 中已退役路径：{'、'.join(pruned)}"
+        )
+    actions.extend(f"{RETIRE_HOOK_FILE} 的 exclude 未清理：{item}" for item in warnings)
     return actions
 
 
+def retire_markers(path: str) -> tuple[str, str]:
+    """退役路径在钩子配置里的两种写法：字面路径与正则转义路径。"""
+    return path, _escape_path(path)
+
+
+def prune_retired_references(text: str) -> tuple[str, int, list[str], list[str]]:
+    """按退役台账清理钩子配置里的旧内容引用。
+
+    返回 (新文本, 删除的钩子数, 剪除的退役路径, 未清理提示)。
+    """
+    paths = tuple(spec.path for spec in _MANIFEST.retires)
+    markers = tuple(marker for path in paths for marker in retire_markers(path))
+    updated, removed = remove_hook_entries(text, markers)
+    updated, pruned, warnings = prune_retired_hook_excludes(updated, paths)
+    return updated, removed, pruned, warnings
+
+
 def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
-    """删除块内命中 markers 的 pre-commit 钩子条目（含所属缩进块）。"""
+    """删除块内命中 markers 的 pre-commit 钩子条目（含所属缩进块）。
+
+    `exclude:` 行不参与匹配：排除清单里的旧路径由 `prune_retired_hook_excludes`
+    就地剪除分支，不能因此删掉整条钩子。
+    """
     lines = text.split("\n")
     kept: list[str] = []
     removed = 0
@@ -734,7 +761,10 @@ def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
                     break
                 block.append(nxt)
                 index += 1
-            if not any(marker in "\n".join(block) for marker in markers):
+            body = "\n".join(
+                item for item in block if not _HOOK_EXCLUDE_RE.match(item)
+            )
+            if not any(marker in body for marker in markers):
                 kept.extend(block)
             else:
                 removed += 1
@@ -957,6 +987,77 @@ def _render_exclude(entries: tuple[str, ...] | list[str]) -> str:
 def _escape_path(entry: str) -> str:
     # 保留路径中的连字符可读性，只转义正则元字符。
     return re.escape(entry).replace(r"\-", "-")
+
+
+def _branch_references(branch: str, targets: dict[str, str]) -> bool:
+    """分支是否以某个退役路径开头且仍能匹配该路径。
+
+    只覆盖「是旧路径的写法变体」的情形：`governance-toml.md.bak` 不是旧路径，
+    `docs/contracts/.*` 这类宽泛写法也不是，都不提示。
+    """
+    normalized = branch.replace("\\", "")
+    for path in targets:
+        if not normalized.startswith(path):
+            continue
+        try:
+            if re.search(branch, path):
+                return True
+        except re.error:
+            continue
+    return False
+
+
+def prune_retired_hook_excludes(
+    text: str, paths: tuple[str, ...] | list[str]
+) -> tuple[str, list[str], list[str]]:
+    """从钩子 exclude 正则中剪除已退役路径的分支。
+
+    只剪除与退役路径完全相等的分支（字面写法或正则转义写法），其余分支原样保留；
+    整行只剩退役分支时删除该行。分支边界无法安全判定时原样保留并给出提示，交由人工
+    处理（ADR-0007、ADR-0011）。
+
+    返回 (新文本, 剪除的退役路径, 未清理提示)。
+    """
+    targets = {path.replace("\\", ""): path for path in paths}
+    markers = [marker for path in paths for marker in retire_markers(path)]
+    if not targets:
+        return text, [], []
+    lines = text.split("\n")
+    out: list[str] = []
+    pruned: list[str] = []
+    warnings: list[str] = []
+    for line in lines:
+        match = _HOOK_EXCLUDE_RE.match(line)
+        if not match:
+            out.append(line)
+            continue
+        indent, value = match.groups()
+        quote, body = _split_quotes(value.strip())
+        parts = _wrapped_alternatives(body)
+        wrapped = parts is not None
+        if parts is None:
+            parts = _split_top_level(body)
+        if parts is None:
+            if any(marker in body for marker in markers):
+                warnings.append(f"exclude 格式无法安全解析：{value.strip()}")
+            out.append(line)
+            continue
+        kept = [item for item in parts if item.replace("\\", "") not in targets]
+        if len(kept) == len(parts):
+            if any(_branch_references(item, targets) for item in parts):
+                warnings.append(f"exclude 含退役路径但不是独立分支：{value.strip()}")
+            out.append(line)
+            continue
+        for item in parts:
+            key = item.replace("\\", "")
+            if key in targets and targets[key] not in pruned:
+                pruned.append(targets[key])
+        if not kept:
+            continue
+        joined = "|".join(kept)
+        rendered = f"^({joined})$" if wrapped else joined
+        out.append(f"{indent}exclude: {quote}{rendered}{quote}")
+    return "\n".join(out), pruned, warnings
 
 
 def _sync_eof_exclude(root: Path) -> list[str]:

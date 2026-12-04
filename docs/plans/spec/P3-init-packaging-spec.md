@@ -17,7 +17,7 @@
 
 | 产物 | 位置 | 归属 |
 |---|---|---|
-| 契约文档 | `docs/contracts/governance-toml.md` | 平台，打包到各仓 |
+| 契约文档 | `docs/contracts/canonwrit-toml.md` | 平台，打包到各仓 |
 | 入口受管块 | `AGENTS.md`、`CLAUDE.md` 内 | 平台 |
 | 初始化命令 | `governance init` | 平台 |
 | 同步命令 | `governance sync` | 平台 |

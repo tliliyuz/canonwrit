@@ -94,3 +94,7 @@
   旧文档路径（`docs/contracts/governance-toml.md` → `docs/contracts/canonwrit-toml.md`）；
   台账定位（一次性迁移、负责人登记、不做相似度自动判定）与删除语义不变。
   依据 [ADR-0026](ADR-0026-canonwrit-rename.md) 阶段三退出条件「消费仓无旧名引用」。
+- 2026-12-04 修订（清理语义补全，核心决策不变）：退役路径的钩子引用按位置处理——
+  非 `exclude` 字段引用旧路径时删除整条钩子；`exclude` 正则中与旧路径完全相等
+  的分支（字面或正则转义写法）就地剪除，其余分支不变，整行只剩旧路径时删除该行。
+  `manifest_complete` 按「`sync` 是否仍会改动」判定残留，与清理语义一致。

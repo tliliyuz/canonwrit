@@ -35,7 +35,7 @@ governance adopt --repo <仓>
   `adopt` 复用 `sync` 的退役通道，删除登记路径的存量脚本并移除
   `.pre-commit-config.yaml` 中引用它的钩子条目；平台检查器的承接关系是本判定的
   唯一依据，不再单独维护同义名单。
-- `end-of-file-fixer` 追加 exclude：`docs/contracts/governance-toml.md`、
+- `end-of-file-fixer` 追加 exclude：`docs/contracts/canonwrit-toml.md`、
   manifest 声明的全部受管文档、`.claude/hooks/guard-git-write.py`；已有
   exclude 时取并集。
 - ruff / ruff-format 追加 `exclude: ^\.claude/hooks/`，避免平台托管的

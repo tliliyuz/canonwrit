@@ -114,7 +114,8 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
 - 阶段二：在干净夹具仓与至少一个消费仓执行 `sync`，验证配置双读、旧名提示与标记
   迁移；回滚测试确认移除新配置后仍能用旧名启动。
 - 阶段三：搜索仓库与消费仓无旧名引用；检查器对旧写法的拒绝测试通过；消费仓执行
-  `sync` 后旧契约文档路径被退役台账删除，残留时报 `manifest_complete` 失败。
+  `sync` 后旧契约文档路径被退役台账删除，钩子 `exclude` 中与旧路径相等的分支被剪除，
+  残留时报 `manifest_complete` 失败。
 - 成本口径：每个阶段一次全量 unittest 与一次 `verify`；阶段二每个消费仓一次 `sync`
   与一次 `verify`；无新增运行时依赖与服务。
 
@@ -148,3 +149,11 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
   为已退役，`DOCUMENT_FORMAT` 中「兼容旧 `governance:section:*`」的表述按旧标记已退役
   的事实删除。依据既有阶段三退出条件修订本 ADR，并同步修订
   [ADR-0007](ADR-0007-transport-manifest.md)，不新增编号。
+- 2026-12-04 阶段三收尾（残留清理补全，核心决策不变）：退役台账删除旧契约文档后，
+  消费仓钩子 `exclude` 正则中仍保留旧路径分支（正则转义写法），而
+  `manifest_complete` 只按字面路径检查、识别不到该残留；产生机制是退役清理只覆盖
+  文件删除与整条钩子，未处理 `exclude` 分支。修复方式是在退役通道内剪除与旧路径
+  完全相等的分支（字面或转义写法），并把残留判定改为「`sync` 是否仍会改动该引用」，
+  与清理语义一致；owner 自有分支不变。依据阶段三退出条件「消费仓无旧名引用」修订，
+  不新建编号；同步修订 [ADR-0007](ADR-0007-transport-manifest.md) 的清理语义与
+  [ADR-0011](ADR-0011-adopt-existing-repos.md) 的「只增不减」适用边界。

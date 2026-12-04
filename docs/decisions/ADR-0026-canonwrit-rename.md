@@ -145,5 +145,6 @@ GitHub 无精确同名用户或仓库；`canonwrit.com`、`canonwrit.dev`、`can
   文档路径 `docs/contracts/governance-toml.md` 登记入 `[[retire]]` 一次性迁移台账，`sync`
   删除消费仓残留，`manifest_complete` 对残留报错；台账登记对象由「同源旧脚本」澄清为
   「同源旧内容」。平台文档中「阶段二迁移窗口内 `governance` 别名仍可用」的陈述同步收敛
-  为已退役。依据既有阶段三退出条件修订本 ADR，并同步修订
+  为已退役，`DOCUMENT_FORMAT` 中「兼容旧 `governance:section:*`」的表述按旧标记已退役
+  的事实删除。依据既有阶段三退出条件修订本 ADR，并同步修订
   [ADR-0007](ADR-0007-transport-manifest.md)，不新增编号。

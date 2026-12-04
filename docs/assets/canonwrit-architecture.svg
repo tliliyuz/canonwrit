@@ -6,9 +6,9 @@
     <linearGradient id="platform" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eff6ff"/><stop offset="1" stop-color="#dbeafe"/></linearGradient>
     <linearGradient id="product" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecfdf5"/><stop offset="1" stop-color="#d1fae5"/></linearGradient>
     <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0f172a" flood-opacity="0.12"/></filter>
-    <marker id="blueArrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#2563eb"/></marker>
-    <marker id="greenArrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#059669"/></marker>
-    <marker id="slateArrow" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#64748b"/></marker>
+    <marker id="blueArrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#2563eb"/></marker>
+    <marker id="greenArrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#059669"/></marker>
+    <marker id="slateArrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M0,0 L14,7 L0,14 Z" fill="#64748b"/></marker>
     <style>
       .font { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
       .title { font-size: 40px; font-weight: 750; letter-spacing: -0.02em; }
@@ -52,7 +52,7 @@
   <rect x="616" y="412" width="368" height="60" rx="14" fill="#eff6ff"/>
   <text x="642" y="449" class="font body blue">Config merge</text><text x="804" y="449" class="font small muted">L1 + L2 → Config</text>
   <rect x="616" y="488" width="368" height="60" rx="14" fill="#eff6ff"/>
-  <text x="642" y="525" class="font body blue">init / adopt / sync</text><text x="642" y="545" class="font small muted">scaffold, merge, and refresh</text>
+  <text x="642" y="514" class="font body blue">init / adopt / sync</text><text x="642" y="536" class="font small muted">scaffold, merge, and refresh</text>
   <rect x="616" y="564" width="368" height="52" rx="14" fill="#dbeafe"/>
   <text x="642" y="596" class="font body blue">check / verify</text><text x="808" y="596" class="font small muted">staged or full scan</text>
 
@@ -63,14 +63,14 @@
   <circle cx="1184" cy="443" r="14" fill="#059669"/><text x="1184" y="448" text-anchor="middle" class="font tiny white">L2</text>
   <text x="1212" y="439" class="font body dark">canonwrit.toml</text><text x="1212" y="460" class="font small muted">exclusions, time zone, authority docs</text>
   <rect x="1158" y="490" width="346" height="62" rx="14" fill="#ffffff" stroke="#a7f3d0"/>
-  <text x="1184" y="527" class="font body green">Generated content</text><text x="1184" y="548" class="font small muted">docs + AGENTS.md + CLAUDE.md</text>
+  <text x="1184" y="516" class="font body green">Generated content</text><text x="1184" y="538" class="font small muted">docs + AGENTS.md + CLAUDE.md</text>
   <rect x="1158" y="568" width="346" height="48" rx="14" fill="#d1fae5"/>
   <text x="1184" y="598" class="font small green">.pre-commit-config.yaml</text><text x="1395" y="598" class="font small muted">three hooks</text>
 
   <path d="M474 465 H574" stroke="#2563eb" stroke-width="4" fill="none" marker-end="url(#blueArrow)"/>
-  <text x="524" y="446" text-anchor="middle" class="font tiny blue">sources</text>
+  <text x="524" y="448" text-anchor="middle" class="font tiny blue">sources</text>
   <path d="M1016 465 H1116" stroke="#059669" stroke-width="4" fill="none" marker-end="url(#greenArrow)"/>
-  <text x="1066" y="446" text-anchor="middle" class="font tiny green">init / sync</text>
+  <text x="1066" y="448" text-anchor="middle" class="font tiny green">init / sync</text>
 
   <text x="64" y="762" class="font section dark">2. Enforce the path to production</text>
   <text x="64" y="794" class="font small muted">The same check registry serves local commits and CI, with increasing scope at each gate.</text>
@@ -81,6 +81,6 @@
   <text x="252" y="898" text-anchor="middle" class="font body white">commit-msg</text><text x="252" y="944" text-anchor="middle" class="font small" fill="#cbd5e1">message format</text>
   <text x="810" y="898" text-anchor="middle" class="font body white">pre-commit</text><text x="810" y="944" text-anchor="middle" class="font small" fill="#cbd5e1">staged quick check</text>
   <text x="1378" y="898" text-anchor="middle" class="font body white">pre-push / CI</text><text x="1378" y="944" text-anchor="middle" class="font small" fill="#cbd5e1">full verification</text>
-  <path d="M1120 590 C1075 690, 1035 694, 960 694" stroke="#64748b" stroke-width="3" stroke-dasharray="8 8" fill="none" marker-end="url(#slateArrow)"/>
-  <text x="1074" y="708" text-anchor="middle" class="font tiny muted">hooks call checks</text>
+  <path d="M800 826 V650" stroke="#64748b" stroke-width="3" stroke-dasharray="8 8" fill="none" marker-end="url(#slateArrow)"/>
+  <text x="816" y="742" class="font tiny muted">hooks call check / verify</text>
 </svg>

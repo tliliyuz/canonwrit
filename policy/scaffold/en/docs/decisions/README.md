@@ -3,11 +3,9 @@
 | Scope | This repository's important architecture decisions and their status |
 | Out of scope | Detailed records of business implementation; implementation history goes into CHANGELOG |
 
-## Creation gate
+## ADR change types
 
-For new features, bug fixes, behavior changes, and architecture adjustments, run the ADR check first; until a matched item clears the gate, do not proceed to
-specification, tests, or implementation. A matched check item does not necessarily mean a new number is required: first decide whether the archival action is revising an
-existing ADR or creating a new ADR—only "supersede" assigns a new number; clarification and implementation correction must not create a new ADR.
+The judgment and archival action for amend / supersede / clarify are defined once in [DOCUMENT_FORMAT §3.2](../guides/DOCUMENT_FORMAT.md); a matched trigger does not necessarily require a new number. This section does not restate them; that guide is the single authority.
 
 ## Trigger list
 

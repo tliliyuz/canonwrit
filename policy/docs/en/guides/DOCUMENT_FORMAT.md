@@ -110,8 +110,11 @@ metadata table: status, date, decision maker, related decisions
 ```
 
 - An accepted ADR keeps no undecided wording such as "candidate" or "suggest adopting"; historical candidate content goes into the alternatives.
-- Revisions are written into the same revision record; the currently effective decision is defined once each in the decision and boundaries.
-- A superseded ADR keeps its historical content and is marked `superseded`; do not rewrite it as a current specification.
+- A matched ADR trigger does not necessarily require a new number: first decide the archival action (amend / supersede / clarify), then whether to create a new ADR.
+- **Amendment**: a local scope, parameter, or responsibility convergence within the same decision family, with the core boundary unchanged. Update the original ADR directly and keep a dated revision record without assigning a new number; outdated clauses in the text must be changed to the current semantics in place, not merely contradicted by an appended note. The currently effective decision is defined once each in the decision and boundaries.
+- **Supersede**: overturn the core premise, or change the system boundary, data ownership, security model, irreversible migration, or long-term compatibility commitment. A new ADR fully defines the target state, and the old ADR is marked `superseded` and keeps its historical content; do not rewrite it as a current specification.
+- **Clarification / implementation fix**: does not change an accepted decision; only supplements the single authoritative specification, fixes implementation, or cleans up documentation; do not create a new ADR, record it in the specification or CHANGELOG.
+- Amendments and supersessions must form a traceable relationship across the original ADR, the new ADR (if any), and the index.
 
 ### 3.3 README and directory index
 

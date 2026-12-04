@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-04
+
+- **纯机械格式化不适用原子拆分（2026-12-04，规则修订）**：全仓格式化（`ruff format`、`eslint --fix`、`prettier --write` 等工具自动产出、无人工逻辑改动）不再受 `atomic_layers` 的层纯度与 ≤20 文件判据约束：允许临时清空钩子注册后单次全仓提交，提交后恢复三层钩子并执行全量 `verify`；提交信息用 `style`/`format` 标明纯机械性质，是否纯机械由人判断，不得夹带人工逻辑改动。检查器不改——判据按文件路径判层，无法识别 diff 性质，豁免经既有的清空钩子注册通道执行。入口硬约束、平台 `DEVELOPMENT.md` 与 `architecture.md` 同步更新，决策按修订路径更新 [ADR-0001](decisions/ADR-0001-governance-baseline.md)，不新建编号。ADR 检查命中第 1 项（绕过既有 accepted 决策）与第 8 项（开发门禁的长期例外），负责人裁决：修订 ADR-0001（方案 A）。验收：全量测试 231 项、`canonwrit verify` 与 `git diff --check` 通过，入口镜像一致；`sync` 已刷新内容基线，入口 `hard-constraints` 两处内容更新。消费层：入口 `hard-constraints` 块随下次 `sync` 下发；`DEVELOPMENT.md` 属 C 类骨架、`sync` 只刷新受管章节，各仓自己的提交规范由 owner 对齐，DFG 仓仍保留旧「4–6 段」规则待其收敛。
+
 ## 2026-12-03
 
 - **治理内容按语言分发（2026-12-03，accepted）**：搬运清单为每个分发单元增加按语言映射的 `sources`（`zh`/`en`，缺省 `zh`），入口主题与受管章节源迁入 `policy/entry/{zh,en}/`、`policy/sections/{zh,en}/`，C 类骨架模板从 `scaffold.py` 常量搬到 `policy/scaffold/{zh,en}/`，A 类规范英文译本置于 `policy/docs/en/`。消费仓在 `canonwrit.toml` 顶层声明 `language`，`init`/`adopt` 用 `--lang zh|en` 写入，`sync` 只按声明刷新、不接受语言切换；平台 `verify` 校验已声明语言下各单元齐备、平台仓自身双语齐备。英文译本为派生产物，中文原件为唯一权威，顶部标注来源与「歧义以中文原文为准」（`DOCUMENT_GOVERNANCE` §7.3）。平台根 README 增加英文版 `README.en.md` 并与中文版互链。决策 [ADR-0028](decisions/ADR-0028-language-variants.md)。验收：全量测试 231 项、`canonwrit verify` 与 `git diff --check` 通过，入口镜像一致。消费层：现有中文仓下一次 `sync` 只按 `language = "zh"` 刷新、无内容差异；新仓可用 `--lang en` 直接产出英文；换语言由 owner 手工迁移、平台不提供自动迁移命令。

@@ -23,7 +23,7 @@ This document defines only the structure, numbering, expression, and redundancy 
 - An H4 is used only in a long section with two or more parallel sub-topics within an H3; do not simulate a heading with a bolded paragraph lead.
 - Heading numbers express document structure, not version, priority, or implementation order.
 - ADRs use fixed semantic headings and do not manually number sections; options use `### Option A`, `### Option B`.
-- Managed section headings carry no numeric number (for example, `## Verification matrix`); the block delimited by `canonwrit:section:*` markers (compatible with the legacy `governance:section:*`) is transparent to the host's numbering sequence; H2 headings outside the block must still use continuous numbering. Section host documents are automatically included in the numbering check and are not exempt because `numbered_docs` does not register them.
+- Managed section headings carry no numeric number (for example, `## Verification matrix`); the block delimited by `canonwrit:section:*` markers is transparent to the host's numbering sequence; H2 headings outside the block must still use continuous numbering. Section host documents are automatically included in the numbering check and are not exempt because `numbered_docs` does not register them.
 
 ### 1.3 Paragraphs, lists, and tables
 

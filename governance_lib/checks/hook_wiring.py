@@ -52,14 +52,14 @@ def _check_pre_commit(ctx: CheckContext, failures: list[str]) -> None:
         if not match:
             failures.append(
                 f"{PRE_COMMIT_FILE} 缺少治理钩子 {hook_id}（stages: [{stage}]）；"
-                f"运行 governance hooks 查看标准片段"
+                f"执行 canonwrit hooks 查看标准片段"
             )
             continue
         block = match.group(0)
         if not MODULE_ENTRY_RE.search(block):
             failures.append(
                 f"{PRE_COMMIT_FILE} 的 {hook_id} 入口不是「{MODULE_ENTRY}」形式；"
-                f"ADR-0004 要求统一模块入口，运行 governance hooks 查看标准片段"
+                f"ADR-0004 要求统一模块入口，执行 canonwrit hooks 查看标准片段"
             )
 
 

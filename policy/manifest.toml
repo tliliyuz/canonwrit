@@ -1,7 +1,7 @@
 # 治理搬运清单（ADR-0007）
 #
 # 平台分发内容的唯一来源：init/sync 与入口渲染都从这里推导，不在代码中枚举。
-# source 相对平台根目录；path / doc 相对消费仓根目录。
+# 源路径按语言映射（ADR-0028）；`sources` 相对平台根目录，path / doc 相对消费仓根目录。
 
 version = 1
 
@@ -9,93 +9,93 @@ version = 1
 
 [[entry]]
 topic = "intro"
-source = "policy/entry/intro.md"
+sources = { zh = "policy/entry/zh/intro.md", en = "policy/entry/en/intro.md" }
 
 [[entry]]
 topic = "core"
-source = "policy/entry/core.md"
+sources = { zh = "policy/entry/zh/core.md", en = "policy/entry/en/core.md" }
 
 [[entry]]
 topic = "hard-constraints"
-source = "policy/entry/hard-constraints.md"
+sources = { zh = "policy/entry/zh/hard-constraints.md", en = "policy/entry/en/hard-constraints.md" }
 
 [[entry]]
 topic = "doc-matrix"
-source = "policy/entry/doc-matrix.md"
+sources = { zh = "policy/entry/zh/doc-matrix.md", en = "policy/entry/en/doc-matrix.md" }
 
 [[entry]]
 topic = "review-common"
-source = "policy/entry/review-common.md"
+sources = { zh = "policy/entry/zh/review-common.md", en = "policy/entry/en/review-common.md" }
 
 [[entry]]
 topic = "backend-review"
-source = "policy/entry/backend-review.md"
+sources = { zh = "policy/entry/zh/backend-review.md", en = "policy/entry/en/backend-review.md" }
 
 [[entry]]
 topic = "frontend-review"
-source = "policy/entry/frontend-review.md"
+sources = { zh = "policy/entry/zh/frontend-review.md", en = "policy/entry/en/frontend-review.md" }
 
 [[entry]]
 topic = "doc-review"
-source = "policy/entry/doc-review.md"
+sources = { zh = "policy/entry/zh/doc-review.md", en = "policy/entry/en/doc-review.md" }
 
 # --- A 类：整份逐字下发 ----------------------------------------------------
 
 [[managed_doc]]
 path = "docs/contracts/governance-toml.md"
-source = "docs/contracts/governance-toml.md"
+sources = { zh = "docs/contracts/governance-toml.md", en = "policy/docs/en/contracts/governance-toml.md" }
 
 [[managed_doc]]
 path = "docs/guides/SDD.md"
-source = "docs/guides/SDD.md"
+sources = { zh = "docs/guides/SDD.md", en = "policy/docs/en/guides/SDD.md" }
 
 [[managed_doc]]
 path = "docs/guides/ARCHITECTURE_BASELINE.md"
-source = "docs/guides/ARCHITECTURE_BASELINE.md"
+sources = { zh = "docs/guides/ARCHITECTURE_BASELINE.md", en = "policy/docs/en/guides/ARCHITECTURE_BASELINE.md" }
 
 [[managed_doc]]
 path = "docs/guides/ARCHITECTURE_LAYERING.md"
-source = "docs/guides/ARCHITECTURE_LAYERING.md"
+sources = { zh = "docs/guides/ARCHITECTURE_LAYERING.md", en = "policy/docs/en/guides/ARCHITECTURE_LAYERING.md" }
 
 [[managed_doc]]
 path = "docs/guides/FRONTEND_INTERACTION.md"
-source = "docs/guides/FRONTEND_INTERACTION.md"
+sources = { zh = "docs/guides/FRONTEND_INTERACTION.md", en = "policy/docs/en/guides/FRONTEND_INTERACTION.md" }
 
 [[managed_doc]]
 path = "docs/guides/COMMUNICATION.md"
-source = "docs/guides/COMMUNICATION.md"
+sources = { zh = "docs/guides/COMMUNICATION.md", en = "policy/docs/en/guides/COMMUNICATION.md" }
 
 [[managed_doc]]
 path = "docs/guides/WORKTREE.md"
-source = "docs/guides/WORKTREE.md"
+sources = { zh = "docs/guides/WORKTREE.md", en = "policy/docs/en/guides/WORKTREE.md" }
 
 [[managed_doc]]
 path = "docs/guides/DOCUMENT_FORMAT.md"
-source = "docs/guides/DOCUMENT_FORMAT.md"
+sources = { zh = "docs/guides/DOCUMENT_FORMAT.md", en = "policy/docs/en/guides/DOCUMENT_FORMAT.md" }
 
 [[managed_doc]]
 path = "docs/guides/DOCUMENT_GOVERNANCE.md"
-source = "docs/guides/DOCUMENT_GOVERNANCE.md"
+sources = { zh = "docs/guides/DOCUMENT_GOVERNANCE.md", en = "policy/docs/en/guides/DOCUMENT_GOVERNANCE.md" }
 
 [[managed_doc]]
 path = "docs/tech/TIME_CONVENTIONS.md"
-source = "docs/tech/TIME_CONVENTIONS.md"
+sources = { zh = "docs/tech/TIME_CONVENTIONS.md", en = "policy/docs/en/tech/TIME_CONVENTIONS.md" }
 
 [[managed_doc]]
 path = "docs/tech/ENVIRONMENT_CONVENTIONS.md"
-source = "docs/tech/ENVIRONMENT_CONVENTIONS.md"
+sources = { zh = "docs/tech/ENVIRONMENT_CONVENTIONS.md", en = "policy/docs/en/tech/ENVIRONMENT_CONVENTIONS.md" }
 
 # --- B 类：写入 owner 文档的受管章节 ---------------------------------------
 
 [[section]]
 doc = "docs/guides/DEVELOPMENT.md"
 topic = "verification"
-source = "policy/sections/development-verification.md"
+sources = { zh = "policy/sections/zh/development-verification.md", en = "policy/sections/en/development-verification.md" }
 
 [[section]]
 doc = "docs/guides/DEVELOPMENT.md"
 topic = "resources"
-source = "policy/sections/development-resources.md"
+sources = { zh = "policy/sections/zh/development-resources.md", en = "policy/sections/en/development-resources.md" }
 
 # --- 受管块宿主 ------------------------------------------------------------
 
@@ -109,20 +109,20 @@ topics = ["intro", "core", "hard-constraints", "doc-matrix"]
 
 [[host]]
 path = ".claude/commands/backend-review.md"
-title = "/backend-review — 后端审查"
-intro = "按本文件审查当前分支或用户指定范围的后端改动，输出有证据的分级问题清单。前端与文档分别用 `/frontend-review`、`/doc-review`。`review-common` 与 `backend-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+titles = { zh = "/backend-review — 后端审查", en = "/backend-review — Backend review" }
+intros = { zh = "按本文件审查当前分支或用户指定范围的后端改动，输出有证据的分级问题清单。前端与文档分别用 `/frontend-review`、`/doc-review`。`review-common` 与 `backend-review` 主题块由 `canonwrit sync` 维护，块之外的「本仓专属检查项」归本仓所有。", en = "Review backend changes on the current branch or in a user-specified scope per this file, and output an evidence-backed, severity-ranked issue list. Use `/frontend-review` and `/doc-review` for the frontend and documentation. The `review-common` and `backend-review` topic blocks are maintained by `canonwrit sync`; the \"Repository-specific checks\" section outside the blocks belongs to this repository." }
 topics = ["review-common", "backend-review"]
 
 [[host]]
 path = ".claude/commands/frontend-review.md"
-title = "/frontend-review — 前端审查"
-intro = "按本文件审查当前分支或用户指定范围的前端改动，输出有证据的分级问题清单。后端与文档分别用 `/backend-review`、`/doc-review`。`review-common` 与 `frontend-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+titles = { zh = "/frontend-review — 前端审查", en = "/frontend-review — Frontend review" }
+intros = { zh = "按本文件审查当前分支或用户指定范围的前端改动，输出有证据的分级问题清单。后端与文档分别用 `/backend-review`、`/doc-review`。`review-common` 与 `frontend-review` 主题块由 `canonwrit sync` 维护，块之外的「本仓专属检查项」归本仓所有。", en = "Review frontend changes on the current branch or in a user-specified scope per this file, and output an evidence-backed, severity-ranked issue list. Use `/backend-review` and `/doc-review` for the backend and documentation. The `review-common` and `frontend-review` topic blocks are maintained by `canonwrit sync`; the \"Repository-specific checks\" section outside the blocks belongs to this repository." }
 topics = ["review-common", "frontend-review"]
 
 [[host]]
 path = ".claude/commands/doc-review.md"
-title = "/doc-review — 文档审查"
-intro = "按本文件审查当前分支或用户指定范围的文档改动，输出有证据的分级问题清单。后端与前端分别用 `/backend-review`、`/frontend-review`。`review-common` 与 `doc-review` 主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+titles = { zh = "/doc-review — 文档审查", en = "/doc-review — Documentation review" }
+intros = { zh = "按本文件审查当前分支或用户指定范围的文档改动，输出有证据的分级问题清单。后端与前端分别用 `/backend-review`、`/frontend-review`。`review-common` 与 `doc-review` 主题块由 `canonwrit sync` 维护，块之外的「本仓专属检查项」归本仓所有。", en = "Review documentation changes on the current branch or in a user-specified scope per this file, and output an evidence-backed, severity-ranked issue list. Use `/backend-review` and `/frontend-review` for the backend and frontend. The `review-common` and `doc-review` topic blocks are maintained by `canonwrit sync`; the \"Repository-specific checks\" section outside the blocks belongs to this repository." }
 topics = ["review-common", "doc-review"]
 
 # --- C 类：init 一次性骨架 -------------------------------------------------
@@ -163,7 +163,7 @@ path = "docs/tech/ENVIRONMENT.md"
 [[scaffold]]
 path = "docs/CHANGELOG.md"
 
-# --- 退役登记：消费仓同源旧脚本，sync 删除并移除引用钩子（ADR-0021） ---------
+# --- 退役登记：消费仓同源旧脚本，sync 删除并移除引用钩子（ADR-0007） ---------
 
 [[retire]]
 path = "scripts/check_adr_governance.py"

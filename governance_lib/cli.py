@@ -1,4 +1,4 @@
-"""`governance` 命令行实现。"""
+"""`canonwrit` 命令行实现（阶段二期间 `governance` 别名仍可用）。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .adopt import adopt_repo
 from .checks.commit_message import commit_msg
-from .config import load_config
+from .config import LANGUAGES, config_path, load_config
 from .hooks import emit_pre_commit
 from .pack import init_repo, sync_repo
 from .repo import Repo
@@ -26,9 +26,19 @@ def _repo_option(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _language_option(parser: argparse.ArgumentParser) -> None:
+    """init/adopt 用 `--lang` 定档语言；sync 只按仓声明刷新（ADR-0028）。"""
+    parser.add_argument(
+        "--lang",
+        choices=LANGUAGES,
+        metavar="zh|en",
+        help="仓文档语言（缺省沿用仓声明或 zh）",
+    )
+
+
 def _run(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
-        prog="governance", description="统一开发治理体系的检查入口"
+        prog="canonwrit", description="统一开发治理体系的检查入口"
     )
     parser.add_argument("--repo", default=".", help="目标仓库根目录（默认当前目录）")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -52,12 +62,15 @@ def _run(argv: list[str]) -> int:
         "init", help="初始化目标仓：治理骨架 + 配置初稿 + 受管内容"
     )
     _repo_option(init_parser)
+    _language_option(init_parser)
 
     sync_parser = sub.add_parser("sync", help="同步平台契约文档与入口受管块")
     _repo_option(sync_parser)
+    sync_parser.add_argument("--lang", choices=LANGUAGES, help=argparse.SUPPRESS)
 
     adopt_parser = sub.add_parser("adopt", help="存量仓一次性接入：init + 钩子合并 + 入口重建")
     _repo_option(adopt_parser)
+    _language_option(adopt_parser)
 
     args = parser.parse_args(argv)
     root = Path(getattr(args, "repo", ".")).resolve()
@@ -72,18 +85,38 @@ def _run(argv: list[str]) -> int:
         print(emit_pre_commit())
         return 0
     if args.command == "init":
-        return _init(root)
+        return _init(root, args.lang)
     if args.command == "sync":
+        if args.lang is not None:
+            print(
+                "sync 不接受语言切换；请先由 owner 修改 canonwrit.toml 的 language，"
+                "再运行 sync 按声明语言刷新",
+                file=sys.stderr,
+            )
+            return 2
         return _sync(root)
     if args.command == "adopt":
-        return _adopt(root)
+        return _adopt(root, args.lang)
     return 2
 
 
-def _init(root: Path) -> int:
+def _resolve_language(root: Path, requested: str | None) -> str:
+    """确定 init/adopt 使用的语言；已声明语言与 `--lang` 冲突时报错（ADR-0028）。"""
+    declared = load_config(root).language
+    if requested is None or requested == declared:
+        return requested or declared
+    if config_path(root) is not None:
+        raise ValueError(
+            f"仓已声明 language={declared}，与 --lang {requested} 不一致；"
+            "语言切换是破坏性迁移，请由 owner 手工修改 canonwrit.toml 后运行 sync"
+        )
+    return requested
+
+
+def _init(root: Path, language: str | None) -> int:
     try:
-        actions = init_repo(root)
-    except OSError as exc:
+        actions = init_repo(root, _resolve_language(root, language))
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
         print(f"初始化失败：{exc}", file=sys.stderr)
         return 1
     print("\n".join(actions) if actions else "已是最新，无需改动")
@@ -92,7 +125,7 @@ def _init(root: Path) -> int:
     print(
         "下一步：安装 git 钩子——`pre-commit install` 与 "
         "`pre-commit install --hook-type commit-msg --hook-type pre-push`；"
-        "配置片段可随时用 `governance hooks` 查看。"
+        "配置片段可随时用 `canonwrit hooks` 查看。"
     )
     return 0
 
@@ -122,9 +155,9 @@ def _sync(root: Path) -> int:
     return 0
 
 
-def _adopt(root: Path) -> int:
+def _adopt(root: Path, language: str | None) -> int:
     try:
-        actions = adopt_repo(root)
+        actions = adopt_repo(root, _resolve_language(root, language))
     except (OSError, ValueError) as exc:
         print(f"接入失败：{exc}", file=sys.stderr)
         return 1

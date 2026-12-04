@@ -1,0 +1,64 @@
+# 顶层键必须出现在任何 [段] 之前（TOML 规则）。
+# 平台仓自身按其治理文档语言取中文；英文变体作为分发源放在 policy/ 下，不影响本仓。
+language = "zh"
+# policy/entry、policy/sections 是渲染片段（无 H1，链接按目标仓根解析）；
+# policy/scaffold 与 policy/docs/en 是分发源：链接按消费仓布局解析，在平台仓内
+# 不成立，属正常。它们的存在性、非空与语言结构由 manifest_complete 的双语齐备
+# 检查约束，不走本仓 document_format。
+excluded_prefixes = ["policy/entry/", "policy/sections/", "policy/scaffold/", "policy/docs/", ".claude/worktree/"]
+numbered_docs = ["docs/tech/architecture.md", "docs/guides/WORKTREE.md"]
+authority_docs = [
+    "docs/tech/architecture.md",
+    "docs/tech/ENVIRONMENT.md",
+    "docs/guides/DEVELOPMENT.md",
+    "docs/guides/WORKTREE.md",
+    "docs/contracts/governance-toml.md",
+    "docs/decisions/README.md",
+]
+history_docs = ["docs/CHANGELOG.md"]
+
+[repo]
+name = "canonwrit"
+pack = "python-service"
+
+[checks]
+entrypoints = true
+entry_budget = true
+adr = true
+document_format = true
+document_ownership = true
+env_keys = true
+atomic_layers = true
+time_conventions = true
+contract_pack = true
+manifest_complete = true
+hook_wiring = true
+
+[entrypoints]
+max_lines = 120
+max_owner_lines = 40
+
+[time]
+business_timezone = "UTC"
+# 规则定义本身以字符串字面量写出被禁写法，会命中自身；它不构造时间，予以豁免。
+allow_paths = ["governance_lib/checks/time_conventions.py"]
+
+[[atomic.layer]]
+name = "config"
+patterns = ["canonwrit.toml", "governance.toml", "governance.toml.example", "VERSION", "pyproject.toml", ".env.example"]
+
+[[atomic.layer]]
+name = "tooling"
+patterns = ["governance.py", "governance_lib/", "packs/"]
+
+[[atomic.layer]]
+name = "docs"
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
+
+[[atomic.layer]]
+name = "tests"
+patterns = ["tests/"]
+
+[[atomic.layer]]
+name = "ci"
+patterns = [".github/", ".claude/", ".pre-commit-config.yaml", ".gitignore", ".gitattributes", ".editorconfig"]

@@ -5,7 +5,7 @@
 
 | 文档 | 内容 | 归属 |
 |---|---|---|
-| [governance-toml.md](governance-toml.md) | `governance.toml` 键清单、分层合并、初始化与同步流程、漂移门禁 | 平台 |
+| [governance-toml.md](governance-toml.md) | `canonwrit.toml` 键清单、分层合并、初始化与同步流程、漂移门禁 | 平台 |
 
 ## 阅读顺序
 

@@ -3,7 +3,7 @@
 门禁此前只验证「已登记内容是否漂移」，无法发现清单缺项与入口里的未登记块。
 本检查补上这层：源文件存在且非空；每个宿主的主题集合与清单一致；受管章节
 标记集合与清单一致；骨架模板存在；退役迁移台账登记的路径与引用钩子不得残留
-（ADR-0021）。内容是否漂移由 `contract_pack` 负责。
+（ADR-0007）。内容是否漂移由 `contract_pack` 负责。
 """
 
 from __future__ import annotations
@@ -14,8 +14,11 @@ from pathlib import Path
 from .. import pack, scaffold
 from ..context import CheckContext
 
-BLOCK_RE = re.compile(r"<!-- governance:([a-z0-9:-]+) begin -->")
-SECTION_RE = re.compile(r"<!-- governance:section:([a-z0-9-]+) begin -->")
+# 受管标记双识别（ADR-0026 阶段二）：新名与旧名都算已登记，迁移窗口内不误报。
+BLOCK_RE = re.compile(r"<!-- (?:canonwrit|governance):([a-z0-9:-]+) begin -->")
+SECTION_RE = re.compile(
+    r"<!-- (?:canonwrit|governance):section:([a-z0-9-]+) begin -->"
+)
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
@@ -27,7 +30,15 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         failures.append(f"policy/manifest.toml 无法解析：{exc}")
         return
 
-    _check_sources(manifest, failures)
+    # 平台仓自身要求双语齐备；消费仓只要求仓声明语言的变体存在（ADR-0028）。
+    declared = ctx.config.language
+    bilingual = _is_platform_repo(ctx)
+    languages = tuple(pack.LANGUAGES) if bilingual else (declared,)
+
+    _check_sources(manifest, languages, failures)
+    _check_host_locales(manifest, languages, failures)
+    if not bilingual:
+        _check_residue(manifest, declared, ctx.repo.root, failures)
 
     registered_entries = {spec.topic for spec in manifest.entries}
     for host in manifest.hosts:
@@ -60,12 +71,12 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         for topic in sorted(found - set(host.topics)):
             failures.append(
                 f"{host.path} 含未登记主题块 {topic}；通用规范只能由清单声明，"
-                "迁移旧块后运行 governance sync"
+                "迁移旧块后运行 canonwrit sync"
             )
         for topic in host.topics:
             if topic not in found:
                 failures.append(
-                    f"{host.path} 缺少登记主题块 {topic}；运行 governance sync"
+                    f"{host.path} 缺少登记主题块 {topic}；运行 canonwrit sync"
                 )
 
     for doc in pack.section_docs():
@@ -85,26 +96,32 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
                 f"{doc} 含未登记受管章节 {topic}；检查 policy/manifest.toml"
             )
         for topic in sorted(expected - found):
-            failures.append(f"{doc} 缺少受管章节 {topic}；运行 governance sync")
+            failures.append(f"{doc} 缺少受管章节 {topic}；运行 canonwrit sync")
 
     for relative in manifest.scaffolds:
-        if scaffold.template_for(relative) is None:
-            failures.append(
-                f"骨架 {relative} 没有对应模板；init 无法写出，检查 scaffold.TEMPLATES"
-            )
+        for language in languages:
+            if (
+                scaffold.template_for(
+                    relative, language, platform_root=pack.active_platform_root()
+                )
+                is None
+            ):
+                failures.append(
+                    f"骨架 {relative} 缺少 {language} 模板；init 无法写出该语言的骨架"
+                )
 
     _check_retires(manifest, root, failures)
 
 
 def _check_retires(manifest, root: Path, failures: list[str]) -> None:
-    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0021）。"""
+    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0007）。"""
     if not manifest.retires:
         return
     for spec in manifest.retires:
         if (root / spec.path).exists():
             failures.append(
                 f"{spec.path} 已退役（同源：{spec.superseded_by}）；"
-                "运行 governance sync 清理"
+                "运行 canonwrit sync 清理"
             )
     hook_path = root / pack.RETIRE_HOOK_FILE
     if not hook_path.exists():
@@ -118,17 +135,147 @@ def _check_retires(manifest, root: Path, failures: list[str]) -> None:
         if spec.path in text:
             failures.append(
                 f"{pack.RETIRE_HOOK_FILE} 仍引用已退役脚本 {spec.path}；"
-                "运行 governance sync 清理"
+                "运行 canonwrit sync 清理"
             )
 
 
-def _check_sources(manifest, failures: list[str]) -> None:
+def _is_platform_repo(ctx: CheckContext) -> bool:
+    """被检查的仓是否就是平台检出（双语齐备的对象）。"""
+    try:
+        return Path(ctx.repo.root).resolve() == pack.active_platform_root().resolve()
+    except OSError:
+        return False
+
+
+def _check_sources(
+    manifest, languages: tuple[str, ...], failures: list[str]
+) -> None:
     for spec in manifest.entries:
-        _check_source(spec.source, f"入口主题 {spec.topic}", failures)
+        _check_spec_sources(
+            spec.sources, f"入口主题 {spec.topic}", languages, failures
+        )
     for spec in manifest.docs:
-        _check_source(spec.source, f"受管文档 {spec.path}", failures)
+        _check_spec_sources(
+            spec.sources, f"受管文档 {spec.path}", languages, failures
+        )
     for spec in manifest.sections:
-        _check_source(spec.source, f"受管章节 {spec.doc}#{spec.topic}", failures)
+        _check_spec_sources(
+            spec.sources, f"受管章节 {spec.doc}#{spec.topic}", languages, failures
+        )
+
+
+def _check_spec_sources(
+    sources, label: str, languages: tuple[str, ...], failures: list[str]
+) -> None:
+    for language in languages:
+        try:
+            path = sources.for_language(language)
+        except ValueError:
+            failures.append(f"{label} 缺少 {language} 变体；检查 policy/manifest.toml 的 sources")
+            continue
+        _check_source(path, f"{label}（{language}）", failures)
+
+
+def _check_host_locales(
+    manifest, languages: tuple[str, ...], failures: list[str]
+) -> None:
+    """命令宿主的标题与职责说明必须覆盖要求的语言，不能回退成中文。"""
+    for host in manifest.hosts:
+        if not host.path.startswith(pack.COMMAND_DIR):
+            continue
+        for language in languages:
+            if language not in host.titles:
+                failures.append(
+                    f"命令宿主 {host.path} 缺少 {language} 标题；检查 policy/manifest.toml 的 titles"
+                )
+            if language not in host.intros:
+                failures.append(
+                    f"命令宿主 {host.path} 缺少 {language} 职责说明；检查 policy/manifest.toml 的 intros"
+                )
+
+
+def _check_residue(
+    manifest, declared: str, root: Path, failures: list[str]
+) -> None:
+    """仓声明语言之外的变体不得残留在受管内容里（ADR-0028）。
+
+    同路径不同内容，残留只能通过逐字比对另一语言平台源发现；发现即说明该文件
+    仍是旧语言版本，`sync` 会按声明语言刷新。
+    """
+    others = [language for language in pack.LANGUAGES if language != declared]
+    if not others:
+        return
+    from ..config import Config
+
+    for spec in manifest.docs:
+        text = _read_installed(root / spec.path)
+        if text is None:
+            continue
+        for other in others:
+            try:
+                other_text = pack.managed_doc_text(spec.path, other)
+            except (KeyError, ValueError, OSError):
+                continue
+            if text == other_text:
+                failures.append(
+                    f"{spec.path} 内容是 {other} 变体，与仓声明 language={declared} 不符（语言残留）"
+                )
+                break
+
+    for host in manifest.hosts:
+        text = _read_installed(root / host.path)
+        if text is None:
+            continue
+        for topic in host.topics:
+            try:
+                span = pack.find_block(text, topic)
+            except ValueError:
+                continue
+            if span is None:
+                continue
+            installed = text[span[0] : span[1]]
+            for other in others:
+                try:
+                    other_block = pack.render_block(topic, Config(language=other))
+                except (KeyError, ValueError, OSError):
+                    continue
+                if installed == other_block:
+                    failures.append(
+                        f"{host.path} 的主题块 {topic} 是 {other} 变体，"
+                        f"与仓声明 language={declared} 不符（语言残留）"
+                    )
+                    break
+
+    for spec in manifest.sections:
+        text = _read_installed(root / spec.doc)
+        if text is None:
+            continue
+        key = f"section:{spec.topic}"
+        try:
+            span = pack.find_block(text, key)
+        except ValueError:
+            continue
+        if span is None:
+            continue
+        installed = text[span[0] : span[1]]
+        for other in others:
+            try:
+                _, expected = pack.render_section(spec, other)
+            except (KeyError, ValueError, OSError):
+                continue
+            if installed == expected:
+                failures.append(
+                    f"{spec.doc} 的受管章节 {spec.topic} 是 {other} 变体，"
+                    f"与仓声明 language={declared} 不符（语言残留）"
+                )
+                break
+
+
+def _read_installed(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
 
 
 def _check_source(path: Path, label: str, failures: list[str]) -> None:

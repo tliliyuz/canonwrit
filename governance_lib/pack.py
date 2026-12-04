@@ -7,7 +7,8 @@
 - D 类检查器：由平台执行，消费仓不再复制脚本。
 
 入口短文本来自 `policy/entry/*.md`，渲染成 `AGENTS.md` / `CLAUDE.md` 的主题块；
-代码里不再枚举受管内容。`governance.toml` 由 owner 维护，init 只在缺失时生成初稿。
+代码里不再枚举受管内容。`canonwrit.toml`（旧名 `governance.toml` 兼容回退）由
+owner 维护，init 只在两种配置名都不存在时生成新名初稿。
 """
 
 from __future__ import annotations
@@ -15,11 +16,21 @@ from __future__ import annotations
 import json
 import re
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from . import scaffold, syncstate
-from .config import Config, doc_matrix_errors, load_config, normalize_doc_matrix_path
+from .config import (
+    CONFIG_FILE,
+    DEFAULT_LANGUAGE,
+    LANGUAGES,
+    Config,
+    config_path,
+    doc_matrix_errors,
+    load_config,
+    normalize_doc_matrix_path,
+    uses_legacy_config_only,
+)
 from .hooks import emit_pre_commit
 
 PLATFORM_ROOT = Path(__file__).resolve().parents[1]
@@ -32,41 +43,67 @@ LEGACY_REVIEW_TOPIC = "review"
 LEGACY_REVIEW_TITLE = "# /review — 代码审查"
 LEGACY_REVIEW_INTRO = (
     "按本文件审查当前分支或用户指定范围的改动，输出有证据的分级问题清单。`review`\n"
-    "主题块由 `governance sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
+    "主题块由 `canonwrit sync` 维护，块之外的「本仓专属检查项」归本仓所有。"
 )
 MIGRATED_REVIEW_DOC = ".claude/commands/backend-review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
 GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
 EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
 DOC_MATRIX_TOPIC = "doc-matrix"
-DOC_MATRIX_OWNER_MARKER = "<!-- governance:doc-matrix:owner -->"
+# 受管块标记命名空间（ADR-0026 阶段二）：下发用新名，识别兼容旧名并就地迁移。
+MARKER_NAMESPACES = ("canonwrit", "governance")
+DOC_MATRIX_OWNER_MARKER = "<!-- canonwrit:doc-matrix:owner -->"
+
+
+@dataclass(frozen=True)
+class LocalizedSource:
+    """一个分发单元各语言下的源文件路径；键为语言代码。"""
+
+    paths: dict[str, Path]
+
+    def for_language(self, language: str) -> Path:
+        try:
+            return self.paths[language]
+        except KeyError:
+            raise ValueError(
+                f"分发单元缺少语言 {language!r} 的源；已声明 {sorted(self.paths)}"
+            ) from None
+
+    def languages(self) -> tuple[str, ...]:
+        return tuple(self.paths)
 
 
 @dataclass(frozen=True)
 class EntrySpec:
     topic: str
-    source: Path
+    sources: LocalizedSource
 
 
 @dataclass(frozen=True)
 class ManagedDocSpec:
     path: str
-    source: Path
+    sources: LocalizedSource
 
 
 @dataclass(frozen=True)
 class SectionSpec:
     doc: str
     topic: str
-    source: Path
+    sources: LocalizedSource
 
 
 @dataclass(frozen=True)
 class HostSpec:
     path: str
     topics: tuple[str, ...]
-    title: str = ""
-    intro: str = ""
+    titles: dict[str, str] = field(default_factory=dict)
+    intros: dict[str, str] = field(default_factory=dict)
+
+    def title_for(self, language: str) -> str:
+        return self.titles.get(language) or self.titles.get(DEFAULT_LANGUAGE, "")
+
+    def intro_for(self, language: str) -> str:
+        return self.intros.get(language) or self.intros.get(DEFAULT_LANGUAGE, "")
 
 
 @dataclass(frozen=True)
@@ -127,6 +164,17 @@ def _unique(values: list[str], kind: str) -> None:
         seen.add(value)
 
 
+def _localized_text(item: dict, plural: str, singular: str) -> dict[str, str]:
+    """宿主的标题/职责说明：接受按语言映射，兼容旧的单值（视为 zh）。"""
+    raw = item.get(plural)
+    if isinstance(raw, dict):
+        return {str(lang): str(value) for lang, value in raw.items()}
+    legacy = item.get(singular)
+    if isinstance(legacy, str) and legacy:
+        return {DEFAULT_LANGUAGE: legacy}
+    return {}
+
+
 def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
     """读取并校验清单；重复条目直接报错，避免静默覆盖。"""
     path = Path(path)
@@ -141,19 +189,30 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
         resolved = (base / value).resolve()
         return resolved if resolved.is_file() else (fallback / value).resolve()
 
+    def _localized(item: dict) -> LocalizedSource:
+        """接受 `sources = {zh=..., en=...}` 映射，兼容旧 `source` 单值（视为 zh）。"""
+        if "sources" in item:
+            raw = item["sources"]
+            paths = {str(lang): _source(str(value)) for lang, value in raw.items()}
+        else:
+            paths = {DEFAULT_LANGUAGE: _source(str(item["source"]))}
+        if not paths:
+            raise ValueError("分发单元未声明任何语言源")
+        return LocalizedSource(paths)
+
     entries = tuple(
-        EntrySpec(str(item["topic"]), _source(item["source"]))
+        EntrySpec(str(item["topic"]), _localized(item))
         for item in data.get("entry", ())
     )
     docs = tuple(
-        ManagedDocSpec(str(item["path"]), _source(item["source"]))
+        ManagedDocSpec(str(item["path"]), _localized(item))
         for item in data.get("managed_doc", ())
     )
     sections = tuple(
         SectionSpec(
             str(item["doc"]),
             str(item["topic"]),
-            _source(item["source"]),
+            _localized(item),
         )
         for item in data.get("section", ())
     )
@@ -161,8 +220,8 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
         HostSpec(
             str(item["path"]),
             tuple(str(topic) for topic in item["topics"]),
-            str(item.get("title", "")),
-            str(item.get("intro", "")),
+            _localized_text(item, "titles", "title"),
+            _localized_text(item, "intros", "intro"),
         )
         for item in data.get("host", ())
     )
@@ -179,7 +238,7 @@ def load_manifest(path: str | Path = MANIFEST_FILE) -> Manifest:
     _unique(list(scaffolds), "scaffold path")
     _unique([spec.path for spec in retires], "retire path")
     for host in hosts:
-        if host.path.startswith(COMMAND_DIR) and not (host.title and host.intro):
+        if host.path.startswith(COMMAND_DIR) and not (host.titles and host.intros):
             raise ValueError(f"命令宿主 {host.path} 必须声明 title 与 intro")
     _validate_retires(retires, docs, sections, hosts, scaffolds)
     return Manifest(entries, docs, sections, hosts, scaffolds, retires)
@@ -266,11 +325,12 @@ def entry_spec(topic: str) -> EntrySpec:
     raise KeyError(f"policy/manifest.toml 未登记入口主题：{topic}")
 
 
-def entry_text(topic: str) -> str:
+def entry_text(topic: str, language: str = DEFAULT_LANGUAGE) -> str:
     """入口主题的正文；缺失或为空说明清单与源文件不一致。"""
-    text = entry_spec(topic).source.read_text(encoding="utf-8").strip("\n")
+    text = entry_spec(topic).sources.for_language(language).read_text(encoding="utf-8")
+    text = text.strip("\n")
     if not text:
-        raise ValueError(f"入口主题 {topic} 的源文件为空")
+        raise ValueError(f"入口主题 {topic}（{language}）的源文件为空")
     return text
 
 
@@ -278,17 +338,42 @@ def render_block(topic: str, config: Config | None = None) -> str:
     """渲染主题受管块；检查与测试共用此口径。
 
     `doc-matrix` 会按 `config.doc_matrix` 注入本仓登记表，并让同主题行覆盖平台行；
-    其余主题与配置无关，保持平台原文。
+    其余主题与配置无关，保持平台原文。语言取自 `config.language`（缺省中文）。
     """
-    text = entry_text(topic)
+    language = config.language if config is not None else DEFAULT_LANGUAGE
+    text = entry_text(topic, language)
     if topic == DOC_MATRIX_TOPIC:
-        text = _render_doc_matrix(text, config)
-    begin = f"<!-- governance:{topic} begin -->"
-    end = f"<!-- governance:{topic} end -->"
+        text = _render_doc_matrix(text, config, language)
+    ns = MARKER_NAMESPACES[0]
+    begin = f"<!-- {ns}:{topic} begin -->"
+    end = f"<!-- {ns}:{topic} end -->"
     return f"{begin}\n{text}\n{end}"
 
 
-def _render_doc_matrix(text: str, config: Config | None) -> str:
+# 文档矩阵表的表头、本仓登记区标题与说明随语言，其余结构一致（ADR-0028）。
+DOC_MATRIX_TABLE_HEADER = {
+    "zh": "| 主题 | 唯一权威来源 |",
+    "en": "| Topic | Single source of truth |",
+}
+DOC_MATRIX_OWNER_HEADING = {
+    "zh": "### 本仓登记",
+    "en": "### Repository registrations",
+}
+DOC_MATRIX_OWNER_INTRO = {
+    "zh": (
+        "以下由 `canonwrit.toml` 的 `[[doc_matrix]]` 登记，`canonwrit sync` 渲染；"
+        "同主题覆盖平台行。"
+    ),
+    "en": (
+        "Registered in `canonwrit.toml`'s `[[doc_matrix]]` and rendered by "
+        "`canonwrit sync`; a same-topic row overrides the platform row."
+    ),
+}
+
+
+def _render_doc_matrix(
+    text: str, config: Config | None, language: str = DEFAULT_LANGUAGE
+) -> str:
     rows = tuple(
         row
         for row in (config.doc_matrix if config is not None else ())
@@ -304,10 +389,10 @@ def _render_doc_matrix(text: str, config: Config | None) -> str:
         return text
 
     owner_topics = {row.topic.strip() for row in rows}
-    lines = _filter_platform_matrix_rows(lines, owner_topics)
+    lines = _filter_platform_matrix_rows(lines, owner_topics, language)
     index = lines.index(DOC_MATRIX_OWNER_MARKER)
     if rows:
-        lines[index] = _doc_matrix_owner_section(rows)
+        lines[index] = _doc_matrix_owner_section(rows, language)
     else:
         del lines[index]
         if 0 < index < len(lines) and lines[index - 1] == "" and lines[index] == "":
@@ -315,14 +400,23 @@ def _render_doc_matrix(text: str, config: Config | None) -> str:
     return "\n".join(lines)
 
 
-def _filter_platform_matrix_rows(lines: list[str], owner_topics: set[str]) -> list[str]:
+def _filter_platform_matrix_rows(
+    lines: list[str], owner_topics: set[str], language: str = DEFAULT_LANGUAGE
+) -> list[str]:
     """去掉被本仓登记覆盖的平台行；无覆盖时原样返回。"""
     if not owner_topics:
         return lines
-    header = "| 主题 | 唯一权威来源 |"
-    try:
-        start = lines.index(header)
-    except ValueError:
+    header = DOC_MATRIX_TABLE_HEADER.get(language, DOC_MATRIX_TABLE_HEADER["zh"])
+    # 中文表头兼容旧稿；英文矩阵用英文表头，二者都允许按需定位。
+    candidates = [header, DOC_MATRIX_TABLE_HEADER["zh"]]
+    start = None
+    for candidate in candidates:
+        try:
+            start = lines.index(candidate)
+            break
+        except ValueError:
+            continue
+    if start is None:
         return lines
     end = start + 2  # 表头与分隔行
     while end < len(lines) and lines[end].startswith("|"):
@@ -338,15 +432,18 @@ def _first_cell(line: str) -> str:
     return line.strip().strip("|").split("|")[0].strip()
 
 
-def _doc_matrix_owner_section(rows) -> str:
+def _doc_matrix_owner_section(rows, language: str = DEFAULT_LANGUAGE) -> str:
     body = "\n".join(
         f"| {row.topic.strip()} | `{normalize_doc_matrix_path(row.doc)}` |"
         for row in rows
     )
+    heading = DOC_MATRIX_OWNER_HEADING.get(language, DOC_MATRIX_OWNER_HEADING["zh"])
+    intro = DOC_MATRIX_OWNER_INTRO.get(language, DOC_MATRIX_OWNER_INTRO["zh"])
+    header = DOC_MATRIX_TABLE_HEADER.get(language, DOC_MATRIX_TABLE_HEADER["zh"])
     return (
-        "### 本仓登记\n\n"
-        "以下由 `governance.toml` 的 `[[doc_matrix]]` 登记，`governance sync` 渲染；同主题覆盖平台行。\n\n"
-        "| 主题 | 唯一权威来源 |\n"
+        f"{heading}\n\n"
+        f"{intro}\n\n"
+        f"{header}\n"
         "|---|---|\n"
         f"{body}"
     )
@@ -359,11 +456,11 @@ def managed_blocks(
     return tuple(render_block(topic, config) for topic in topics)
 
 
-def managed_doc_text(relative: str) -> str:
+def managed_doc_text(relative: str, language: str = DEFAULT_LANGUAGE) -> str:
     """A 类受管文档的平台版本。"""
     for spec in _MANIFEST.docs:
         if spec.path == relative:
-            return spec.source.read_text(encoding="utf-8")
+            return spec.sources.for_language(language).read_text(encoding="utf-8")
     raise KeyError(f"policy/manifest.toml 未登记受管文档：{relative}")
 
 
@@ -375,17 +472,20 @@ def guard_hook_text() -> str:
     return GUARD_HOOK_SOURCE.read_text(encoding="utf-8")
 
 
-def section_text(spec: SectionSpec) -> str:
-    text = spec.source.read_text(encoding="utf-8").strip("\n")
+def section_text(spec: SectionSpec, language: str = DEFAULT_LANGUAGE) -> str:
+    text = spec.sources.for_language(language).read_text(encoding="utf-8").strip("\n")
     if not text:
-        raise ValueError(f"受管章节 {spec.doc}#{spec.topic} 的源文件为空")
+        raise ValueError(f"受管章节 {spec.doc}#{spec.topic}（{language}）的源文件为空")
     return text
 
 
-def render_section(spec: SectionSpec) -> tuple[str, str]:
+def render_section(
+    spec: SectionSpec, language: str = DEFAULT_LANGUAGE
+) -> tuple[str, str]:
     """B 类受管章节的块名与期望文本。"""
     key = f"section:{spec.topic}"
-    return key, f"<!-- governance:{key} begin -->\n{section_text(spec)}\n<!-- governance:{key} end -->"
+    ns = MARKER_NAMESPACES[0]
+    return key, f"<!-- {ns}:{key} begin -->\n{section_text(spec, language)}\n<!-- {ns}:{key} end -->"
 
 
 def sections_for(doc: str) -> tuple[SectionSpec, ...]:
@@ -406,16 +506,24 @@ def section_docs() -> tuple[str, ...]:
 
 
 def find_block(text: str, key: str) -> tuple[int, int] | None:
-    """返回某块起止下标；缺失返回 None，只有开始标记时抛 ValueError。"""
-    begin_marker = f"<!-- governance:{key} begin -->"
-    end_marker = f"<!-- governance:{key} end -->"
-    begin = text.find(begin_marker)
-    if begin < 0:
-        return None
-    end = text.find(end_marker, begin)
-    if end < 0:
-        raise ValueError(f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步")
-    return begin, end + len(end_marker)
+    """返回某块起止下标；缺失返回 None，只有开始标记时抛 ValueError。
+
+    阶段二双识别（ADR-0026）：先找新命名空间，再回退旧命名空间；两套标记
+    并存时以新名为准。`sync` 用此口径把旧标记块就地替换为新标记块。
+    """
+    for ns in MARKER_NAMESPACES:
+        begin_marker = f"<!-- {ns}:{key} begin -->"
+        end_marker = f"<!-- {ns}:{key} end -->"
+        begin = text.find(begin_marker)
+        if begin < 0:
+            continue
+        end = text.find(end_marker, begin)
+        if end < 0:
+            raise ValueError(
+                f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步"
+            )
+        return begin, end + len(end_marker)
+    return None
 
 
 def block_state(text: str, key: str, expected: str) -> str:
@@ -433,18 +541,19 @@ def block_state(text: str, key: str, expected: str) -> str:
 def install_managed(root: str | Path) -> list[str]:
     """按清单写入 A 类文档、guard 钩子、入口主题块与 B 类受管章节。"""
     root = Path(root)
-    activate_platform_root(root)
+    platform_root = activate_platform_root(root)
     config = load_config(root)
+    language = config.language
     errors = doc_matrix_errors(config.doc_matrix)
     if errors:
         raise RuntimeError(
-            "governance.toml 的 [[doc_matrix]] 配置非法：" + "；".join(errors)
+            "仓库配置（canonwrit.toml）的 [[doc_matrix]] 配置非法：" + "；".join(errors)
         )
     actions: list[str] = []
 
     for spec in _MANIFEST.docs:
         path = root / spec.path
-        expected = managed_doc_text(spec.path)
+        expected = managed_doc_text(spec.path, language)
         if not path.exists() or _read_text(path) != expected:
             _write(path, expected)
             actions.append(f"写入 {spec.path}")
@@ -475,7 +584,9 @@ def install_managed(root: str | Path) -> list[str]:
     for doc in section_docs():
         path = root / doc
         if not path.exists():
-            template = scaffold.template_for(doc)
+            template = scaffold.template_for(
+                doc, language, platform_root=platform_root
+            )
             if template is None:
                 actions.append(f"{doc} 缺失，跳过受管章节")
                 continue
@@ -484,7 +595,7 @@ def install_managed(root: str | Path) -> list[str]:
         current = _read_text(path)
         updated = current
         for spec in sections_for(doc):
-            key, expected = render_section(spec)
+            key, expected = render_section(spec, language)
             span = find_block(updated, key)
             if span is None:
                 updated = updated.rstrip("\n") + "\n\n" + expected + "\n"
@@ -498,36 +609,48 @@ def install_managed(root: str | Path) -> list[str]:
     return actions
 
 
-def config_draft(repo_name: str) -> str:
-    """governance.toml 初稿：回填仓名，其余取自平台示例。"""
+def config_draft(repo_name: str, language: str = DEFAULT_LANGUAGE) -> str:
+    """canonwrit.toml 初稿：回填仓名与语言，其余取自平台示例。"""
     text = EXAMPLE_CONFIG.read_text(encoding="utf-8")
     value = json.dumps(repo_name, ensure_ascii=False)
     updated, count = re.subn(r'(?m)^name = ".*"$', f"name = {value}", text, count=1)
     if count != 1:
         raise RuntimeError("governance.toml.example 缺少 [repo] name 键，无法生成初稿")
+    lang_value = json.dumps(language, ensure_ascii=False)
+    updated, lang_count = re.subn(
+        r'(?m)^language = ".*"$', f"language = {lang_value}", updated, count=1
+    )
+    if lang_count != 1:
+        raise RuntimeError("governance.toml.example 缺少顶层 language 键，无法生成初稿")
     return updated
 
 
-def init_repo(root: str | Path) -> list[str]:
-    """一次性接入：清单骨架 + 配置初稿 + 受管内容。"""
+def init_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
+    """一次性接入：清单骨架 + 配置初稿 + 受管内容。
+
+    语言只有一处真源：仓级 `canonwrit.toml` 的 `language`。`language` 参数只用于
+    首次生成配置初稿；配置已存在时一律以仓声明为准（ADR-0028）。
+    """
     root = Path(root)
+    platform_root = activate_platform_root(root)
     actions: list[str] = []
+    config = root / CONFIG_FILE
+    if config_path(root) is None:
+        _write(config, config_draft(root.name, language))
+        actions.append(f"生成 {CONFIG_FILE}")
+    language = load_config(root).language
     for relative in _MANIFEST.scaffolds:
         path = root / relative
         if path.exists():
             continue
-        template = scaffold.template_for(relative)
+        template = scaffold.template_for(relative, language, platform_root=platform_root)
         if template is None:
-            raise KeyError(f"policy/manifest.toml 的骨架 {relative} 没有模板")
+            raise KeyError(f"policy/manifest.toml 的骨架 {relative}（{language}）没有模板")
         _write(path, template)
         actions.append(f"搭建 {relative}")
-    config = root / "governance.toml"
-    if not config.exists():
-        _write(config, config_draft(root.name))
-        actions.append("生成 governance.toml")
     pre_commit = root / scaffold.PRE_COMMIT_FILE
     if not pre_commit.exists():
-        _write(pre_commit, scaffold.pre_commit_config())
+        _write(pre_commit, scaffold.pre_commit_config(language))
         actions.append(f"写入 {scaffold.PRE_COMMIT_FILE}")
     else:
         actions.append(f"{scaffold.PRE_COMMIT_FILE} 已存在，未改动")
@@ -536,12 +659,12 @@ def init_repo(root: str | Path) -> list[str]:
         _write(settings, scaffold.SETTINGS_JSON)
         actions.append(f"写入 {scaffold.SETTINGS_FILE}")
     actions.extend(install_managed(root))
-    syncstate.write_baseline(root)
+    syncstate.write_baseline(root, language)
     return actions
 
 
 # ---------------------------------------------------------------------------
-# 退役通道（ADR-0021）
+# 退役通道（ADR-0007）
 # ---------------------------------------------------------------------------
 
 RETIRE_HOOK_FILE = ".pre-commit-config.yaml"
@@ -606,27 +729,36 @@ def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
 def sync_repo(root: str | Path) -> list[str]:
     """平台更新后刷新受管内容，并输出相对上次 sync 的逐仓差异。
 
-    先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0021），再刷新受管
-    内容，并只校正受管排除清单（ADR-0018）。骨架文档与受管块之外的正文不改；
-    `governance.toml` 不改；仅把新增受管文档补入 `end-of-file-fixer` 的 exclude，
-    保证 `contract_pack` 的逐字比对前提。收尾读写 `.governance-syncstate.json`
-    内容基线并附带差异行（ADR-0025），差异供负责人汇报、语义由执行会话补述。
+    先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0007），再刷新受管
+    内容，并只校正受管排除清单（ADR-0011）。骨架文档与受管块之外的正文不改；
+    `canonwrit.toml`（旧名 `governance.toml` 兼容读取）不改，仅当仓内只有旧名时
+    输出迁移提示；受管标记就地迁移为新命名空间（ADR-0026）。仅把新增受管文档
+    补入 `end-of-file-fixer` 的 exclude，保证 `contract_pack` 的逐字比对前提。
+    收尾读写 `.governance-syncstate.json` 内容基线并附带差异行（ADR-0025），
+    差异供负责人汇报、语义由执行会话补述。
     """
     root = Path(root)
-    if not (root / "governance.toml").exists():
-        raise RuntimeError("未初始化：先运行 governance init --repo <目标仓>")
+    if config_path(root) is None:
+        raise RuntimeError("未初始化：先运行 canonwrit init --repo <目标仓>")
+    actions: list[str] = []
+    if uses_legacy_config_only(root):
+        actions.append(
+            "检测到仅存在旧配置名 governance.toml；建议 owner 将其重命名为 "
+            "canonwrit.toml（平台不改写 owner 维护的配置）"
+        )
     baseline = syncstate.read_baseline(root)
-    actions = list(retire_superseded(root))
+    language = load_config(root).language
+    actions.extend(retire_superseded(root))
     actions.extend(install_managed(root))
     actions.extend(_sync_eof_exclude(root))
-    diff = syncstate.diff_against_baseline(baseline)
+    diff = syncstate.diff_against_baseline(baseline, language)
     actions.extend(f"相对上次 sync：{line}" for line in diff)
-    syncstate.write_baseline(root)
+    syncstate.write_baseline(root, language)
     return actions
 
 
 # ---------------------------------------------------------------------------
-# pre-commit 钩子排除（ADR-0018）
+# pre-commit 钩子排除（ADR-0011）
 # ---------------------------------------------------------------------------
 
 _HOOK_EXCLUDE_RE = re.compile(r"^(\s*)exclude:\s*(.*)$")
@@ -691,7 +823,7 @@ def ensure_managed_eof_exclude(text: str) -> tuple[str, bool, str | None]:
     """把受管路径并入 end-of-file-fixer 的 exclude；只增不减，幂等。
 
     返回 (新文本, 是否修改, 提示)。已有 exclude 覆盖全部受管路径时不改动；
-    格式无法安全合并时不改写并返回提示，交由人工处理（ADR-0018）。
+    格式无法安全合并时不改写并返回提示，交由人工处理（ADR-0011）。
     """
     entries = managed_exclude_entries()
     lines = text.split("\n")
@@ -837,11 +969,21 @@ def _upsert_blocks(
     config: Config | None = None,
 ) -> str:
     """替换已有主题块或追加缺失主题块；返回完整的新文件文本。"""
+    language = config.language if config is not None else DEFAULT_LANGUAGE
+    platform_root = active_platform_root()
     blocks = tuple(render_block(topic, config) for topic in host.topics)
     if create:
-        if host.title:
-            return scaffold.command_document(host.title, host.intro, blocks)
-        return scaffold.entry_document(repo_name, blocks)
+        if host.title_for(language):
+            return scaffold.command_document(
+                host.title_for(language),
+                host.intro_for(language),
+                blocks,
+                language=language,
+                platform_root=platform_root,
+            )
+        return scaffold.entry_document(
+            repo_name, blocks, language=language, platform_root=platform_root
+        )
     updated = text
     for topic, expected in zip(host.topics, blocks):
         span = find_block(updated, topic)
@@ -888,7 +1030,18 @@ def _migrate_legacy_review(root: Path, config: Config, actions: list[str]) -> No
     start, end = span
     owner = _legacy_owner_content(text[:start], text[end:])
     blocks = tuple(render_block(topic, config) for topic in host.topics)
-    _write(target, scaffold.command_document(host.title, host.intro, blocks, owner))
+    language = config.language
+    _write(
+        target,
+        scaffold.command_document(
+            host.title_for(language),
+            host.intro_for(language),
+            blocks,
+            owner,
+            language=language,
+            platform_root=active_platform_root(),
+        ),
+    )
     legacy.unlink()
     actions.append(
         f"迁移 {LEGACY_REVIEW_DOC} 到 {MIGRATED_REVIEW_DOC} 并保留块外内容"

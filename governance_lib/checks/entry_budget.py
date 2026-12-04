@@ -10,14 +10,17 @@ from __future__ import annotations
 from ..context import CheckContext
 
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
-OWNER_HEADING = "## 本仓专属"
-BLOCK_PREFIX = "<!-- governance:"
+# 块外唯一允许的二级标题随仓声明语言（ADR-0028）。
+OWNER_HEADING = {"zh": "## 本仓专属", "en": "## Repository-specific"}
+BLOCK_PREFIXES = ("<!-- canonwrit:", "<!-- governance:")
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
     root = ctx.repo.root
     max_lines = ctx.config.entry_max_lines
     max_owner_lines = ctx.config.entry_max_owner_lines
+    owner_heading = OWNER_HEADING.get(ctx.config.language, OWNER_HEADING["zh"])
+    owner_label = owner_heading.removeprefix("## ")
 
     for name in ENTRYPOINTS:
         path = root / name
@@ -52,22 +55,26 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
                 continue
             if in_block or not line.startswith("## "):
                 continue
-            if line.strip() == OWNER_HEADING:
+            if line.strip() == owner_heading:
                 owner_start = index
             else:
                 failures.append(
                     f"{name}:{index + 1} 受管块外出现二级标题「{line.strip()}」；"
-                    "本仓内容只放入「## 本仓专属」，通用内容由 governance sync 维护"
+                    f"本仓内容只放入「{owner_label}」，通用内容由 canonwrit sync 维护"
                 )
 
         if owner_start is not None:
             owner_lines = total - owner_start
             if owner_lines > max_owner_lines:
                 failures.append(
-                    f"{name} 的「本仓专属」共 {owner_lines} 行，超过上限 "
+                    f"{name} 的「{owner_label}」共 {owner_lines} 行，超过上限 "
                     f"{max_owner_lines}；详细说明应移到 docs/ 下的权威文档"
                 )
 
 
 def _is_marker(line: str, kind: str) -> bool:
-    return line.startswith(BLOCK_PREFIX) and line.endswith(" -->") and f" {kind} " in line
+    return (
+        line.startswith(BLOCK_PREFIXES)
+        and line.endswith(" -->")
+        and f" {kind} " in line
+    )

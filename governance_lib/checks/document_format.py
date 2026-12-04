@@ -17,10 +17,14 @@ LEGACY_ADR_HEADING_RE = re.compile(
     r"^## (ADR 候选|建议决策|负责人裁决|当前裁决状态|可行方案|被否决方案)$"
 )
 ABSOLUTE_PATH_RE = re.compile(r"\]\((<?)(?:[A-Za-z]:[\\/]|/home/|/Users/)")
-SECTION_BEGIN_RE = re.compile(r"^<!--\s*governance:section:[\w.-]+\s+begin\s*-->\s*$")
-SECTION_END_RE = re.compile(r"^<!--\s*governance:section:[\w.-]+\s+end\s*-->\s*$")
+SECTION_BEGIN_RE = re.compile(
+    r"^<!--\s*(?:canonwrit|governance):section:[\w.-]+\s+begin\s*-->\s*$"
+)
+SECTION_END_RE = re.compile(
+    r"^<!--\s*(?:canonwrit|governance):section:[\w.-]+\s+end\s*-->\s*$"
+)
 ADR_TOKEN_RE = re.compile(r"ADR-[0-9]{4}")
-PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|governance-platform)\s*$")
+PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|platform|governance-platform|canonwrit)\s*$")
 STANDARD_DOC_DIRS = (
     "docs",
     "docs/contracts",
@@ -128,8 +132,9 @@ def _check_numbered_headings(
 ) -> None:
     """H2 连续整数编号。
 
-    `transparent=True` 用于受管章节宿主：`governance:section:*` 标记界定的块内
-    标题不占编号槽位，也不推进期望计数器；块外无编号 H2 仍报错。
+    `transparent=True` 用于受管章节宿主：`canonwrit:section:*` 标记（兼容旧
+    `governance:section:*`）界定的块内标题不占编号槽位，也不推进期望计数器；
+    块外无编号 H2 仍报错。
     """
     lines = _read(root, relative)
     if lines is None:
@@ -182,7 +187,7 @@ def _check_directory_readmes(ctx: CheckContext, report) -> None:
 
 
 def _check_adr_references(root: Path, md_files: list[str], config, report) -> None:
-    """现行文档正文中的 ADR 编号必须是相对链接或标注平台来源（ADR-0023）。"""
+    """现行文档正文中的 ADR 编号必须是相对链接或标注平台来源。"""
     adr_prefix = f"{config.decisions_dir}/"
     for relative in md_files:
         if relative.startswith(adr_prefix) or relative.startswith("docs/plans/"):

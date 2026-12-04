@@ -11,12 +11,12 @@
 |---|---|---|
 | L0 基线 | 平台 `policy/`（`manifest.toml` 与规则文本） | 所有仓共同遵守的文本规则与分发清单，不可按仓裁剪 |
 | L1 技术包 | `packs/<pack>.toml` | 工具链命令与原子层默认值，按技术栈选择 |
-| L2 仓库事实 | `governance.toml` | 排除前缀、编号文档、权威文档、层覆盖等差异 |
+| L2 仓库事实 | `canonwrit.toml`（旧名 `governance.toml` 兼容回退） | 排除前缀、编号文档、权威文档、层覆盖等差异 |
 
 ## 2. 组件
 
 - `governance.py`：命令行入口，提供 `check`、`verify`、`commit-msg`、`hooks`、
-  `init`、`sync`。
+  `init`、`sync`；安装后主命令为 `canonwrit`，`governance` 在迁移窗口内可用。
 - `governance_lib/config.py`：读取 L1/L2 配置并合并为不可变 `Config`。
 - `governance_lib/repo.py`：文件遍历、暂存区与新增行读取；Git 仓按 ignore 语义取
   参与检查的文件，非 Git 目录回落全量遍历并跳过硬编码的构建产物目录。
@@ -30,7 +30,7 @@
 | 层级 | 时点 | 内容 | 成本 |
 |---|---|---|---|
 | tier 1 | commit-msg | 提交信息（无工具署名行） | 常数 |
-| tier 2 | pre-commit | 暂存区文件级治理检查 | 与变更规模成正比 |
+| tier 2 | pre-commit | 暂存区文件级治理检查；平台受管漂移仅告警 | 与变更规模成正比 |
 | tier 3 | pre-push / CI | 全量终验 | 与仓库规模成正比，每批次一次 |
 
 原子提交门禁只保留层纯度：单次提交至多一个实现层；tests/docs 收尾层可同提交。
@@ -46,7 +46,10 @@ python <治理平台路径>/governance.py verify
 ```
 
 `check` 读取暂存区文件列表；`verify` 全量扫描。两者共用同一检查注册表，
-不存在「快检通过、全量却漏项」的双实现漂移。
+不存在「快检通过、全量却漏项」的双实现漂移。tier 2 对平台受管内容相对平台版本的
+漂移（`contract_pack`、`manifest_complete`）只输出警告、不阻塞提交：漂移属于待
+`canonwrit sync` 收敛的存量，与本次变更无关；阻断与全量保证由 tier 3 承担
+（[ADR-0001](../decisions/ADR-0001-governance-baseline.md) 修订）。
 
 ## 5. 时间与时区
 
@@ -81,7 +84,7 @@ python <治理平台路径>/governance.py verify
 块），`contract_pack` 校验已登记内容是否逐字漂移（`doc-matrix` 按各仓配置渲染期望
 块）。入口短文本住在 `policy/entry/`，
 受管章节住在 `policy/sections/`，平台不持有第二份规则文本；入口总行数与块外结构
-由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `governance.toml` 差异
+由 `entry_budget` 约束。受管内容归平台所有，消费仓只维护 `canonwrit.toml` 差异
 与块外正文。规格见 [P0 搬运清单规格](../plans/spec/P0-transport-manifest-spec.md) 与
 [P6 入口预算规格](../plans/spec/P6-entry-budget-spec.md)，决策见
 [ADR-0006](../decisions/ADR-0006-entry-budget-and-standard-docs.md)、
@@ -91,7 +94,7 @@ python <治理平台路径>/governance.py verify
 [ADR-0016](../decisions/ADR-0016-review-command-split.md)。
 
 清单另设 `[[retire]]` 迁移台账
-（[ADR-0021](../decisions/ADR-0021-sync-retires-same-origin-legacy.md)）：登记消费仓中已被平台检查器承接的同源
+（[ADR-0007](../decisions/ADR-0007-transport-manifest.md)）：登记消费仓中已被平台检查器承接的同源
 旧脚本，`path` 为仓内相对路径，`superseded_by` 说明承接方。`sync` 先删除登记文件、
 移除 `.pre-commit-config.yaml` 中引用它的钩子条目，再刷新受管内容；
 `manifest_complete` 在残留时失败并提示运行 `sync`。该台账用于一次性迁移，不是分发

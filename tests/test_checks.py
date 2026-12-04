@@ -73,6 +73,59 @@ class RunnerTest(BaseCase):
         self.assertEqual(exit_code, 0)
 
 
+class Tier2DriftTest(BaseCase):
+    """tier 2 只阻塞与变更相关的仓库自身违规；平台受管漂移降级为警告（ADR-0001 修订）。"""
+
+    def _drifted_doc_repo(self) -> Repo:
+        repo = self.clean_repo()
+        doc = self.root / "docs/contracts/governance-toml.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n本地漂移。\n", encoding="utf-8"
+        )
+        return repo
+
+    def test_staged_fast_warns_on_managed_doc_drift(self) -> None:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            exit_code = staged_fast(self._drifted_doc_repo(), staged=["src/service.py"])
+        output = stderr.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("[警告][contract_pack]", output)
+        self.assertIn("canonwrit sync", output)
+        self.assertIn("暂存区快速检查通过", stdout.getvalue())
+
+    def test_staged_fast_warns_on_missing_managed_section(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        text = doc.read_text(encoding="utf-8")
+        stripped = re.sub(
+            r"<!-- canonwrit:section:verification begin -->.*?"
+            r"<!-- canonwrit:section:verification end -->\n?",
+            "",
+            text,
+            flags=re.DOTALL,
+        )
+        self.assertNotEqual(stripped, text)
+        doc.write_text(stripped, encoding="utf-8")
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            exit_code = staged_fast(repo, staged=["src/service.py"])
+        output = stderr.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("[警告][manifest_complete]", output)
+        self.assertIn("缺少受管章节", output)
+
+    def test_verify_still_blocks_managed_doc_drift(self) -> None:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            exit_code = verify(self._drifted_doc_repo())
+        output = stderr.getvalue()
+        self.assertEqual(exit_code, 1)
+        self.assertIn("[contract_pack]", output)
+        self.assertNotIn("[警告][contract_pack]", output)
+
+
 class EntrypointsTest(BaseCase):
     def test_divergent_entrypoints_fail(self) -> None:
         repo = self.violating_repo()
@@ -112,14 +165,15 @@ class ContractPackTest(BaseCase):
 
     def test_init_packages_empty_repo(self) -> None:
         pack.init_repo(self.root)
-        self.assertTrue((self.root / "governance.toml").is_file())
+        self.assertTrue((self.root / "canonwrit.toml").is_file())
+        self.assertFalse((self.root / "governance.toml").exists())
         doc = self.root / pack.CONTRACT_DOC
         self.assertEqual(doc.read_text(encoding="utf-8"), pack.contract_doc_text())
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
             for topic in pack.ENTRY_TOPICS:
-                self.assertIn(f"<!-- governance:{topic} begin -->", text)
-                self.assertIn(f"<!-- governance:{topic} end -->", text)
+                self.assertIn(f"<!-- canonwrit:{topic} begin -->", text)
+                self.assertIn(f"<!-- canonwrit:{topic} end -->", text)
         self.assertEqual(
             (self.root / "AGENTS.md").read_bytes(),
             (self.root / "CLAUDE.md").read_bytes(),
@@ -157,7 +211,7 @@ class ContractPackTest(BaseCase):
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertTrue(text.startswith(original))
-        self.assertIn("<!-- governance:intro begin -->", text)
+        self.assertIn("<!-- canonwrit:intro begin -->", text)
         self.assertEqual(
             (self.root / "AGENTS.md").read_bytes(),
             (self.root / "CLAUDE.md").read_bytes(),
@@ -179,7 +233,7 @@ class ContractPackTest(BaseCase):
         )
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
-            self.assertIn("<!-- governance:core begin -->", text)
+            self.assertIn("<!-- canonwrit:core begin -->", text)
             self.assertNotIn("本仓自定义规范", text)
 
     def test_sync_requires_init(self) -> None:
@@ -189,7 +243,7 @@ class ContractPackTest(BaseCase):
     def test_sync_rejects_dangling_block(self) -> None:
         pack.init_repo(self.root)
         target = self.root / "AGENTS.md"
-        broken = target.read_text(encoding="utf-8").replace("governance:intro end", "")
+        broken = target.read_text(encoding="utf-8").replace("canonwrit:intro end", "")
         target.write_text(broken, encoding="utf-8")
         with self.assertRaises(ValueError):
             pack.sync_repo(self.root)
@@ -197,7 +251,7 @@ class ContractPackTest(BaseCase):
 
     def test_sync_leaves_config_and_surrounding_content(self) -> None:
         pack.init_repo(self.root)
-        config = self.root / "governance.toml"
+        config = self.root / "canonwrit.toml"
         config.write_text(
             config.read_text(encoding="utf-8") + "\n# owner 注释\n", encoding="utf-8"
         )
@@ -212,7 +266,7 @@ class ContractPackTest(BaseCase):
         self.assertEqual(config.read_text(encoding="utf-8"), stored)
         for name in pack.ENTRYPOINTS:
             text = (self.root / name).read_text(encoding="utf-8")
-            self.assertIn("governance:core begin", text)
+            self.assertIn("canonwrit:core begin", text)
             self.assertNotIn("本地契约：", text)
 
     def test_sync_adds_eof_managed_exclude(self) -> None:
@@ -363,7 +417,7 @@ class ContractPackCheckTest(BaseCase):
         repo = self.packaged_repo()
         path = self.root / "AGENTS.md"
         path.write_text(
-            path.read_text(encoding="utf-8").replace("governance:intro end", ""),
+            path.read_text(encoding="utf-8").replace("canonwrit:intro end", ""),
             encoding="utf-8",
         )
         failures = repo_check(repo, "contract_pack")
@@ -388,7 +442,7 @@ class DocMatrixTest(BaseCase):
 
     def register_row(self, topic: str = UI_TOPIC, doc: str = UI_DOC) -> None:
         self.write_ui_doc()
-        path = self.root / "governance.toml"
+        path = self.root / "canonwrit.toml"
         text = path.read_text(encoding="utf-8")
         text = re.sub(
             r"(?m)^authority_docs = .*$",
@@ -445,7 +499,7 @@ class DocMatrixTest(BaseCase):
         pack.init_repo(self.root)
         self.register_row()
         pack.sync_repo(self.root)
-        config_path = self.root / "governance.toml"
+        config_path = self.root / "canonwrit.toml"
         config_path.write_text(
             config_path.read_text(encoding="utf-8")
             + '\n[[doc_matrix]]\ntopic = "开发流程"\ndoc = "docs/guides/DEVELOPMENT.md"\n',
@@ -458,7 +512,7 @@ class DocMatrixTest(BaseCase):
 
     def test_sync_rejects_invalid_config_before_writing(self) -> None:
         pack.init_repo(self.root)
-        config_path = self.root / "governance.toml"
+        config_path = self.root / "canonwrit.toml"
         config_path.write_text(
             config_path.read_text(encoding="utf-8")
             + '\n[[doc_matrix]]\ntopic = "重复"\ndoc = "docs/a.md"\n'
@@ -535,7 +589,7 @@ class DocMatrixTest(BaseCase):
 class CliPackagingTest(BaseCase):
     def test_init_command_packages(self) -> None:
         self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
-        self.assertTrue((self.root / "governance.toml").is_file())
+        self.assertTrue((self.root / "canonwrit.toml").is_file())
         self.assertTrue((self.root / pack.CONTRACT_DOC).is_file())
 
     def test_sync_command_requires_init(self) -> None:
@@ -622,8 +676,8 @@ class DocumentFormatTest(BaseCase):
         """受管章节标题不带数字编号，块对编号序列透明。"""
         repo = self.clean_repo()
         text = (self.root / "docs/guides/DEVELOPMENT.md").read_text(encoding="utf-8")
-        self.assertIn("<!-- governance:section:verification begin -->\n## 验证矩阵", text)
-        self.assertIn("<!-- governance:section:resources begin -->\n## 资源与浏览器验收", text)
+        self.assertIn("<!-- canonwrit:section:verification begin -->\n## 验证矩阵", text)
+        self.assertIn("<!-- canonwrit:section:resources begin -->\n## 资源与浏览器验收", text)
         self.assertEqual(repo_check(repo, "document_format"), [])
 
     def test_host_numbering_gap_fails_even_when_not_in_numbered_docs(self) -> None:
@@ -849,7 +903,7 @@ class EnvKeysTest(BaseCase):
         self.assertEqual(failures, [])
 
     def test_repo_config_loads_env_scan_exclude(self) -> None:
-        (self.root / "governance.toml").write_text(
+        (self.root / "canonwrit.toml").write_text(
             'env_scan_exclude = ["scripts/", "tools/"]\n\n'
             '[repo]\nname = "sample"\npack = "python-service"\n',
             encoding="utf-8",
@@ -999,7 +1053,7 @@ class TimeConventionsTest(BaseCase):
         self.assertTrue(failures)
 
     def test_repo_config_loads_time_section(self) -> None:
-        (self.root / "governance.toml").write_text(
+        (self.root / "canonwrit.toml").write_text(
             """[repo]
 name = "sample"
 pack = "python-service"
@@ -1135,8 +1189,8 @@ class ManagedBlocksTest(BaseCase):
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         for topic in pack.ENTRY_TOPICS:
-            self.assertIn(f"<!-- governance:{topic} begin -->", text)
-            self.assertIn(f"<!-- governance:{topic} end -->", text)
+            self.assertIn(f"<!-- canonwrit:{topic} begin -->", text)
+            self.assertIn(f"<!-- canonwrit:{topic} end -->", text)
         self.assertEqual(
             (self.root / "AGENTS.md").read_bytes(),
             (self.root / "CLAUDE.md").read_bytes(),
@@ -1166,7 +1220,7 @@ class ManagedBlocksTest(BaseCase):
     def test_dangling_topic_block_fails_sync(self) -> None:
         pack.init_repo(self.root)
         target = self.root / "AGENTS.md"
-        broken = target.read_text(encoding="utf-8").replace("governance:core end", "")
+        broken = target.read_text(encoding="utf-8").replace("canonwrit:core end", "")
         target.write_text(broken, encoding="utf-8")
         with self.assertRaises(ValueError):
             pack.sync_repo(self.root)
@@ -1191,13 +1245,13 @@ class FullRulesEntryTest(BaseCase):
             "frontend-review",
             "doc-review",
         ):
-            self.assertNotIn(f"governance:{topic} begin", text)
+            self.assertNotIn(f"canonwrit:{topic} begin", text)
 
     def test_entry_keeps_core_rules(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         for marker in ("第一性原理", "接消息先分类意图", "权威文档矩阵",
-                       "docs/guides/SDD.md", "governance sync"):
+                       "docs/guides/SDD.md", "canonwrit sync"):
             self.assertIn(marker, text)
 
     def test_entry_carries_worktree_landing_rule(self) -> None:
@@ -1369,11 +1423,11 @@ class ReviewCommandsTest(BaseCase):
                 )
             self.assertIn("本仓专属检查项", text)
             self.assertIn("反直觉", text)
-            self.assertIn("\n\n<!-- governance:review-common begin -->", text, relative)
+            self.assertIn("\n\n<!-- canonwrit:review-common begin -->", text, relative)
         backend = (self.root / ".claude/commands/backend-review.md").read_text(
             encoding="utf-8"
         )
-        self.assertNotIn("governance:review begin", backend)
+        self.assertNotIn("canonwrit:review begin", backend)
 
     def test_sync_repairs_all_review_commands(self) -> None:
         pack.init_repo(self.root)
@@ -1541,19 +1595,19 @@ class InitProductTest(BaseCase):
 
     def test_config_backfills_repo_name(self) -> None:
         pack.init_repo(self.root)
-        text = (self.root / "governance.toml").read_text(encoding="utf-8")
+        text = (self.root / "canonwrit.toml").read_text(encoding="utf-8")
         expected = f'name = {json.dumps(self.root.name, ensure_ascii=False)}'
         self.assertIn(expected, text)
         self.assertNotIn('name = "example"', text)
 
     def test_config_declares_hook_wiring(self) -> None:
         pack.init_repo(self.root)
-        text = (self.root / "governance.toml").read_text(encoding="utf-8")
+        text = (self.root / "canonwrit.toml").read_text(encoding="utf-8")
         self.assertIn("hook_wiring = true", text)
 
     def test_generated_config_is_not_a_copy_instruction(self) -> None:
         pack.init_repo(self.root)
-        text = (self.root / "governance.toml").read_text(encoding="utf-8")
+        text = (self.root / "canonwrit.toml").read_text(encoding="utf-8")
         self.assertNotIn("复制为 governance.toml", text)
 
     def test_governance_hooks_do_not_receive_filenames(self) -> None:
@@ -1632,7 +1686,7 @@ class ManifestCompleteTest(BaseCase):
             path = self.root / name
             path.write_text(
                 path.read_text(encoding="utf-8").replace(
-                    "<!-- governance:doc-matrix begin -->", "<!-- removed -->\n"
+                    "<!-- canonwrit:doc-matrix begin -->", "<!-- removed -->\n"
                 ),
                 encoding="utf-8",
             )
@@ -1652,7 +1706,7 @@ class PlatformSourceTest(BaseCase):
 
     def _init_with_local_policy(self) -> None:
         """目标仓自带平台清单与「本检出」的 policy 源（与模块默认内容不同）。"""
-        policy = self.root / "policy" / "entry"
+        policy = self.root / "policy" / "entry" / "zh"
         policy.mkdir(parents=True, exist_ok=True)
         (self.root / "policy" / "manifest.toml").write_text(
             (pack.PLATFORM_ROOT / "policy" / "manifest.toml").read_text(
@@ -1693,7 +1747,7 @@ class PlatformSourceTest(BaseCase):
 
 
 class RetireTest(BaseCase):
-    """退役登记：sync 清理同源存量脚本，manifest_complete 拦截残留（ADR-0021）。"""
+    """退役登记：sync 清理同源存量脚本，manifest_complete 拦截残留（ADR-0007）。"""
 
     SCRIPT = "scripts/check_env_example_keys.py"
 
@@ -1752,7 +1806,7 @@ class RetireTest(BaseCase):
         self.seed_retired()
         failures = repo_check(repo, "manifest_complete")
         self.assertTrue(any(self.SCRIPT in message for message in failures))
-        self.assertTrue(any("governance sync" in message for message in failures))
+        self.assertTrue(any("canonwrit sync" in message for message in failures))
         self.assertTrue(any(".pre-commit-config.yaml" in message for message in failures))
 
     def test_manifest_complete_passes_after_sync(self) -> None:
@@ -1842,6 +1896,119 @@ class RepoFilesTest(unittest.TestCase):
         files = Repo(self.root).files()
         self.assertIn("kept.py", files)
         self.assertNotIn("__pycache__/junk.py", files)
+
+
+class Stage2NamingTest(BaseCase):
+    """阶段二：配置双读、标记双识别与就地迁移、旧名提示（ADR-0026）。"""
+
+    def test_config_prefers_new_name(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / "canonwrit.toml").write_text(
+            '[repo]\nname = "preferred"\npack = "python-service"\n', encoding="utf-8"
+        )
+        (self.root / "governance.toml").write_text(
+            '[repo]\nname = "legacy"\npack = "python-service"\n', encoding="utf-8"
+        )
+        config = load_config(self.root)
+        self.assertEqual(config.name, "preferred")
+
+    def test_config_falls_back_to_legacy_name(self) -> None:
+        (self.root / "governance.toml").write_text(
+            '[repo]\nname = "legacy"\npack = "python-service"\n', encoding="utf-8"
+        )
+        self.assertEqual(load_config(self.root).name, "legacy")
+
+    def test_rollback_removal_restores_legacy_boot(self) -> None:
+        pack.init_repo(self.root)
+        legacy = self.root / "governance.toml"
+        legacy.write_text(
+            '[repo]\nname = "rolled-back"\npack = "python-service"\n', encoding="utf-8"
+        )
+        (self.root / "canonwrit.toml").unlink()
+        self.assertEqual(load_config(self.root).name, "rolled-back")
+
+    def test_init_only_generates_new_config_name(self) -> None:
+        actions = pack.init_repo(self.root)
+        self.assertIn("生成 canonwrit.toml", actions)
+        self.assertFalse((self.root / "governance.toml").exists())
+        self.assertTrue((self.root / "canonwrit.toml").is_file())
+
+    def test_legacy_marker_block_migrates_in_place(self) -> None:
+        pack.init_repo(self.root)
+        target = self.root / "AGENTS.md"
+        target.write_text(
+            target.read_text(encoding="utf-8")
+            .replace("<!-- canonwrit:intro begin -->", "<!-- governance:intro begin -->")
+            .replace("<!-- canonwrit:intro end -->", "<!-- governance:intro end -->"),
+            encoding="utf-8",
+        )
+        pack.sync_repo(self.root)
+        text = target.read_text(encoding="utf-8")
+        self.assertEqual(
+            pack.block_state(text, "intro", pack.render_block("intro")), "ok"
+        )
+        self.assertIn("<!-- canonwrit:intro begin -->", text)
+        self.assertNotIn("governance:intro", text)
+
+    def test_legacy_section_marker_migrates_in_place(self) -> None:
+        pack.init_repo(self.root)
+        path = self.root / "docs/guides/DEVELOPMENT.md"
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            .replace("canonwrit:section:verification", "governance:section:verification"),
+            encoding="utf-8",
+        )
+        pack.sync_repo(self.root)
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("<!-- canonwrit:section:verification begin -->", text)
+        self.assertNotIn("governance:section:verification", text)
+        for spec in pack.sections_for("docs/guides/DEVELOPMENT.md"):
+            key, expected = pack.render_section(spec)
+            self.assertEqual(
+                pack.block_state(text, key, expected), "ok", key
+            )
+
+    def test_sync_hints_legacy_config_without_rewriting(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / "canonwrit.toml").rename(self.root / "governance.toml")
+        stored = (self.root / "governance.toml").read_text(encoding="utf-8")
+        actions = pack.sync_repo(self.root)
+        self.assertTrue(
+            any("旧配置名 governance.toml" in action for action in actions), actions
+        )
+        self.assertEqual(
+            (self.root / "governance.toml").read_text(encoding="utf-8"), stored
+        )
+        self.assertFalse((self.root / "canonwrit.toml").exists())
+
+    def test_canonwrit_prefix_adr_reference_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n参照 canonwrit ADR-0007 的做法。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_governance_platform_prefix_adr_reference_passes(self) -> None:
+        repo = self.clean_repo()
+        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc.write_text(
+            doc.read_text(encoding="utf-8") + "\n参照 governance-platform ADR-0007。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_manifest_complete_recognizes_legacy_blocks(self) -> None:
+        repo = self.clean_repo()
+        for name in pack.ENTRYPOINTS:
+            path = self.root / name
+            path.write_text(
+                path.read_text(encoding="utf-8")
+                .replace("<!-- canonwrit:", "<!-- governance:"),
+                encoding="utf-8",
+            )
+        self.assertEqual(repo_check(repo, "manifest_complete"), [])
 
 
 def repo_check(

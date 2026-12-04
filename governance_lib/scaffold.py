@@ -3,11 +3,21 @@
 骨架内的文档是「一次性模板，归 owner 所有」：只在本仓缺失该文件时写入，
 `sync` 不触碰，owner 可自由改写。受管内容（契约文档、通用标准文档、主题块、
 guard 钩子）归 pack.py 管理。
+
+模板正文按语言存放在 `policy/scaffold/{zh,en}/<目标路径>`（ADR-0028）。为兼容
+只拷贝代码的局部安装，中文模板在本文件内保留一份常量作兜底；文件存在时优先读文件。
+`policy/scaffold/` 与 `policy/entry/`、`policy/sections/` 一样，其相对链接按消费仓
+布局解析，不参与平台仓自身的文档结构检查。
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from .hooks import emit_pre_commit
+
+PLATFORM_ROOT = Path(__file__).resolve().parents[1]
+SCAFFOLD_DIR = "policy/scaffold"
 
 DECISIONS_INDEX = """\
 # 决策索引
@@ -15,16 +25,36 @@ DECISIONS_INDEX = """\
 | 适用范围 | 本仓的重要架构决策与其状态 |
 | 不负责 | 业务实现的细节记录；实施历史进 CHANGELOG |
 
+## 创建门禁
+
+新功能、Bug 修复、行为变更与架构调整先执行 ADR 检查，命中项在解除门禁前不进入
+规格、测试与实现。命中检查项不等于必须新增编号：先判断归档动作是修订原 ADR 还是
+新建 ADR，只有「替代」才分配新编号；澄清与实现纠偏不得新建 ADR。
+
 ## 触发清单
 
-新功能、Bug 修复、行为变更与架构调整先核对是否需要新的 ADR：改变既有决策、
-系统边界、公共契约、数据与安全、核心机制、不可逆性、跨规范影响或形成长期
-例外时，先出 ADR 候选并由负责人裁决。
+改变、推翻或绕过 `accepted` 决策；改变系统边界、公共契约、数据与安全；在两个以上
+可行方案中为核心机制或关键依赖选定长期方案；引入难以安全回滚的不可逆性；需同时改
+两份以上权威规范且共同依赖一个设计取舍；形成长期例外——任一真命中时先出 ADR 候选。
+向后兼容字段扩展只有形成新的长期约束才命中；普通功能同步多处文档不自动命中跨规范项。
+
+## 不触发范围
+
+已有规范唯一确定实现方式；局部、可替换、低成本回滚的实现细节；不改变外部行为的重构
+或性能优化；让实现重新符合既有规范的 Bug 修复；文案、注释、链接与格式修复；短期实验。
+同时符合排除项与触发项时，以触发项为准并交由负责人裁决。
 
 ## 记录结构
 
 每条 ADR 必须写全四栏：选了什么、放弃了什么、为什么、**代价是什么**。结构性、不可逆或
 跨批次的改动，还必须在「验证方式」写明样本、指标与成本口径；其余写「不适用」并给理由。
+
+## 裁决与记录
+
+命中时先出 ADR 候选（标题、命中项、待决问题、至少两个方案、长期影响），负责人裁决前
+暂停规格与实现。未命中时必须记录 `ADR 检查 1–8：否`，只写「无需 ADR」不满足审查要求；
+记录写在相关规范或当次 CHANGELOG 条目。规格评审缺 ADR 检查结果时阻止进入验收测试设计；
+审查发现明显命中项却没有 ADR 或豁免记录时作为阻断问题。
 
 ## 当前索引
 
@@ -34,7 +64,7 @@ DECISIONS_INDEX = """\
 """
 
 ADR_0001 = """\
-# ADR-0001：治理基线
+# ADR-0001 — 治理基线
 
 ## 元数据
 
@@ -48,7 +78,7 @@ ADR_0001 = """\
 
 ## 决策
 
-- 选了什么：以 `governance.toml` 声明本仓事实；通用规范由平台统一下发，本仓不自行定义。
+- 选了什么：以 `canonwrit.toml` 声明本仓事实；通用规范由平台统一下发，本仓不自行定义。
 - 放弃了什么：本仓维护整套独立治理规范。
 - 为什么：单一真源便于统一升级，避免各仓规则漂移。
 - 代价是什么：升级依赖平台同步；本仓特有规则的表达空间受限。
@@ -74,11 +104,11 @@ DEVELOPMENT = """\
 # 按本仓技术栈补充常用命令
 ```
 
-<!-- governance:section:verification begin -->
-<!-- governance:section:verification end -->
+<!-- canonwrit:section:verification begin -->
+<!-- canonwrit:section:verification end -->
 
-<!-- governance:section:resources begin -->
-<!-- governance:section:resources end -->
+<!-- canonwrit:section:resources begin -->
+<!-- canonwrit:section:resources end -->
 """
 
 ARCHITECTURE = """\
@@ -218,7 +248,7 @@ SDD 先出裁决再实施。
 
 | 文档 | 内容 |
 |---|---|
-| [governance-toml.md](governance-toml.md) | `governance.toml` 键清单、受管文件归属与漂移门禁 |
+| [governance-toml.md](governance-toml.md) | `canonwrit.toml` 键清单、受管文件归属与漂移门禁 |
 
 ## 阅读顺序
 
@@ -319,11 +349,6 @@ TEMPLATES: dict[str, str] = {
 
 SCAFFOLD_DOCS: tuple[tuple[str, str], ...] = tuple(TEMPLATES.items())
 
-
-def template_for(path: str) -> str | None:
-    """按清单路径取骨架模板；空仓 init 与章节宿主补建共用。"""
-    return TEMPLATES.get(path)
-
 PRE_COMMIT_FILE = ".pre-commit-config.yaml"
 GUARD_HOOK_FILE = ".claude/hooks/guard-git-write.py"
 SETTINGS_FILE = ".claude/settings.json"
@@ -331,7 +356,7 @@ SETTINGS_FILE = ".claude/settings.json"
 ENTRY_OWNER = """\
 ## 本仓专属
 
-> 本节由 `governance sync` 跳过，只写本仓差异。
+> 本节由 `canonwrit sync` 跳过，只写本仓差异。
 
 - 真源位置：按本仓补充（数据库表、外部系统、采集入口）。
 - 模块与目录：按本仓补充。
@@ -341,7 +366,7 @@ ENTRY_OWNER = """\
 COMMAND_OWNER = """\
 ## 本仓专属检查项
 
-> 本节归本仓所有，`governance sync` 不触碰。
+> 本节归本仓所有，`canonwrit sync` 不触碰。
 
 ### 模块与权威文档
 
@@ -354,13 +379,92 @@ COMMAND_OWNER = """\
 - （按本仓补充：数据口径、契约形状、分层边界等）
 """
 
+ENTRY_OWNER_EN = """\
+## Repository-specific
 
-def entry_document(repo_name: str, blocks: tuple[str, ...]) -> str:
+> `canonwrit sync` skips this section; keep only differences specific to this repository.
+
+- Sources of truth: fill in for this repository (database tables, external systems, ingestion points).
+- Modules and directories: fill in for this repository.
+- Additional constraints: fill in for this repository.
+"""
+
+COMMAND_OWNER_EN = """\
+## Repository-specific checks
+
+> This section belongs to the repository; `canonwrit sync` does not touch it.
+
+### Modules and authoritative documents
+
+| Path | Module | Authoritative document |
+|---|---|---|
+| (fill in for this repository) | | |
+
+### Additional checks
+
+- (fill in for this repository: data definitions, contract shapes, layering boundaries, and so on)
+"""
+
+
+def _platform_root(platform_root: str | Path | None) -> Path:
+    return Path(platform_root) if platform_root is not None else PLATFORM_ROOT
+
+
+def _template_file(relative: str, language: str, platform_root: Path) -> Path:
+    return platform_root / SCAFFOLD_DIR / language / relative
+
+
+def template_for(
+    path: str,
+    language: str = "zh",
+    platform_root: str | Path | None = None,
+) -> str | None:
+    """按清单路径与语言取骨架模板；空仓 init 与章节宿主补建共用。
+
+    先读 `policy/scaffold/<language>/<path>`；中文另以内置常量兜底，供只拷贝代码
+    的局部安装降级使用。英文没有内置兜底，缺文件即视为缺变体。
+    """
+    root = _platform_root(platform_root)
+    candidate = _template_file(path, language, root)
+    if candidate.is_file():
+        return candidate.read_text(encoding="utf-8")
+    if language == "zh":
+        return TEMPLATES.get(path)
+    return None
+
+
+def _owner_text(
+    filename: str, language: str, fallback: str, platform_root: str | Path | None
+) -> str:
+    root = _platform_root(platform_root)
+    candidate = root / SCAFFOLD_DIR / language / "_owner" / filename
+    if candidate.is_file():
+        return candidate.read_text(encoding="utf-8")
+    return fallback
+
+
+def entry_owner(language: str = "zh", platform_root: str | Path | None = None) -> str:
+    fallback = ENTRY_OWNER if language == "zh" else ENTRY_OWNER_EN
+    return _owner_text("entry.md", language, fallback, platform_root)
+
+
+def command_owner(language: str = "zh", platform_root: str | Path | None = None) -> str:
+    fallback = COMMAND_OWNER if language == "zh" else COMMAND_OWNER_EN
+    return _owner_text("command.md", language, fallback, platform_root)
+
+
+def entry_document(
+    repo_name: str,
+    blocks: tuple[str, ...],
+    language: str = "zh",
+    platform_root: str | Path | None = None,
+) -> str:
     """入口文件初次生成：标题 + 清单主题块（含 intro）+ 本仓专属占位。"""
+    title = f"{repo_name} Agent 指南" if language == "zh" else f"{repo_name} Agent Guide"
     return (
-        f"# {repo_name} Agent 指南\n\n"
+        f"# {title}\n\n"
         + "\n\n".join(blocks)
-        + f"\n\n{ENTRY_OWNER}"
+        + f"\n\n{entry_owner(language, platform_root)}"
     )
 
 
@@ -368,9 +472,13 @@ def command_document(
     title: str,
     intro: str,
     blocks: tuple[str, ...],
-    owner: str = COMMAND_OWNER,
+    owner: str | None = None,
+    language: str = "zh",
+    platform_root: str | Path | None = None,
 ) -> str:
     """命令文档初次生成：标题 + 职责 + 受管块 + 本仓专属段落。"""
+    if owner is None:
+        owner = command_owner(language, platform_root)
     return (
         f"# {title}\n\n"
         f"{intro}\n\n"
@@ -379,9 +487,9 @@ def command_document(
     )
 
 
-def pre_commit_config() -> str:
+def pre_commit_config(language: str = "zh") -> str:
     """三层钩子配置；入口统一 `python -m governance_lib`（ADR-0004）。"""
-    return emit_pre_commit()
+    return emit_pre_commit(language=language)
 
 
 def scaffold_docs() -> tuple[tuple[str, str], ...]:

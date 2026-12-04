@@ -11,6 +11,7 @@
 | [ROADMAP](ROADMAP.md) | 理想排期：方向与阶段划分 | 维护中 |
 | [2026-11-27](spec/2026-11-27-governance-completeness-spec.md) | 治理完备性与钩子运行时契约 | 已实施 |
 | [2026-11-29](spec/2026-11-29-adopt-existing-repos-spec.md) | adopt 存量仓接入自动化（ADR-0011） | 已实施 |
+| [2026-12-03](spec/2026-12-03-language-variants-spec.md) | 治理内容按语言分发（ADR-0028） | 实施中 |
 | [P0](spec/P0-transport-manifest-spec.md) | 搬运清单（ADR-0007） | 已实施 |
 | [P1](spec/P1-skeleton-spec.md) | 治理检查骨架 | 已实施 |
 | [P2](spec/P2-time-conventions-spec.md) | 时间与时区封装 | 已实施 |

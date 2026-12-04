@@ -94,7 +94,7 @@ class AdoptTest(unittest.TestCase):
         actions = adopt_repo(self.root)
         self.assertTrue((self.root / "canonwrit.toml").exists())
         self.assertFalse((self.root / "governance.toml").exists())
-        self.assertTrue((self.root / "docs" / "contracts" / "governance-toml.md").exists())
+        self.assertTrue((self.root / "docs" / "contracts" / "canonwrit-toml.md").exists())
         self.assertTrue((self.root / "docs" / "guides" / "SDD.md").exists())
         self.assertTrue(actions)
 
@@ -139,7 +139,7 @@ class AdoptTest(unittest.TestCase):
         adopt_repo(self.root)
         text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
         self.assertIn("guard-git-write", text)
-        self.assertIn("governance-toml", text)
+        self.assertIn("canonwrit-toml", text)
 
     def test_eof_fixer_merges_missing_managed_paths(self) -> None:
         (self.root / ".pre-commit-config.yaml").write_text(
@@ -149,7 +149,7 @@ class AdoptTest(unittest.TestCase):
     rev: v4.6.0
     hooks:
       - id: end-of-file-fixer
-        exclude: ^(docs/contracts/governance-toml\\.md|vendor/(.*)\\.txt)$
+        exclude: ^(docs/contracts/canonwrit-toml\\.md|vendor/(.*)\\.txt)$
 """,
             encoding="utf-8",
         )

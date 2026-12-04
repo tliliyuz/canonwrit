@@ -78,7 +78,7 @@ class Tier2DriftTest(BaseCase):
 
     def _drifted_doc_repo(self) -> Repo:
         repo = self.clean_repo()
-        doc = self.root / "docs/contracts/governance-toml.md"
+        doc = self.root / "docs/contracts/canonwrit-toml.md"
         doc.write_text(
             doc.read_text(encoding="utf-8") + "\n本地漂移。\n", encoding="utf-8"
         )
@@ -283,7 +283,7 @@ class ContractPackTest(BaseCase):
         pack.init_repo(self.root)
         path = self.root / ".pre-commit-config.yaml"
         _append_eof_hook(
-            path, exclude=r"^(docs/contracts/governance-toml\.md|vendor/(.*)\.txt)$"
+            path, exclude=r"^(docs/contracts/canonwrit-toml\.md|vendor/(.*)\.txt)$"
         )
         pack.sync_repo(self.root)
         text = path.read_text(encoding="utf-8")
@@ -1608,7 +1608,7 @@ class InitProductTest(BaseCase):
     def test_generated_config_is_not_a_copy_instruction(self) -> None:
         pack.init_repo(self.root)
         text = (self.root / "canonwrit.toml").read_text(encoding="utf-8")
-        self.assertNotIn("复制为 governance.toml", text)
+        self.assertNotIn("复制为 canonwrit.toml", text)
 
     def test_governance_hooks_do_not_receive_filenames(self) -> None:
         pack.init_repo(self.root)
@@ -1674,7 +1674,7 @@ class ManifestCompleteTest(BaseCase):
         path = self.root / "AGENTS.md"
         path.write_text(
             path.read_text(encoding="utf-8")
-            + "<!-- governance:legacy begin -->\n旧块\n<!-- governance:legacy end -->\n",
+            + "<!-- canonwrit:legacy begin -->\n旧块\n<!-- canonwrit:legacy end -->\n",
             encoding="utf-8",
         )
         failures = repo_check(repo, "manifest_complete")
@@ -1898,10 +1898,10 @@ class RepoFilesTest(unittest.TestCase):
         self.assertNotIn("__pycache__/junk.py", files)
 
 
-class Stage2NamingTest(BaseCase):
-    """阶段二：配置双读、标记双识别与就地迁移、旧名提示（ADR-0026）。"""
+class Stage3NamingTest(BaseCase):
+    """阶段三：旧配置名、旧标记与旧命令别名退役（ADR-0026）。"""
 
-    def test_config_prefers_new_name(self) -> None:
+    def test_config_reads_new_name_when_both_exist(self) -> None:
         pack.init_repo(self.root)
         (self.root / "canonwrit.toml").write_text(
             '[repo]\nname = "preferred"\npack = "python-service"\n', encoding="utf-8"
@@ -1912,28 +1912,38 @@ class Stage2NamingTest(BaseCase):
         config = load_config(self.root)
         self.assertEqual(config.name, "preferred")
 
-    def test_config_falls_back_to_legacy_name(self) -> None:
+    def test_config_ignores_legacy_name(self) -> None:
         (self.root / "governance.toml").write_text(
             '[repo]\nname = "legacy"\npack = "python-service"\n', encoding="utf-8"
         )
-        self.assertEqual(load_config(self.root).name, "legacy")
+        self.assertNotEqual(load_config(self.root).name, "legacy")
 
-    def test_rollback_removal_restores_legacy_boot(self) -> None:
-        pack.init_repo(self.root)
+    def test_init_generates_new_config_beside_legacy_file(self) -> None:
         legacy = self.root / "governance.toml"
         legacy.write_text(
-            '[repo]\nname = "rolled-back"\npack = "python-service"\n', encoding="utf-8"
+            '[repo]\nname = "legacy"\npack = "python-service"\n', encoding="utf-8"
         )
-        (self.root / "canonwrit.toml").unlink()
-        self.assertEqual(load_config(self.root).name, "rolled-back")
-
-    def test_init_only_generates_new_config_name(self) -> None:
         actions = pack.init_repo(self.root)
         self.assertIn("生成 canonwrit.toml", actions)
-        self.assertFalse((self.root / "governance.toml").exists())
         self.assertTrue((self.root / "canonwrit.toml").is_file())
+        self.assertEqual(
+            legacy.read_text(encoding="utf-8"),
+            '[repo]\nname = "legacy"\npack = "python-service"\n',
+        )
 
-    def test_legacy_marker_block_migrates_in_place(self) -> None:
+    def test_sync_rejects_legacy_only_config(self) -> None:
+        pack.init_repo(self.root)
+        (self.root / "canonwrit.toml").rename(self.root / "governance.toml")
+        stored = (self.root / "governance.toml").read_text(encoding="utf-8")
+        with self.assertRaises(RuntimeError) as caught:
+            pack.sync_repo(self.root)
+        self.assertIn("未初始化", str(caught.exception))
+        self.assertEqual(
+            (self.root / "governance.toml").read_text(encoding="utf-8"), stored
+        )
+        self.assertFalse((self.root / "canonwrit.toml").exists())
+
+    def test_legacy_marker_block_is_not_recognized(self) -> None:
         pack.init_repo(self.root)
         target = self.root / "AGENTS.md"
         target.write_text(
@@ -1942,44 +1952,46 @@ class Stage2NamingTest(BaseCase):
             .replace("<!-- canonwrit:intro end -->", "<!-- governance:intro end -->"),
             encoding="utf-8",
         )
-        pack.sync_repo(self.root)
         text = target.read_text(encoding="utf-8")
+        self.assertIsNone(pack.find_block(text, "intro"))
         self.assertEqual(
-            pack.block_state(text, "intro", pack.render_block("intro")), "ok"
+            pack.block_state(text, "intro", pack.render_block("intro")), "missing"
         )
-        self.assertIn("<!-- canonwrit:intro begin -->", text)
-        self.assertNotIn("governance:intro", text)
 
-    def test_legacy_section_marker_migrates_in_place(self) -> None:
+    def test_legacy_section_marker_is_not_recognized(self) -> None:
         pack.init_repo(self.root)
         path = self.root / "docs/guides/DEVELOPMENT.md"
         path.write_text(
             path.read_text(encoding="utf-8")
-            .replace("canonwrit:section:verification", "governance:section:verification"),
+            .replace("canonwrit:section:", "governance:section:"),
             encoding="utf-8",
         )
-        pack.sync_repo(self.root)
         text = path.read_text(encoding="utf-8")
-        self.assertIn("<!-- canonwrit:section:verification begin -->", text)
-        self.assertNotIn("governance:section:verification", text)
         for spec in pack.sections_for("docs/guides/DEVELOPMENT.md"):
-            key, expected = pack.render_section(spec)
-            self.assertEqual(
-                pack.block_state(text, key, expected), "ok", key
-            )
+            key, _expected = pack.render_section(spec)
+            self.assertIsNone(pack.find_block(text, key), key)
 
-    def test_sync_hints_legacy_config_without_rewriting(self) -> None:
+    def test_sync_rejects_retired_marker_namespace(self) -> None:
         pack.init_repo(self.root)
-        (self.root / "canonwrit.toml").rename(self.root / "governance.toml")
-        stored = (self.root / "governance.toml").read_text(encoding="utf-8")
-        actions = pack.sync_repo(self.root)
-        self.assertTrue(
-            any("旧配置名 governance.toml" in action for action in actions), actions
+        target = self.root / "AGENTS.md"
+        target.write_text(
+            target.read_text(encoding="utf-8")
+            .replace("<!-- canonwrit:intro begin -->", "<!-- governance:intro begin -->")
+            .replace("<!-- canonwrit:intro end -->", "<!-- governance:intro end -->"),
+            encoding="utf-8",
         )
-        self.assertEqual(
-            (self.root / "governance.toml").read_text(encoding="utf-8"), stored
+        with self.assertRaises(RuntimeError) as caught:
+            pack.sync_repo(self.root)
+        self.assertIn("旧命名空间", str(caught.exception))
+        self.assertIn(
+            "<!-- governance:intro begin -->", target.read_text(encoding="utf-8")
         )
-        self.assertFalse((self.root / "canonwrit.toml").exists())
+
+    def test_init_only_generates_new_config_name(self) -> None:
+        actions = pack.init_repo(self.root)
+        self.assertIn("生成 canonwrit.toml", actions)
+        self.assertFalse((self.root / "governance.toml").exists())
+        self.assertTrue((self.root / "canonwrit.toml").is_file())
 
     def test_canonwrit_prefix_adr_reference_passes(self) -> None:
         repo = self.clean_repo()
@@ -1999,7 +2011,7 @@ class Stage2NamingTest(BaseCase):
         )
         self.assertEqual(repo_check(repo, "document_format"), [])
 
-    def test_manifest_complete_recognizes_legacy_blocks(self) -> None:
+    def test_manifest_complete_rejects_legacy_blocks(self) -> None:
         repo = self.clean_repo()
         for name in pack.ENTRYPOINTS:
             path = self.root / name
@@ -2008,7 +2020,10 @@ class Stage2NamingTest(BaseCase):
                 .replace("<!-- canonwrit:", "<!-- governance:"),
                 encoding="utf-8",
             )
-        self.assertEqual(repo_check(repo, "manifest_complete"), [])
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(
+            any("缺少登记主题块" in message for message in failures), failures
+        )
 
 
 def repo_check(

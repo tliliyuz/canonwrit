@@ -42,8 +42,8 @@ sources = { zh = "policy/entry/zh/doc-review.md", en = "policy/entry/en/doc-revi
 # --- A 类：整份逐字下发 ----------------------------------------------------
 
 [[managed_doc]]
-path = "docs/contracts/governance-toml.md"
-sources = { zh = "docs/contracts/governance-toml.md", en = "policy/docs/en/contracts/governance-toml.md" }
+path = "docs/contracts/canonwrit-toml.md"
+sources = { zh = "docs/contracts/canonwrit-toml.md", en = "policy/docs/en/contracts/canonwrit-toml.md" }
 
 [[managed_doc]]
 path = "docs/guides/SDD.md"

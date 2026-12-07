@@ -17,7 +17,8 @@ from pathlib import Path
 
 from tests.fixtures import build_clean, build_violating
 
-from governance_lib import pack, syncstate
+from governance_lib import pack, scaffold, syncstate
+from governance_lib.checks import robustness_coverage
 from governance_lib.cli import main as cli_main
 from governance_lib.config import Config, DocMatrixRow, load_config
 from governance_lib.repo import Repo
@@ -1123,6 +1124,7 @@ class ScaffoldTest(BaseCase):
             "docs/guides/DOCUMENT_FORMAT.md",
             "docs/tech/TIME_CONVENTIONS.md",
             "docs/CHANGELOG.md",
+            "tests/acceptance/ROBUSTNESS.md",
             ".pre-commit-config.yaml",
             ".claude/hooks/guard-git-write.py",
             ".claude/settings.json",
@@ -2183,6 +2185,247 @@ class Stage3NamingTest(BaseCase):
         self.seed_contract_exclude()
         pack.sync_repo(self.root)
         self.assertEqual(repo_check(repo, "manifest_complete"), [])
+
+
+class RobustnessCoverageTest(BaseCase):
+    """防呆验收场景登记检查（规范：docs/guides/PRODUCT_ROBUSTNESS.md §9）。"""
+
+    REGISTRY = robustness_coverage.REGISTRY_PATH
+
+    def _text(self) -> str:
+        self.clean_repo()
+        return (self.root / self.REGISTRY).read_text(encoding="utf-8")
+
+    def _write(self, text: str) -> Repo:
+        (self.root / self.REGISTRY).write_text(text, encoding="utf-8")
+        return Repo(self.root)
+
+    def _row_with(
+        self,
+        text: str,
+        dim_id: str,
+        *,
+        entry: str | None = None,
+        status: str | None = None,
+        note: str | None = None,
+    ) -> str:
+        """改写某维度行的验收测试入口、状态与说明三列。"""
+        lines = text.splitlines()
+        for index, line in enumerate(lines):
+            if not line.startswith(f"| {dim_id} |"):
+                continue
+            cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+            if entry is not None:
+                cells[5] = entry
+            if status is not None:
+                cells[6] = status
+            if note is not None:
+                cells[7] = note
+            lines[index] = "| " + " | ".join(cells) + " |"
+            return "\n".join(lines) + "\n"
+        raise AssertionError(f"登记表中没有 {dim_id} 行")
+
+    def test_clean_registry_passes(self) -> None:
+        self.assertEqual(repo_check(self.clean_repo(), "robustness_coverage"), [])
+
+    def test_missing_registry_only_fails_on_final_verify(self) -> None:
+        """骨架归 owner 所有：存量仓补入前不应阻断无关提交。"""
+        repo = self.clean_repo()
+        (self.root / self.REGISTRY).unlink()
+        self.assertEqual(repo_check(repo, "robustness_coverage", staged=[]), [])
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any(self.REGISTRY in message for message in failures), failures)
+
+    def test_missing_dimension_row_fails(self) -> None:
+        text = self._text()
+        trimmed = "\n".join(
+            line for line in text.splitlines() if not line.startswith("| R10 |")
+        )
+        repo = self._write(trimmed + "\n")
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any("R10" in message for message in failures), failures)
+
+    def test_duplicate_dimension_id_fails(self) -> None:
+        text = self._text()
+        lines = text.splitlines()
+        first = next(line for line in lines if line.startswith("| R1 |"))
+        end = lines.index(robustness_coverage.END_MARKER)
+        lines.insert(end, first)
+        repo = self._write("\n".join(lines) + "\n")
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any("重复" in message for message in failures), failures)
+
+    def test_illegal_status_fails(self) -> None:
+        text = self._row_with(self._text(), "R1", status="已完成")
+        repo = self._write(text)
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any("非法" in message for message in failures), failures)
+
+    def test_covered_with_existing_entry_passes(self) -> None:
+        self.clean_repo()
+        sample = self.root / "tests" / "test_sample.py"
+        sample.write_text("def test_input():\n    pass\n", encoding="utf-8")
+        text = self._row_with(
+            self._text(),
+            "R1",
+            entry="tests/test_sample.py::test_input",
+            status="已覆盖",
+        )
+        repo = self._write(text)
+        self.assertEqual(repo_check(repo, "robustness_coverage"), [])
+
+    def test_covered_with_missing_entry_fails(self) -> None:
+        text = self._row_with(
+            self._text(), "R1", entry="tests/test_absent.py", status="已覆盖"
+        )
+        repo = self._write(text)
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any("不存在" in message for message in failures), failures)
+
+    def test_not_applicable_requires_reason(self) -> None:
+        text = self._row_with(self._text(), "R1", status="不适用", note="-")
+        repo = self._write(text)
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any("理由" in message for message in failures), failures)
+
+    def test_not_applicable_rejects_entry(self) -> None:
+        text = self._row_with(
+            self._text(),
+            "R1",
+            entry="tests/test_sample.py",
+            status="不适用",
+            note="本仓无对外输入接口",
+        )
+        repo = self._write(text)
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any("矛盾" in message for message in failures), failures)
+
+    def test_not_applicable_with_reason_passes(self) -> None:
+        text = self._row_with(
+            self._text(), "R1", status="不适用", note="本仓无对外输入接口"
+        )
+        repo = self._write(text)
+        self.assertEqual(repo_check(repo, "robustness_coverage"), [])
+
+    def test_marker_block_required(self) -> None:
+        text = self._text()
+        lines = [
+            line
+            for line in text.splitlines()
+            if line.strip()
+            not in (robustness_coverage.BEGIN_MARKER, robustness_coverage.END_MARKER)
+        ]
+        repo = self._write("\n".join(lines) + "\n")
+        failures = repo_check(repo, "robustness_coverage")
+        self.assertTrue(any("标记块" in message for message in failures), failures)
+
+    def test_english_registry_passes_with_english_config(self) -> None:
+        repo = self.clean_repo()
+        (self.root / self.REGISTRY).write_text(
+            scaffold.template_for(self.REGISTRY, "en"), encoding="utf-8"
+        )
+        config = Config(language="en")
+        self.assertEqual(
+            repo_check(Repo(self.root), "robustness_coverage", config=config), []
+        )
+
+
+class BrowserDialogsTest(BaseCase):
+    """原生弹窗扫描（规范：docs/guides/FRONTEND_INTERACTION.md §2/§12）。"""
+
+    def _write_source(self, relative: str, body: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body, encoding="utf-8")
+
+    def test_clean_repo_passes(self) -> None:
+        self.assertEqual(repo_check(self.clean_repo(), "browser_dialogs"), [])
+
+    def test_native_dialog_calls_fail(self) -> None:
+        repo = self.clean_repo()
+        self._write_source(
+            "web/src/dialog.ts", "window.alert('a')\nconfirm('b')\nprompt('c')\n"
+        )
+        failures = repo_check(repo, "browser_dialogs")
+        self.assertEqual(len(failures), 3)
+        self.assertTrue(all("FRONTEND_INTERACTION" in item for item in failures))
+
+    def test_member_and_named_calls_pass(self) -> None:
+        repo = self.clean_repo()
+        self._write_source(
+            "web/src/ok.ts", "toast.confirm('a')\nthis.alert('b')\nmyPrompt('c')\n"
+        )
+        self.assertEqual(repo_check(repo, "browser_dialogs"), [])
+
+    def test_dialog_name_inside_string_is_ignored(self) -> None:
+        repo = self.clean_repo()
+        self._write_source("web/src/copy.ts", "const tip = \"window.alert('a')\"\n")
+        self.assertEqual(repo_check(repo, "browser_dialogs"), [])
+
+    def test_test_directories_are_exempt(self) -> None:
+        repo = self.clean_repo()
+        self._write_source("tests/support/dialog.ts", "window.alert('a')\n")
+        self.assertEqual(repo_check(repo, "browser_dialogs"), [])
+
+    def test_allow_marker_exempts_line(self) -> None:
+        repo = self.clean_repo()
+        self._write_source(
+            "web/src/legacy.ts",
+            "window.alert('a') // canonwrit-allow-dialog 理由见 docs/tech/architecture.md\n",
+        )
+        self.assertEqual(repo_check(repo, "browser_dialogs"), [])
+
+    def test_excluded_prefix_is_skipped(self) -> None:
+        repo = self.clean_repo()
+        self._write_source("web/src/dialog.ts", "window.alert('a')\n")
+        config = Config(excluded_prefixes=("web/",))
+        self.assertEqual(repo_check(repo, "browser_dialogs", config=config), [])
+
+    def test_staged_scan_only_covers_staged_files(self) -> None:
+        repo = self.clean_repo()
+        self._write_source("web/src/dialog.ts", "window.alert('a')\n")
+        self.assertEqual(
+            repo_check(repo, "browser_dialogs", staged=["src/service.py"]), []
+        )
+        self.assertEqual(
+            len(repo_check(repo, "browser_dialogs", staged=["web/src/dialog.ts"])), 1
+        )
+
+
+class ScaffoldTemplateConsistencyTest(unittest.TestCase):
+    """骨架模板、内置常量与检查器口径的一致性（守护下发内容不漂移）。"""
+
+    PLATFORM_ROOT = Path(__file__).resolve().parents[1]
+
+    def _template(self, language: str, relative: str) -> str:
+        path = self.PLATFORM_ROOT / "policy" / "scaffold" / language / relative
+        self.assertTrue(path.is_file(), path)
+        return path.read_text(encoding="utf-8")
+
+    def test_zh_template_files_match_builtin_constants(self) -> None:
+        for relative, expected in scaffold.TEMPLATES.items():
+            self.assertEqual(self._template("zh", relative), expected, relative)
+
+    def test_en_template_files_exist_for_every_scaffold(self) -> None:
+        for relative in scaffold.TEMPLATES:
+            self._template("en", relative)
+
+    def test_manifest_scaffolds_match_template_catalog(self) -> None:
+        self.assertEqual(set(pack.scaffold_paths()), set(scaffold.TEMPLATES))
+
+    def test_registry_template_matches_dimension_table(self) -> None:
+        for language in ("zh", "en"):
+            text = self._template(language, "tests/acceptance/ROBUSTNESS.md")
+            vocab = robustness_coverage.VOCABULARY[language]
+            for dim in robustness_coverage.DIMENSIONS:
+                name = getattr(dim, language)
+                batch = vocab.batches[dim.batch - 1]
+                self.assertIn(f"| {dim.id} | {name} | {batch} |", text, f"{language} {dim.id}")
+
+    def test_guides_index_lists_product_robustness(self) -> None:
+        for language in ("zh", "en"):
+            text = self._template(language, "docs/guides/README.md")
+            self.assertIn("PRODUCT_ROBUSTNESS.md", text, language)
 
 
 def repo_check(

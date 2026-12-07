@@ -88,6 +88,7 @@
 | [ADR-0026](ADR-0026-canonwrit-rename.md) | 项目定名 canonwrit 并分阶段迁移公开标识符 | accepted |
 | [ADR-0028](ADR-0028-language-variants.md) | 治理内容按语言分发，消费仓自选文档语言 | accepted |
 | [ADR-0029](ADR-0029-adr-semantics-single-source.md) | ADR 变更语义单源：收进受管 DOCUMENT_FORMAT 并由各仓引用 | accepted |
+| [ADR-0030](ADR-0030-product-robustness-baseline.md) | 产品健壮性与防呆基线：跨仓统一防线并分解为可测与可机械裁决部分 | accepted |
 
 ## 状态词
 

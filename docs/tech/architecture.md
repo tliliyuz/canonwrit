@@ -22,7 +22,7 @@
   参与检查的文件，非 Git 目录回落全量遍历并跳过硬编码的构建产物目录。
 - `governance_lib/pack.py`：按 `policy/manifest.toml` 初始化与同步，写入受管文档、
   主题块、受管章节与受管钩子。
-- `governance_lib/checks/`：十二项可机械裁决的检查，互不依赖，全部返回失败消息列表。
+- `governance_lib/checks/`：十四项可机械裁决的检查，互不依赖，全部返回失败消息列表。
 - `governance_lib/runner.py`：单进程串行执行检查，供两种模式复用。
 
 ## 3. 三层钩子

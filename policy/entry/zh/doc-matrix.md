@@ -10,6 +10,7 @@
 | 架构基线与最小实现的最小边界 | `docs/guides/ARCHITECTURE_BASELINE.md` |
 | 架构分层模式：可选模式、选型判据与声明方式 | `docs/guides/ARCHITECTURE_LAYERING.md` |
 | 前端交互基线：反馈、确认、数据容量、表单承载与状态覆盖 | `docs/guides/FRONTEND_INTERACTION.md` |
+| 产品健壮性与防呆：输入校验、错误语义、幂等、事务与配置快速失败 | `docs/guides/PRODUCT_ROBUSTNESS.md` |
 | 汇报与沟通：消息意图判定、抽象层级、术语与标识符 | `docs/guides/COMMUNICATION.md` |
 | 环境变量：键名、读取方与失败语义 | `docs/tech/ENVIRONMENT.md` |
 | 密钥等敏感值的键登记、本机落盘与按名引用 | `docs/tech/ENVIRONMENT_CONVENTIONS.md` |

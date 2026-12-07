@@ -258,18 +258,26 @@ GUIDES_INDEX = """\
 # 操作指南（guides/）
 
 本目录说明如何执行开发、文档变更与治理校验，定义「怎么做」，不定义系统行为或对外契约。
+行为与契约以 [`contracts/`](../contracts/README.md) 与 [`tech/`](../tech/README.md) 为准。
 
 | 主题 | 指南 | 覆盖范围 |
 |---|---|---|
 | 规范驱动开发 | [SDD.md](SDD.md) | ADR 检查、规格与验收、RED/GREEN、最小实现 |
+| 架构基线与最小实现边界 | [ARCHITECTURE_BASELINE.md](ARCHITECTURE_BASELINE.md) | init 后的架构基线、设计原则、真实链路纵切 |
+| 架构分层模式选型 | [ARCHITECTURE_LAYERING.md](ARCHITECTURE_LAYERING.md) | 按层、按域、monorepo 与微服务的选项、判据与声明方式 |
+| 前端交互基线 | [FRONTEND_INTERACTION.md](FRONTEND_INTERACTION.md) | 反馈、确认、数据容量、表单承载、状态覆盖与最小验收场景 |
+| 产品健壮性与防呆基线 | [PRODUCT_ROBUSTNESS.md](PRODUCT_ROBUSTNESS.md) | 输入校验、错误语义、权限与幂等、事务与配置快速失败、导入导出校验 |
+| 汇报与沟通 | [COMMUNICATION.md](COMMUNICATION.md) | 消息意图判定、输出层级、术语与标识符、评审与指令口径 |
+| 分支与 worktree 闭环 | [WORKTREE.md](WORKTREE.md) | 分支来源、单数落点、合并与清理、禁用路径 |
 | 文档结构、编号与冗余 | [DOCUMENT_FORMAT.md](DOCUMENT_FORMAT.md) | 仓库内全部 Markdown 文档 |
 | 文档归属、冲突裁决与状态治理 | [DOCUMENT_GOVERNANCE.md](DOCUMENT_GOVERNANCE.md) | 入口镜像、事实状态、裁决顺序 |
-| 开发环境、命令与分支闭环 | [DEVELOPMENT.md](DEVELOPMENT.md) | 本仓的命令、验证矩阵、提交与 worktree 闭环 |
+| 开发环境、命令与验证矩阵 | [DEVELOPMENT.md](DEVELOPMENT.md) | 本仓的命令、验证矩阵、提交粒度与目录结构 |
 
 ## 阅读顺序
 
 改动前先读 [DOCUMENT_FORMAT](DOCUMENT_FORMAT.md) 与 [DOCUMENT_GOVERNANCE](DOCUMENT_GOVERNANCE.md)；
-业务变更按 [SDD](SDD.md) 走；涉及开发环境、验证与分支按 [DEVELOPMENT](DEVELOPMENT.md)。
+业务变更按 [SDD](SDD.md) 走；涉及开发环境与验证按 [DEVELOPMENT](DEVELOPMENT.md)，分支与
+worktree 按 [WORKTREE](WORKTREE.md)。
 """
 
 PLANS_INDEX = """\
@@ -330,6 +338,46 @@ ROADMAP_TEMPLATE = """# 理想排期
 - 跨多批次的实施拆解见 `spec/` 子目录中的计划文件，或记在仓外任务跟踪。
 """
 
+ROBUSTNESS_ACCEPTANCE = """\
+# 健壮性验收场景登记
+
+| 适用范围 | 本仓对防呆基线的落实登记：十项维度逐项记录验收场景、RED 判据与验收测试入口 |
+| 不负责 | 防呆条款本身（见 [PRODUCT_ROBUSTNESS](../../docs/guides/PRODUCT_ROBUSTNESS.md)）；前端交互场景细则（见 [FRONTEND_INTERACTION](../../docs/guides/FRONTEND_INTERACTION.md)） |
+
+本文件由 `canonwrit init` 一次性写入骨架，归本仓 owner 所有：维度、批次与状态取值由治理
+平台统一定义，场景、判据与验收测试入口由本仓填写。防呆基线见
+[PRODUCT_ROBUSTNESS](../../docs/guides/PRODUCT_ROBUSTNESS.md)，前端交互场景见
+[FRONTEND_INTERACTION](../../docs/guides/FRONTEND_INTERACTION.md)。
+
+## 1. 场景登记
+
+<!-- canonwrit:robustness begin -->
+| 编号 | 维度 | 基线批次 | 验收场景 | RED 判据 | 验收测试入口 | 状态 | 说明 |
+|---|---|---|---|---|---|---|---|
+| R1 | 输入与数据校验 | 批次一 | 提交缺字段、越界或非法枚举的输入，服务端拒绝并给出字段级原因 | 服务端缺二次校验时，非法值被接受、被静默修正，或只由客户端校验拦截 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §1 |
+| R2 | API 错误与恢复语义 | 批次一 | 接口出错时返回统一问题详情与语义正确的状态码 | 错误被 200 包裹，或响应含堆栈、原始异常与内部标识 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §2 |
+| R3 | 反馈与状态覆盖 | 批次一 | 操作失败与加载、空、禁用状态都有可见反馈 | 失败无提示或状态缺失，用户无法判断操作是否生效 |  | 待交付 | 依据 FRONTEND_INTERACTION §12 |
+| R4 | 数据容量与分页 | 批次一 | 数据量超过单页容量时按声明分页返回并给出总量 | 静默截断数据，或分页参数缺失导致只能取到首页 |  | 待交付 | 依据 FRONTEND_INTERACTION §5 |
+| R5 | 权限与访问边界 | 批次二 | 越权调用写接口返回 403 或 404，且不泄露对象存在性 | 仅在界面隐藏入口，服务端未校验权限或归属 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §3 |
+| R6 | 幂等与防重 | 批次二 | 同一写请求重放两次，最终状态与执行一次相同 | 重复提交产生两条记录或两次副作用 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §4 |
+| R7 | 事务与数据完整性 | 批次二 | 跨对象写入中途失败时不留下半提交状态 | 部分写入已落库且无补偿路径，失败无任何记录 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §5 |
+| R8 | 配置与环境快速失败 | 批次二 | 缺失必需配置时启动即失败并点名缺失项 | 运行到用到该配置时才报错，或以空值静默继续 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §6 |
+| R9 | 后台任务重试与超时 | 批次二 | 后台任务失败在管理面或日志可见，含原因与最近执行时间 | 任务失败只留在进程内状态，重试无上限且无失败终态 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §7 |
+| R10 | 导入与导出校验 | 批次二 | 导入含错误行时按声明口径处理并给出行号与字段级错误 | 部分入库且无明细报告，或超限文件被静默接受 |  | 待交付 | 依据 PRODUCT_ROBUSTNESS §8 |
+<!-- canonwrit:robustness end -->
+
+## 2. 填写规则
+
+- 状态只取「待交付」「已覆盖」「不适用」三态：场景与判据已写好、验收测试尚未实现时为
+  「待交付」；验收测试已落地且入口指向仓内真实存在的文件时为「已覆盖」；本仓确实不存在
+  该类失败面时为「不适用」，并在说明写明理由。
+- 验收测试入口填仓内路径，可附测试名（如 `tests/test_x.py::test_y`）；标为「已覆盖」时该
+  路径必须真实存在，否则按未覆盖处理。
+- 维度编号、维度名与基线批次由平台定义，不得改写或删行；本仓补充场景只填后四列。
+- 场景必须能在错误输入、错误操作、错误环境或部分失败下制造业务 RED；只写「已处理」
+  或「已校验」不算场景。
+"""
+
 TEMPLATES: dict[str, str] = {
     "docs/README.md": DOCS_INDEX,
     "docs/contracts/README.md": CONTRACTS_INDEX,
@@ -343,6 +391,7 @@ TEMPLATES: dict[str, str] = {
     "docs/tech/architecture.md": ARCHITECTURE,
     "docs/tech/ENVIRONMENT.md": ENVIRONMENT,
     "docs/CHANGELOG.md": CHANGELOG,
+    "tests/acceptance/ROBUSTNESS.md": ROBUSTNESS_ACCEPTANCE,
 }
 
 SCAFFOLD_DOCS: tuple[tuple[str, str], ...] = tuple(TEMPLATES.items())

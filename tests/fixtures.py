@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from governance_lib import scaffold
 from governance_lib.pack import install_managed
 
 ENTRY = """# 治理仓根入口
@@ -178,6 +179,12 @@ def build_clean(root: Path) -> Path:
     web = root / "web" / "src"
     web.mkdir(parents=True, exist_ok=True)
     (web / "time.ts").write_text(TIME_TS, encoding="utf-8")
+    # 防呆验收场景登记：直接用平台骨架，保证夹具与下发内容同源。
+    acceptance = root / "tests" / "acceptance"
+    acceptance.mkdir(parents=True, exist_ok=True)
+    (acceptance / "ROBUSTNESS.md").write_text(
+        scaffold.template_for("tests/acceptance/ROBUSTNESS.md", "zh"), encoding="utf-8"
+    )
     # 契约文档与入口受管块：模拟已接入治理平台的仓。
     install_managed(root)
     return root

@@ -10,6 +10,7 @@ Before starting a task, read the documents that match the scope of change: when 
 | Architecture baseline and the minimum boundary of a minimal implementation | `docs/guides/ARCHITECTURE_BASELINE.md` |
 | Architecture layering modes: options, selection criteria, and declaration | `docs/guides/ARCHITECTURE_LAYERING.md` |
 | Frontend interaction baseline: feedback, confirmation, data capacity, form hosting, and state coverage | `docs/guides/FRONTEND_INTERACTION.md` |
+| Product robustness and foolproofing: input validation, error semantics, idempotency, transactions, and config fail-fast | `docs/guides/PRODUCT_ROBUSTNESS.md` |
 | Reporting and communication: message-intent classification, abstraction level, terminology, and identifiers | `docs/guides/COMMUNICATION.md` |
 | Environment variables: key names, readers, and failure semantics | `docs/tech/ENVIRONMENT.md` |
 | Registration, on-disk storage, and by-name reference of secrets | `docs/tech/ENVIRONMENT_CONVENTIONS.md` |

@@ -1,0 +1,62 @@
+# PRODUCT ROBUSTNESS — Product robustness and foolproofing baseline
+
+> English translation of the authoritative Chinese document `docs/guides/PRODUCT_ROBUSTNESS.md` maintained by the governance platform. If the translation and the Chinese original differ, the Chinese original governs.
+
+| Scope | Foolproofing design across all consumer repositories: input and data validation, API error and recovery semantics, permission and access boundaries, idempotency and deduplication, transactions and data integrity, fail-fast configuration and environment, background task and import/export validation |
+| Out of scope | Frontend interaction behavior (feedback, confirmation, state coverage, etc., see [FRONTEND_INTERACTION](FRONTEND_INTERACTION.md)); validation library and framework selection; visual style and copy |
+
+This document defines the product-level foolproofing floor: the behavioral invariants the system must hold under wrong input, wrong operations, wrong environments, and partial failures. Clauses are organized as "requirement / criterion / counterexample", each decidable as "pass / issue / not applicable". Thresholds are default floors: project conventions may tighten them; loosening must record its reason in the repository's authoritative document and obtain the owner's ruling. This file is distributed uniformly by the governance platform; cross-repo textual identity does not reduce its binding force here. Criteria cite mature standards instead of copying them: input validation and business logic per OWASP ASVS (V5 validation and encoding, V2 authentication clauses as applicable), error semantics per RFC 9457 (problem details) and RFC 9110 (status code semantics), contracts per OpenAPI 3.1 and JSON Schema, accessibility per WCAG 2.2 AA, native form constraints per HTML constraint validation. Concrete validation libraries are selected per repository stack and registered in the repository's authoritative documents; this file does not prescribe implementations.
+
+## 1. Input and data validation
+
+- Every external input (user input, third-party callbacks, imported files, queue messages) must be validated for type, range, format, and required fields before entering business logic or storage. Criterion: the server performs a second validation independent of client-side validation; client validation is only a UX optimization and neither replaces the other. Counterexample: relying only on frontend `required` or only on database constraints.
+- Validation failure must reject with field-level reasons; do not silently truncate, silently fix, or swallow illegal values and continue.
+- Numeric boundaries (caps, precision, negatives) and text length are enforced server-side. Counterexample: negative amounts only disabled in the UI.
+- Enums and status values are validated against a whitelist; unregistered values are rejected. Adding an enum value is an explicit change, not a default pass.
+
+## 2. API error and recovery semantics
+
+- Error responses use a uniform problem-details structure (RFC 9457 `problem+json` or the project-registered equivalent) with a machine-readable type, a human-readable explanation, and a next-step action; do not return stack traces, raw exceptions, or internal identifiers to clients.
+- Status code semantics follow RFC 9110: validation failure 4xx (e.g. 422), unauthenticated 401, unauthorized 403, conflict 409, server fault 5xx; do not wrap errors in a uniform 200.
+- Partially failing batch operations return per-item success and failure details; failed items can be retried or exported; do not fail wholesale nor silently drop failures.
+- Timeouts and unavailability give a retry hint and preserve submitted content or provide a recovery entry.
+
+## 3. Permission and access boundaries
+
+- Every write operation validates the caller's permission and object ownership server-side; hiding the UI entry is not access control.
+- Unauthorized access returns 403 or 404 (per the project-registered convention) without leaking object existence.
+- Admin-plane and user-plane operation boundaries are explicitly declared; cross-boundary calls require an authorization basis, not implicit trust from the same network segment or process.
+
+## 4. Idempotency and deduplication
+
+- Write operations with external side effects or repeatable submissions must declare an idempotency key or an equivalent mechanism (unique constraint + conflict handling). Criterion: replaying the same request twice leaves the final state identical to executing once. Counterexample: a double-click creating two orders.
+- The idempotency window and the conflict response (return the existing result, or 409) are declared in the contract.
+- Scheduled and retry paths deduplicate on the same idempotency key; retries must not amplify side effects.
+
+## 5. Transactions and data integrity
+
+- Cross-object writes complete in a single transaction or provide an identifiable compensation path; no un-detected half-committed state.
+- Deletion and cascade behavior is explicit (restrict / cascade / soft delete); the pre-deletion impact notice matches the actual scope.
+- Uniqueness, foreign keys, and business invariants are backed by database constraints; application-layer validation is not the only line of defense.
+
+## 6. Configuration and environment fail-fast
+
+- Missing or illegal required configuration fails at startup and names the missing item; do not continue silently with defaults or empty values until the config is used.
+- Secrets are injected only via `.env` and fail fast the same way when missing; error messages do not echo sensitive values.
+- Default values of optional configuration are declared explicitly and recorded in the environment-variable authoritative document.
+
+## 7. Background tasks, retries, and timeouts
+
+- Background tasks declare a timeout, a maximum retry count, and a dead-letter (or equivalent failure-terminal) destination; no infinite retries and no silent disappearance.
+- At-least-once delivery deduplicates on the consumer side by idempotency key (see §4).
+- Task failures are visible in the admin surface or logs with reason and last execution time; do not keep them only in process-local state.
+
+## 8. Import and export validation
+
+- Imports are validated row by row with line numbers and field-level errors; support one of two declared conventions — reject all, or skip errored rows plus a detail report; do not partially commit without a report.
+- Import files have size and row limits; over-limit is rejected explicitly; parsing untrusted files happens inside an isolation boundary.
+- Exports declare data scope and truncation behavior; large exports run as async tasks with completion and failure feedback.
+
+## 9. Acceptance test scenarios
+
+Every foolproofing dimension lands at least one executable acceptance test scenario in the repository's acceptance tests; a scenario must be able to create a business RED under wrong input or wrong environment. Minimal scenario set: illegal input rejected with field-level reasons; replaying the same write request leaves state unchanged; unauthorized calls return 403/404; missing required configuration fails at startup; batch import with errored rows follows the declared convention. Frontend interaction scenarios (feedback, confirmation, capacity, state coverage) follow [FRONTEND_INTERACTION](FRONTEND_INTERACTION.md) §12; neither substitutes the other.

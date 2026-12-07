@@ -62,6 +62,10 @@ path = "docs/guides/FRONTEND_INTERACTION.md"
 sources = { zh = "docs/guides/FRONTEND_INTERACTION.md", en = "policy/docs/en/guides/FRONTEND_INTERACTION.md" }
 
 [[managed_doc]]
+path = "docs/guides/PRODUCT_ROBUSTNESS.md"
+sources = { zh = "docs/guides/PRODUCT_ROBUSTNESS.md", en = "policy/docs/en/guides/PRODUCT_ROBUSTNESS.md" }
+
+[[managed_doc]]
 path = "docs/guides/COMMUNICATION.md"
 sources = { zh = "docs/guides/COMMUNICATION.md", en = "policy/docs/en/guides/COMMUNICATION.md" }
 

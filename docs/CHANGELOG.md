@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-07
+
+- **产品健壮性与防呆基线建立（2026-12-07，accepted）**：防呆此前无跨仓基线，只有 `FRONTEND_INTERACTION` 覆盖前端交互层，且以文档加人工浏览器验收落地——每开一个新项目都要模拟用户逐项操作、事后补洞，经验不可继承。修复方式是新增受管 A 类文档 `docs/guides/PRODUCT_ROBUSTNESS.md`（含英文译本，随 `sync` 下发），承载全栈防呆不变式：输入与数据校验、API 错误与恢复语义（RFC 9457 / RFC 9110）、权限与访问边界、幂等与防重、事务与数据完整性、配置与环境快速失败、后台任务重试与超时、导入导出校验；判据引用 OWASP ASVS、WCAG 2.2 AA 等成熟标准而不复制正文，校验库选型归各仓。配套：搬运清单与入口权威矩阵登记新行；`FRONTEND_INTERACTION`（中英）与 `backend-review`（中英）补反向指针；后续批次再落 `init` 验收测试模板与少量可机械裁决检查器（ADR-0030 批次二）。决策 [ADR-0030](decisions/ADR-0030-product-robustness-baseline.md)；ADR 检查命中第 5 项（核心机制长期方案选型）与第 7 项（跨多份权威规范），负责人裁决采纳方案 B（新建跨层基线文档，`FRONTEND_INTERACTION` 保持纯交互职责并互引）。验收：`canonwrit verify` 与 `git diff --check` 通过，基线中英同变更更新，机械检查误报评估后另行纳入。消费层：三个消费仓（DynamicFocusGroup、memhub、eval-platform-for-ai）下次 `sync` 即获得 `PRODUCT_ROBUSTNESS` 与更新的矩阵行、审查命令块；各仓校验库选型按需在本仓权威文档登记。
+
 ## 2026-12-04
 
 - **ADR 变更语义单源：收进受管 DOCUMENT_FORMAT 由各仓引用（2026-12-04，accepted）**：「修订 / 替代 / 澄清」的判定语义原先双源——受管下发的 `DOCUMENT_FORMAT §3.2` 只说「修订写入同一修订记录」，而各仓自有、`sync` 不下发的 `docs/decisions/README.md` 各自表述，memhub 旧副本甚至写成「accepted 不修改正文、修订=新建 ADR」，导致同一规则在不同仓结论相反、ADR 反复叠加。修复方式是把「命中不等于必须新建 + 修订/替代/澄清三档」的完整定义收进 A 类 `docs/guides/DOCUMENT_FORMAT.md §3.2`（含英文译本，随 `sync` 下发），平台、`policy/scaffold/{zh,en}` 与 `scaffold.py` 骨架及各消费仓的 `docs/decisions/README.md` 删除各自变更类型表述、改为一句指向该节的指针，只保留本仓触发清单、索引与模板。决策 [ADR-0029](decisions/ADR-0029-adr-semantics-single-source.md)；ADR 检查命中第 5 项（在两种以上可行方案中为核心机制选长期方案）与第 7 项（同时改多份权威规范并共同依赖一个设计取舍），采纳方案 B（收进已有 A 类指南并引用，避免把 `decisions/README.md` 变成受管章节宿主而触发 H2 编号约束），新建 ADR-0029。验收：`canonwrit verify` 与 `git diff --check` 通过，`DOCUMENT_FORMAT` 中英同变更更新。消费层：三个消费仓（DynamicFocusGroup、memhub、eval-platform-for-ai）下次 `sync` 即获得更新后的 `DOCUMENT_FORMAT`；各仓需一次性删除 `docs/decisions/README.md` 自有的「修订/替代/澄清」表述（memhub 为相反口径）改为指向 `DOCUMENT_FORMAT §3.2`，由 owner 提交，块外触发清单与索引不动。

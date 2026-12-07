@@ -3,7 +3,7 @@
 | Scope | This repository's system topology, component responsibilities, and key mechanisms |
 | Out of scope | Shared governance specifications; see the managed blocks in AGENTS.md |
 
-This section is the architecture baseline after `init`; content requirements are in `docs/guides/ARCHITECTURE_BASELINE.md`.
+This section is the architecture baseline after `init`; content requirements are in `docs/guides/architecture-baseline.md`.
 Do not start feature implementation before the baseline is complete. Write current facts in each section, not placeholders.
 
 ## 1. System boundary and non-goals

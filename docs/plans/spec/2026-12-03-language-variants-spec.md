@@ -1,7 +1,7 @@
 # 治理内容按语言分发规格
 
 | 适用范围 | 语言维度落地的批次划分、依赖顺序、回滚方式与进度 |
-| 不负责 | 决策取舍本身（见 [ADR-0028](../../decisions/ADR-0028-language-variants.md)）；清单格式细则（见 [canonwrit-toml](../../contracts/canonwrit-toml.md)） |
+| 不负责 | 决策取舍本身（见 [ADR-0028](../../decisions/adr-0028-language-variants.md)）；清单格式细则（见 [canonwrit-toml](../../contracts/canonwrit-toml.md)） |
 
 本文件是跨批次实施计划，只登记批次、依赖、回滚与进度，不复述 ADR-0028 的决策正文
 与验收条件。

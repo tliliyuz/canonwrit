@@ -5,23 +5,23 @@ Before starting a task, read the documents that match the scope of change: when 
 | Topic | Single source of truth |
 |---|---|
 | System topology, component responsibilities, and key mechanisms | `docs/tech/architecture.md` |
-| External contracts | `docs/contracts/` (`README.md` is the index) |
-| Specification-driven development: ADR checks, specs, acceptance tests, and minimal implementation | `docs/guides/SDD.md` |
-| Architecture baseline and the minimum boundary of a minimal implementation | `docs/guides/ARCHITECTURE_BASELINE.md` |
-| Architecture layering modes: options, selection criteria, and declaration | `docs/guides/ARCHITECTURE_LAYERING.md` |
-| Frontend interaction baseline: feedback, confirmation, data capacity, form hosting, and state coverage | `docs/guides/FRONTEND_INTERACTION.md` |
-| Product robustness and foolproofing: input validation, error semantics, idempotency, transactions, and config fail-fast | `docs/guides/PRODUCT_ROBUSTNESS.md` |
-| Reporting and communication: message-intent classification, abstraction level, terminology, and identifiers | `docs/guides/COMMUNICATION.md` |
-| Environment variables: key names, readers, and failure semantics | `docs/tech/ENVIRONMENT.md` |
-| Registration, on-disk storage, and by-name reference of secrets | `docs/tech/ENVIRONMENT_CONVENTIONS.md` |
-| Development environment, commands, verification matrix, and commit granularity | `docs/guides/DEVELOPMENT.md` |
-| Branch and worktree loop: branch origin, target, merge, and cleanup | `docs/guides/WORKTREE.md` |
-| Document titles, numbering, templates, and redundancy boundaries | `docs/guides/DOCUMENT_FORMAT.md` |
-| Document ownership, conflict arbitration, fact states, and entry mirrors | `docs/guides/DOCUMENT_GOVERNANCE.md` |
-| Time and time zones: storage, parsing, display, and business timezone | `docs/tech/TIME_CONVENTIONS.md` |
-| Cross-batch implementation plans and change specs (not a long-term truth source; only references truth sources) | `docs/plans/README.md` (index; concrete specs under `spec/`) |
-| Important architecture decisions | `docs/decisions/README.md` (governance rules and index; concrete decisions in `ADR-NNNN-*.md`) |
-| Behavior change log (appended by date) | `docs/CHANGELOG.md` |
+| External contracts | `docs/contracts/` (`readme.md` is the index) |
+| Specification-driven development: ADR checks, specs, acceptance tests, and minimal implementation | `docs/guides/sdd.md` |
+| Architecture baseline and the minimum boundary of a minimal implementation | `docs/guides/architecture-baseline.md` |
+| Architecture layering modes: options, selection criteria, and declaration | `docs/guides/architecture-layering.md` |
+| Frontend interaction baseline: feedback, confirmation, data capacity, form hosting, and state coverage | `docs/guides/frontend-interaction.md` |
+| Product robustness and foolproofing: input validation, error semantics, idempotency, transactions, and config fail-fast | `docs/guides/product-robustness.md` |
+| Reporting and communication: message-intent classification, abstraction level, terminology, and identifiers | `docs/guides/communication.md` |
+| Environment variables: key names, readers, and failure semantics | `docs/tech/environment.md` |
+| Registration, on-disk storage, and by-name reference of secrets | `docs/tech/environment-conventions.md` |
+| Development environment, commands, verification matrix, and commit granularity | `docs/guides/development.md` |
+| Branch and worktree loop: branch origin, target, merge, and cleanup | `docs/guides/worktree.md` |
+| Document titles, numbering, templates, and redundancy boundaries | `docs/guides/document-format.md` |
+| Document ownership, conflict arbitration, fact states, and entry mirrors | `docs/guides/document-governance.md` |
+| Time and time zones: storage, parsing, display, and business timezone | `docs/tech/time-conventions.md` |
+| Cross-batch implementation plans and change specs (not a long-term truth source; only references truth sources) | `docs/plans/readme.md` (index; concrete specs under `spec/`) |
+| Important architecture decisions | `docs/decisions/readme.md` (governance rules and index; concrete decisions in `adr-NNNN-*.md`) |
+| Behavior change log (appended by date) | `docs/changelog.md` |
 
 <!-- canonwrit:doc-matrix:owner -->
 

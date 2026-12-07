@@ -1,13 +1,13 @@
 """环境变量键集的入库一致、代码侧读取与本地落盘检查。
 
 四层约束：
-- `.env.example`（键清单）与 `docs/tech/ENVIRONMENT.md`（读取方事实）双向一致；
+- `.env.example`（键清单）与 `docs/tech/environment.md`（读取方事实）双向一致；
 - 源码中的字面量读取（`os.environ[...]`、`os.environ.get(...)`、`os.getenv(...)`、
   `process.env.X`）必须已在 `.env.example` 登记；测试路径默认豁免，
   `env_scan_exclude` 追加目录前缀豁免；
 - 本机 `.env` 存在时，其键集须覆盖 `.env.example` 声明的全部键，值可为空但键行
   必须存在；`.env` 不存在（新克隆或 CI）时跳过本地侧。
-- `.env.example` 与 `ENVIRONMENT.md` 都不存在时视为该仓没有环境变量面，跳过；
+- `.env.example` 与 `environment.md` 都不存在时视为该仓没有环境变量面，跳过；
   骨架已建但未登记键且 `.env.example` 不存在时同样跳过。
 """
 

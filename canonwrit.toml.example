@@ -18,17 +18,17 @@ excluded_prefixes = [".claude/worktree/"]
 numbered_docs = []
 
 # 权威文档：需在正文前 40 行内声明「适用范围」与「不负责」
-authority_docs = ["docs/tech/architecture.md", "docs/tech/ENVIRONMENT.md", "docs/guides/DEVELOPMENT.md", "docs/guides/WORKTREE.md", "docs/decisions/README.md"]
+authority_docs = ["docs/tech/architecture.md", "docs/tech/environment.md", "docs/guides/development.md", "docs/guides/worktree.md", "docs/decisions/readme.md"]
 
 # 历史文档：允许出现实施日期、RED/GREEN 与提交证据
-history_docs = ["docs/CHANGELOG.md"]
+history_docs = ["docs/changelog.md"]
 
 # 弃用文档：不允许新增内容
 deprecated_docs = []
 
 decisions_dir = "docs/decisions"
 env_example = ".env.example"
-environment_doc = "docs/tech/ENVIRONMENT.md"
+environment_doc = "docs/tech/environment.md"
 # 代码侧环境键扫描的额外豁免前缀；tests/ 始终豁免
 env_scan_exclude = []
 
@@ -98,7 +98,7 @@ patterns = ["tests/"]
 
 [[atomic.layer]]
 name = "docs"
-patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "readme.md"]
 
 [[atomic.layer]]
 name = "ci"
@@ -109,4 +109,4 @@ patterns = ["scripts/", ".github/", ".claude/", ".pre-commit-config.yaml", ".git
 # 文件型 doc 位于 docs/ 下时，必须同时写入 authority_docs；目录型豁免。
 # [[doc_matrix]]
 # topic = "产品定位、用户、范围、功能与验收标准"
-# doc = "docs/specs/PRD.md"
+# doc = "docs/specs/prd.md"

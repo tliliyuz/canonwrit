@@ -12,9 +12,9 @@
 |---|---|---|
 | `canonwrit.toml` | 消费仓 | owner 手工维护，只写本仓差异；平台不静默改写 |
 | `docs/contracts/canonwrit-toml.md` | 平台 | `init` / `sync` 写入，勿手改 |
-| `docs/guides/SDD.md`、`docs/guides/ARCHITECTURE_BASELINE.md`、`docs/guides/COMMUNICATION.md`、`docs/guides/WORKTREE.md`、`docs/guides/DOCUMENT_GOVERNANCE.md`、`docs/guides/DOCUMENT_FORMAT.md`、`docs/tech/TIME_CONVENTIONS.md`、`docs/tech/ENVIRONMENT_CONVENTIONS.md` | 平台 | `init` / `sync` 逐字写入，勿手改 |
+| `docs/guides/sdd.md`、`docs/guides/architecture-baseline.md`、`docs/guides/communication.md`、`docs/guides/worktree.md`、`docs/guides/document-governance.md`、`docs/guides/document-format.md`、`docs/tech/time-conventions.md`、`docs/tech/environment-conventions.md` | 平台 | `init` / `sync` 逐字写入，勿手改 |
 | `AGENTS.md`、`CLAUDE.md` 的主题受管块 | 平台 | `init` / `sync` 写入，块外内容归 owner |
-| `docs/guides/DEVELOPMENT.md` 的 `verification`、`resources` 受管章节 | 平台 | `sync` 只替换章节块内，块外归 owner |
+| `docs/guides/development.md` 的 `verification`、`resources` 受管章节 | 平台 | `sync` 只替换章节块内，块外归 owner |
 | `.claude/commands/backend-review.md`、`frontend-review.md`、`doc-review.md` 的 `review-common` 与各层主题块 | 平台 | `init` / `sync` 写入，块外内容归 owner |
 | `.claude/hooks/guard-git-write.py` | 平台 | `init` / `sync` 写入，勿手改 |
 | 其余文档与代码 | 消费仓 | owner 手工维护 |
@@ -49,11 +49,11 @@
 | `numbered_docs` | 字符串数组 | `[]` | H2 必须连续整数编号的文档；受管章节宿主文档自动纳入，无需登记 |
 | `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档；不得指向 `docs/plans/`（计划不是长期真源） |
 | `[[doc_matrix]]` | 表数组 | `[]` | 本仓权威文档矩阵行（`topic` + `doc`）；文件型 `doc` 位于 `docs/` 下时须同时登记 `authority_docs`，且 `doc` 不得指向 `docs/plans/` |
-| `history_docs` | 字符串数组 | `["docs/CHANGELOG.md"]` | 允许出现实施日期与提交证据的文档 |
+| `history_docs` | 字符串数组 | `["docs/changelog.md"]` | 允许出现实施日期与提交证据的文档 |
 | `deprecated_docs` | 字符串数组 | `[]` | 不允许新增内容的文档 |
 | `decisions_dir` | 字符串 | `docs/decisions` | ADR 目录 |
 | `env_example` | 字符串 | `.env.example` | 环境键清单文件 |
-| `environment_doc` | 字符串 | `docs/tech/ENVIRONMENT.md` | 环境变量权威文档 |
+| `environment_doc` | 字符串 | `docs/tech/environment.md` | 环境变量权威文档 |
 | `env_local` | 字符串 | `.env` | 本机密钥文件；存在时须覆盖 `env_example` 全部键（Git 忽略） |
 | `env_scan_exclude` | 字符串数组 | `[]` | 代码侧环境键扫描的额外豁免前缀；`tests/` 始终豁免 |
 | `[checks] <name>` | 布尔 | 启用 | 显式写 `false` 才关闭对应检查 |
@@ -86,7 +86,7 @@ python <平台路径>/governance.py sync --repo <目标仓>
 
 - `init`：按 `policy/manifest.toml` 生成 `canonwrit.toml` 初稿（`[repo] name` 取
   目标目录名）、写入本契约文档与全部通用标准文档、搭建
-  骨架文档集（含 `docs/tech/ENVIRONMENT.md`）、填充 `DEVELOPMENT` 的受管章节、写入
+  骨架文档集（含 `docs/tech/environment.md`）、填充 `DEVELOPMENT` 的受管章节、写入
   `.pre-commit-config.yaml`，并注入入口与分层审查命令的受管块。重复执行不产生改动。
 - `sync`：按清单把受管内容更新到平台当前版本，不改 `canonwrit.toml`、骨架文档
   与受管块之外的正文。未初始化时报错，先运行 `init`。受管宿主或章节文档仍含旧
@@ -112,7 +112,7 @@ python <平台路径>/governance.py sync --repo <目标仓>
   目标存在；位于 `docs/` 下的文件型 `doc` 必须同时写入 `authority_docs`。目录型
   `doc` 豁免权威元数据要求。`authority_docs` 与 `[[doc_matrix]]` 均不得指向
   `docs/plans/`：计划不是长期真源。目录索引、编号与 ADR 引用规则见
-  `docs/guides/DOCUMENT_FORMAT.md`。
+  `docs/guides/document-format.md`。
 - `entrypoints`：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致。
 - `entry_budget`：入口总行数不超过 `[entrypoints] max_lines`；受管块外的二级标题
   只允许「## 本仓专属」，且该块不超过 `max_owner_lines`。通用标准放 `docs/`，入口

@@ -46,58 +46,58 @@ path = "docs/contracts/canonwrit-toml.md"
 sources = { zh = "docs/contracts/canonwrit-toml.md", en = "policy/docs/en/contracts/canonwrit-toml.md" }
 
 [[managed_doc]]
-path = "docs/guides/SDD.md"
-sources = { zh = "docs/guides/SDD.md", en = "policy/docs/en/guides/SDD.md" }
+path = "docs/guides/sdd.md"
+sources = { zh = "docs/guides/sdd.md", en = "policy/docs/en/guides/sdd.md" }
 
 [[managed_doc]]
-path = "docs/guides/ARCHITECTURE_BASELINE.md"
-sources = { zh = "docs/guides/ARCHITECTURE_BASELINE.md", en = "policy/docs/en/guides/ARCHITECTURE_BASELINE.md" }
+path = "docs/guides/architecture-baseline.md"
+sources = { zh = "docs/guides/architecture-baseline.md", en = "policy/docs/en/guides/architecture-baseline.md" }
 
 [[managed_doc]]
-path = "docs/guides/ARCHITECTURE_LAYERING.md"
-sources = { zh = "docs/guides/ARCHITECTURE_LAYERING.md", en = "policy/docs/en/guides/ARCHITECTURE_LAYERING.md" }
+path = "docs/guides/architecture-layering.md"
+sources = { zh = "docs/guides/architecture-layering.md", en = "policy/docs/en/guides/architecture-layering.md" }
 
 [[managed_doc]]
-path = "docs/guides/FRONTEND_INTERACTION.md"
-sources = { zh = "docs/guides/FRONTEND_INTERACTION.md", en = "policy/docs/en/guides/FRONTEND_INTERACTION.md" }
+path = "docs/guides/frontend-interaction.md"
+sources = { zh = "docs/guides/frontend-interaction.md", en = "policy/docs/en/guides/frontend-interaction.md" }
 
 [[managed_doc]]
-path = "docs/guides/PRODUCT_ROBUSTNESS.md"
-sources = { zh = "docs/guides/PRODUCT_ROBUSTNESS.md", en = "policy/docs/en/guides/PRODUCT_ROBUSTNESS.md" }
+path = "docs/guides/product-robustness.md"
+sources = { zh = "docs/guides/product-robustness.md", en = "policy/docs/en/guides/product-robustness.md" }
 
 [[managed_doc]]
-path = "docs/guides/COMMUNICATION.md"
-sources = { zh = "docs/guides/COMMUNICATION.md", en = "policy/docs/en/guides/COMMUNICATION.md" }
+path = "docs/guides/communication.md"
+sources = { zh = "docs/guides/communication.md", en = "policy/docs/en/guides/communication.md" }
 
 [[managed_doc]]
-path = "docs/guides/WORKTREE.md"
-sources = { zh = "docs/guides/WORKTREE.md", en = "policy/docs/en/guides/WORKTREE.md" }
+path = "docs/guides/worktree.md"
+sources = { zh = "docs/guides/worktree.md", en = "policy/docs/en/guides/worktree.md" }
 
 [[managed_doc]]
-path = "docs/guides/DOCUMENT_FORMAT.md"
-sources = { zh = "docs/guides/DOCUMENT_FORMAT.md", en = "policy/docs/en/guides/DOCUMENT_FORMAT.md" }
+path = "docs/guides/document-format.md"
+sources = { zh = "docs/guides/document-format.md", en = "policy/docs/en/guides/document-format.md" }
 
 [[managed_doc]]
-path = "docs/guides/DOCUMENT_GOVERNANCE.md"
-sources = { zh = "docs/guides/DOCUMENT_GOVERNANCE.md", en = "policy/docs/en/guides/DOCUMENT_GOVERNANCE.md" }
+path = "docs/guides/document-governance.md"
+sources = { zh = "docs/guides/document-governance.md", en = "policy/docs/en/guides/document-governance.md" }
 
 [[managed_doc]]
-path = "docs/tech/TIME_CONVENTIONS.md"
-sources = { zh = "docs/tech/TIME_CONVENTIONS.md", en = "policy/docs/en/tech/TIME_CONVENTIONS.md" }
+path = "docs/tech/time-conventions.md"
+sources = { zh = "docs/tech/time-conventions.md", en = "policy/docs/en/tech/time-conventions.md" }
 
 [[managed_doc]]
-path = "docs/tech/ENVIRONMENT_CONVENTIONS.md"
-sources = { zh = "docs/tech/ENVIRONMENT_CONVENTIONS.md", en = "policy/docs/en/tech/ENVIRONMENT_CONVENTIONS.md" }
+path = "docs/tech/environment-conventions.md"
+sources = { zh = "docs/tech/environment-conventions.md", en = "policy/docs/en/tech/environment-conventions.md" }
 
 # --- B 类：写入 owner 文档的受管章节 ---------------------------------------
 
 [[section]]
-doc = "docs/guides/DEVELOPMENT.md"
+doc = "docs/guides/development.md"
 topic = "verification"
 sources = { zh = "policy/sections/zh/development-verification.md", en = "policy/sections/en/development-verification.md" }
 
 [[section]]
-doc = "docs/guides/DEVELOPMENT.md"
+doc = "docs/guides/development.md"
 topic = "resources"
 sources = { zh = "policy/sections/zh/development-resources.md", en = "policy/sections/en/development-resources.md" }
 
@@ -132,43 +132,43 @@ topics = ["review-common", "doc-review"]
 # --- C 类：init 一次性骨架 -------------------------------------------------
 
 [[scaffold]]
-path = "docs/README.md"
+path = "docs/readme.md"
 
 [[scaffold]]
-path = "docs/contracts/README.md"
+path = "docs/contracts/readme.md"
 
 [[scaffold]]
-path = "docs/guides/README.md"
+path = "docs/guides/readme.md"
 
 [[scaffold]]
-path = "docs/plans/README.md"
+path = "docs/plans/readme.md"
 
 [[scaffold]]
-path = "docs/plans/ROADMAP.md"
+path = "docs/plans/roadmap.md"
 
 [[scaffold]]
-path = "docs/tech/README.md"
+path = "docs/tech/readme.md"
 
 [[scaffold]]
-path = "docs/decisions/README.md"
+path = "docs/decisions/readme.md"
 
 [[scaffold]]
-path = "docs/decisions/ADR-0001-governance-baseline.md"
+path = "docs/decisions/adr-0001-governance-baseline.md"
 
 [[scaffold]]
-path = "docs/guides/DEVELOPMENT.md"
+path = "docs/guides/development.md"
 
 [[scaffold]]
 path = "docs/tech/architecture.md"
 
 [[scaffold]]
-path = "docs/tech/ENVIRONMENT.md"
+path = "docs/tech/environment.md"
 
 [[scaffold]]
-path = "docs/CHANGELOG.md"
+path = "docs/changelog.md"
 
 [[scaffold]]
-path = "tests/acceptance/ROBUSTNESS.md"
+path = "tests/acceptance/robustness.md"
 
 # --- 退役登记：消费仓同源旧内容，sync 删除并移除引用钩子（ADR-0007） ---------
 

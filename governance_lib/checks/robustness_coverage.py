@@ -1,7 +1,7 @@
 """防呆验收场景登记检查：十项维度逐项登记，状态与验收测试入口须自洽。
 
 防呆基线（PRODUCT_ROBUSTNESS §9）要求每个防呆维度至少落一个可执行验收场景，并登记在
-固定骨架 `tests/acceptance/ROBUSTNESS.md`。本检查只裁决可机械判定的边界：骨架存在、
+固定骨架 `tests/acceptance/robustness.md`。本检查只裁决可机械判定的边界：骨架存在、
 十个维度齐备、状态取值合法、必填单元格非占位、标为「已覆盖」时验收测试入口指向仓内
 真实存在的文件。产品语义（某场景是否真的覆盖该维度、某维度是否确实不适用）仍由负责人
 裁决，本检查不以登记代替判断。
@@ -19,7 +19,7 @@ from typing import NamedTuple
 
 from ..context import CheckContext
 
-REGISTRY_PATH = "tests/acceptance/ROBUSTNESS.md"
+REGISTRY_PATH = "tests/acceptance/robustness.md"
 BEGIN_MARKER = "<!-- canonwrit:robustness begin -->"
 END_MARKER = "<!-- canonwrit:robustness end -->"
 

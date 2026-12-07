@@ -1,0 +1,28 @@
+# WORKTREE — Branch and worktree loop
+
+> English translation of the authoritative Chinese document `docs/guides/worktree.md` maintained by the governance platform. If the translation and the Chinese original differ, the Chinese original governs.
+
+| Scope | The branch origin, worktree target, merge and cleanup, and forbidden paths of every change |
+| Out of scope | The Git remote authorization boundary and hook implementation; see the entry hard constraints and each repository's `.claude/hooks/` respectively |
+
+This document is the detail behind the "branch and worktree" hard constraint in the entry. Except for read-only operations, every change is completed on a dedicated branch and in a dedicated worktree, so `dev` can always serve as the integration baseline.
+
+## 1. Branches and target
+
+- Every change (features, bug fixes, documentation, and governance changes) creates a `feat/<topic>`, `fix/<topic>`, or `docs/<topic>` branch from `dev`; implementing directly on `main` or `dev` is forbidden.
+- The owner's explicit direct-commit authorization for the current operation is the only exception; an authorization is not reused across tasks.
+- A worktree must be created with `git worktree add .claude/worktree/<topic> -b <branch> dev`; copying a directory or only switching branches without creating a worktree does not satisfy the loop.
+- The worktree directory is only allowed at the singular `.claude/worktree/<topic>`. Do not use the `EnterWorktree` tool to create a worktree: that tool's managed root is hardcoded to the plural `.claude/worktrees/`, and passing a custom path triggers a permission-root relocation confirmation.
+- The plural `.claude/worktrees/` is deliberately not added to `.gitignore`: once it appears, it means some tool bypassed this loop, and you should stop working in that directory and migrate to a compliant worktree.
+- Read-only queries, running check scripts, viewing Git status, and other operations that produce no commit do not create a worktree.
+
+## 2. Merge and cleanup
+
+- After finishing, run in order: verify → commit → switch back to `dev` to merge → `git worktree remove` + `git branch -d`; do not stay on the feature branch for long.
+- Check the working-tree state before merging; when there are uncommitted changes, an abnormal branch state, or merge conflicts, resolve them first and do not integrate with a dirty working tree.
+- `main` receives only the stable state merged from `dev`; merging `dev` into `main` is decided by the owner.
+
+## 3. Failure and recovery
+
+- When you find a plural `.claude/worktrees/`, a copied directory, or another bypass artifact, first confirm there are no uncommitted changes, then rebuild the worktree at the compliant path; do not keep committing in the bypassed directory.
+- When worktree or branch cleanup fails, first list the occupying processes and unmerged commits, resolve them, and then delete; do not use force deletion to cover up unsaved changes.

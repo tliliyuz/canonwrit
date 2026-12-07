@@ -2,7 +2,7 @@
 
 > English translation of the authoritative Chinese document `docs/guides/frontend-interaction.md` maintained by the governance platform. If the translation and the Chinese original differ, the Chinese original governs.
 
-| Scope | Every consumer repository's frontend UI: action feedback, confirmation and undo, async concurrency, data capacity, selection controls, form hosting, state coverage, long content and responsiveness, consistency and accessibility, navigation and copy |
+| Scope | Every consumer repository's frontend UI: action feedback, confirmation and undo, async concurrency, data capacity, selection controls, form hosting, state coverage and field-level null display, long content and responsiveness, consistency and accessibility, navigation and copy |
 | Out of scope | Visual style, branding, design tokens, and component-library selection; see each repository's frontend authoritative documents and the `ui-design` material |
 
 This document sets the floor for interaction behavior, with clauses phrased as individually judgeable behaviors, each judgeable as "pass / issue / not applicable". The document is distributed uniformly to all consumer repositories by the governance platform; its text being shared across repositories does not reduce its force for this repository: the interaction acceptance of this repository's frontend changes takes this document as its source of criteria. Thresholds are default floors: a project convention may tighten them; loosening must record the reason in the project's frontend authoritative document and be ruled by the owner. Acceptance criteria for frontend specs must cover the scenarios in this document; browser acceptance follows the managed sections of [DEVELOPMENT](development.md). Product-level foolproofing floor — input validation, error semantics, idempotency, transactions, and config fail-fast — is not in this document; see [PRODUCT_ROBUSTNESS](product-robustness.md).
@@ -65,6 +65,10 @@ This document sets the floor for interaction behavior, with clauses phrased as i
 - Empty state provides a create entry or an explanation; no results provides clearing the filter; error provides retry.
 - Do not substitute a blank page, a permanent spinner, or placeholder content inconsistent with the real state.
 - Empty, loading, and error states must not impersonate each other; a skeleton must not persist long enough to cause misjudgment.
+- Field-level null and missing values are converted by a unified formatter: the same type (text, number, time, amount, enum) uses the same placeholder (for example "—") in every view, and the page must not show raw `null` / `undefined` / `NaN` text.
+- A value that exists but is empty (`""`, `[]`, numeric 0, boolean `false`) is displayed by business meaning: 0 shows 0, `false` shows the registered copy, and empty text shows a placeholder or empty-state copy; do not swallow all of them into a placeholder.
+- Not loaded, no permission, load failure, and "a value exists but is empty" must be distinguishable in display; a placeholder must not impersonate a not-loaded or error state.
+- The formatter is the single entry for null display: components must not each fall back with `??`, string concatenation, or template interpolation; connect a new field type to the formatter first.
 
 ## 9. Long content, layout, and responsiveness
 
@@ -93,6 +97,7 @@ Frontend page acceptance covers at least the following scenarios, with results r
 - Data volume: lists of at least 200 rows and options of at least 50, verifying that containers do not run away and that scrolling and truncation strategies are correct.
 - Operations: double-click submit, cancel a form, submit invalid input, perform a destructive operation, induce a 500/timeout and a partial failure.
 - Content: 200-character long text, a long title, a multi-column table, a narrow screen 375 wide.
+- Null values: construct responses with a required field as `null`, an optional field missing its key, empty text, an empty collection, numeric 0, and `false`; verify the page shows no raw `null` / `undefined` / `NaN` and that null, not-loaded, no-permission, and error states are distinguishable.
 - Scan: business code has no `window.alert` / `window.confirm` / `window.prompt` calls; every action shows visible feedback within 1 second (long tasks show progress).
 
 The "no native dialog calls" part is mechanically enforced by the platform check `browser_dialogs`; exemption scope and the inline exemption marker are described in [PRODUCT_ROBUSTNESS](product-robustness.md) §9.3. The remaining scenarios still rely on manual browser acceptance.

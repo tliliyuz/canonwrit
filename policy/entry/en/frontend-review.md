@@ -4,7 +4,7 @@ First establish the review target and evidence: when the page can run, rely on t
 
 Implementation layer: pages, components, and real interface wiring; loading, empty, error, and success states are all covered; no mocks, throwaway scripts, or placeholder content enter the delivery path; interaction behavior matches the acceptance criteria.
 
-Interaction baseline: feedback, prohibition of native dialogs, destructive operations, async concurrency, data capacity, selection controls, form hosting, state coverage, long content and responsiveness, consistency and accessibility, and navigation copy are judged item by item per `docs/guides/frontend-interaction.md`; this checklist does not copy the baseline clauses, and the minimal browser acceptance scenarios are executed and recorded per that file.
+Interaction baseline: feedback, prohibition of native dialogs, destructive operations, async concurrency, data capacity, selection controls, form hosting, state coverage, null and missing value display, long content and responsiveness, consistency and accessibility, and navigation copy are judged item by item per `docs/guides/frontend-interaction.md`; this checklist does not copy the baseline clauses, and the minimal browser acceptance scenarios are executed and recorded per that file.
 
 ### Counter-intuitive review (specification layer)
 

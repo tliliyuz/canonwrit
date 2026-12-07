@@ -90,6 +90,7 @@
 | [ADR-0029](adr-0029-adr-semantics-single-source.md) | ADR 变更语义单源：收进受管 DOCUMENT_FORMAT 并由各仓引用 | accepted |
 | [ADR-0030](adr-0030-product-robustness-baseline.md) | 产品健壮性与防呆基线：跨仓统一防线并分解为可测与可机械裁决部分 | accepted |
 | [ADR-0031](adr-0031-lowercase-document-names.md) | 统一 Markdown 文件名与路径迁移边界 | accepted |
+| [ADR-0032](adr-0032-value-presence-and-display-fallback.md) | 空值与缺失值的传递与显示约定 | accepted |
 
 ## 状态词
 

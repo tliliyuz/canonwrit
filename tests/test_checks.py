@@ -1,4 +1,4 @@
-"""治理门禁验收测试（规格：docs/plans/spec/P1-skeleton-spec.md）。
+"""治理门禁验收测试（规格：docs/plans/spec/p1-skeleton-spec.md）。
 
 测试只通过公开接口驱动检查器：`Repo` + `Config` + 各 check 模块与 runner。
 """
@@ -43,13 +43,13 @@ class BaseCase(unittest.TestCase):
 class RunnerTest(BaseCase):
     def test_clean_repo_staged_fast_passes(self) -> None:
         exit_code = staged_fast(
-            self.clean_repo(), staged=["docs/guides/DEVELOPMENT.md"], quiet=True
+            self.clean_repo(), staged=["docs/guides/development.md"], quiet=True
         )
         self.assertEqual(exit_code, 0)
 
     def test_violating_repo_staged_fast_fails(self) -> None:
         exit_code = staged_fast(
-            self.violating_repo(), staged=["docs/guides/DEVELOPMENT.md"], quiet=True
+            self.violating_repo(), staged=["docs/guides/development.md"], quiet=True
         )
         self.assertEqual(exit_code, 1)
 
@@ -61,15 +61,15 @@ class RunnerTest(BaseCase):
 
     def test_authority_doc_missing_metadata_fails(self) -> None:
         repo = self.clean_repo()
-        (self.root / "docs/guides/DEVELOPMENT.md").write_text(
+        (self.root / "docs/guides/development.md").write_text(
             "# 开发指南\n\n## 1. 入门\n\n内容。\n", encoding="utf-8"
         )
-        config = Config(authority_docs=("docs/guides/DEVELOPMENT.md",))
+        config = Config(authority_docs=("docs/guides/development.md",))
         exit_code = verify(repo, config=config, quiet=True)
         self.assertEqual(exit_code, 1)
 
     def test_disabled_check_is_skipped(self) -> None:
-        config = Config(authority_docs=("docs/guides/DEVELOPMENT.md",), disabled_checks=("document_ownership",))
+        config = Config(authority_docs=("docs/guides/development.md",), disabled_checks=("document_ownership",))
         exit_code = verify(self.clean_repo(), config=config, quiet=True)
         self.assertEqual(exit_code, 0)
 
@@ -98,7 +98,7 @@ class Tier2DriftTest(BaseCase):
 
     def test_staged_fast_warns_on_missing_managed_section(self) -> None:
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         text = doc.read_text(encoding="utf-8")
         stripped = re.sub(
             r"<!-- canonwrit:section:verification begin -->.*?"
@@ -162,7 +162,7 @@ def _exclude_pattern(text: str) -> re.Pattern[str]:
 
 
 class ContractPackTest(BaseCase):
-    """初始化与同步（规格：docs/plans/spec/P3-init-packaging-spec.md）。"""
+    """初始化与同步（规格：docs/plans/spec/p3-init-packaging-spec.md）。"""
 
     def test_init_packages_empty_repo(self) -> None:
         pack.init_repo(self.root)
@@ -428,7 +428,7 @@ class ContractPackCheckTest(BaseCase):
 class DocMatrixTest(BaseCase):
     """本仓权威文档矩阵登记（ADR-0014）。"""
 
-    UI_DOC = "docs/specs/UI.md"
+    UI_DOC = "docs/specs/ui.md"
     UI_TOPIC = "前端页面形态与交互"
 
     def write_ui_doc(self) -> None:
@@ -474,11 +474,11 @@ class DocMatrixTest(BaseCase):
 
     def test_owner_row_overrides_platform_topic(self) -> None:
         topic = "时间与时区：存储、解析、展示与业务时区"
-        config = Config(doc_matrix=(DocMatrixRow(topic, "docs/tech/TIME.md"),))
+        config = Config(doc_matrix=(DocMatrixRow(topic, "docs/tech/time.md"),))
         text = pack.render_block("doc-matrix", config)
         self.assertEqual(text.count(f"| {topic} |"), 1)
-        self.assertNotIn("`docs/tech/TIME_CONVENTIONS.md`", text)
-        self.assertIn(f"| {topic} | `docs/tech/TIME.md` |", text)
+        self.assertNotIn("`docs/tech/time-conventions.md`", text)
+        self.assertIn(f"| {topic} | `docs/tech/time.md` |", text)
 
     def test_sync_renders_rows_into_both_entries(self) -> None:
         build_clean(self.root)
@@ -503,7 +503,7 @@ class DocMatrixTest(BaseCase):
         config_path = self.root / "canonwrit.toml"
         config_path.write_text(
             config_path.read_text(encoding="utf-8")
-            + '\n[[doc_matrix]]\ntopic = "开发流程"\ndoc = "docs/guides/DEVELOPMENT.md"\n',
+            + '\n[[doc_matrix]]\ntopic = "开发流程"\ndoc = "docs/guides/development.md"\n',
             encoding="utf-8",
         )
         failures = repo_check(
@@ -559,11 +559,11 @@ class DocMatrixTest(BaseCase):
     def test_rendered_matrix_missing_target_fails(self) -> None:
         """入口渲染矩阵的每一行都必须落到实际文件或目录。"""
         repo = self.clean_repo()
-        (self.root / "docs" / "plans" / "README.md").unlink()
+        (self.root / "docs" / "plans" / "readme.md").unlink()
         failures = repo_check(repo, "doc_matrix")
         self.assertTrue(
             any(
-                "入口文档矩阵" in message and "docs/plans/README.md" in message
+                "入口文档矩阵" in message and "docs/plans/readme.md" in message
                 for message in failures
             ),
             failures,
@@ -571,14 +571,14 @@ class DocMatrixTest(BaseCase):
 
     def test_authority_docs_plans_entry_fails(self) -> None:
         """计划不是长期真源，不得登记为权威文档。"""
-        config = Config(authority_docs=("docs/plans/README.md",))
+        config = Config(authority_docs=("docs/plans/readme.md",))
         failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
         self.assertTrue(any("docs/plans/" in message for message in failures), failures)
 
     def test_doc_matrix_row_plans_entry_fails(self) -> None:
         config = Config(
-            authority_docs=("docs/plans/README.md",),
-            doc_matrix=(DocMatrixRow("实施计划", "docs/plans/README.md"),),
+            authority_docs=("docs/plans/readme.md",),
+            doc_matrix=(DocMatrixRow("实施计划", "docs/plans/readme.md"),),
         )
         failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
         self.assertTrue(
@@ -633,7 +633,7 @@ class AdrTest(BaseCase):
 
     def test_invalid_status_fails(self) -> None:
         repo = self.clean_repo()
-        adr = repo.root / "docs" / "decisions" / "ADR-0001-governance-baseline.md"
+        adr = repo.root / "docs" / "decisions" / "adr-0001-governance-baseline.md"
         adr.write_text(
             "# ADR-0001：治理基线\n\n## 元数据\n\n| 状态 | pending |\n", encoding="utf-8"
         )
@@ -643,7 +643,7 @@ class AdrTest(BaseCase):
     def test_duplicate_number_fails(self) -> None:
         repo = self.clean_repo()
         decisions = repo.root / "docs" / "decisions"
-        (decisions / "ADR-0001-second.md").write_text(
+        (decisions / "adr-0001-second.md").write_text(
             "# ADR-0001：重复\n\n| 状态 | accepted |\n", encoding="utf-8"
         )
         failures = repo_check(repo, "adr")
@@ -651,6 +651,26 @@ class AdrTest(BaseCase):
 
 
 class DocumentFormatTest(BaseCase):
+    def test_full_check_rejects_invalid_names_even_in_content_exclusions(self) -> None:
+        repo = self.clean_repo()
+        invalid = ("notes/Release_notes.md", "notes/guide.MD", "notes/CLAUDE.md")
+        for path in (*invalid, "notes/release-notes.en.md"):
+            doc = repo.root / path
+            doc.parent.mkdir(exist_ok=True)
+            doc.write_text("# 说明\n", encoding="utf-8")
+        failures = repo_check(repo, "document_format", config=Config(excluded_prefixes=("notes/",)))
+        names = [message for message in failures if "文档文件名" in message]
+        self.assertCountEqual([message.rsplit("：", 1)[-1] for message in names], invalid)
+
+    def test_staged_check_only_checks_staged_names(self) -> None:
+        repo = self.clean_repo()
+        failures = repo_check(
+            repo, "document_format", staged=["notes/Bad.Md", "CLAUDE.md", "notes/good.en.md"],
+            config=Config(excluded_prefixes=("notes/",)),
+        )
+        names = [message for message in failures if "文档文件名" in message]
+        self.assertEqual([message.rsplit("：", 1)[-1] for message in names], ["notes/Bad.Md"])
+
     def test_control_character_fails(self) -> None:
         repo = self.violating_repo()
         failures = repo_check(repo, "document_format")
@@ -661,14 +681,14 @@ class DocumentFormatTest(BaseCase):
 
     def test_two_h1_fails(self) -> None:
         repo = self.clean_repo()
-        doc = repo.root / "docs" / "guides" / "DEVELOPMENT.md"
+        doc = repo.root / "docs" / "guides" / "development.md"
         doc.write_text("# 一\n\n# 二\n", encoding="utf-8")
         failures = repo_check(repo, "document_format")
         self.assertTrue(any("H1" in message for message in failures))
 
     def test_broken_link_fails(self) -> None:
         repo = self.clean_repo()
-        doc = repo.root / "docs" / "guides" / "DEVELOPMENT.md"
+        doc = repo.root / "docs" / "guides" / "development.md"
         doc.write_text("# 开发指南\n\n见 [不存在](missing.md)。\n", encoding="utf-8")
         failures = repo_check(repo, "document_format")
         self.assertTrue(any("不存在的相对路径" in message for message in failures))
@@ -676,7 +696,7 @@ class DocumentFormatTest(BaseCase):
     def test_managed_section_headings_are_unnumbered(self) -> None:
         """受管章节标题不带数字编号，块对编号序列透明。"""
         repo = self.clean_repo()
-        text = (self.root / "docs/guides/DEVELOPMENT.md").read_text(encoding="utf-8")
+        text = (self.root / "docs/guides/development.md").read_text(encoding="utf-8")
         self.assertIn("<!-- canonwrit:section:verification begin -->\n## 验证矩阵", text)
         self.assertIn("<!-- canonwrit:section:resources begin -->\n## 资源与浏览器验收", text)
         self.assertEqual(repo_check(repo, "document_format"), [])
@@ -684,7 +704,7 @@ class DocumentFormatTest(BaseCase):
     def test_host_numbering_gap_fails_even_when_not_in_numbered_docs(self) -> None:
         """宿主文档自动并入编号检查，与 numbered_docs 配置无关。"""
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8").replace("## 2. 验证", "## 3. 验证"),
             encoding="utf-8",
@@ -695,7 +715,7 @@ class DocumentFormatTest(BaseCase):
     def test_unnumbered_h2_outside_section_block_fails(self) -> None:
         """块外无编号 H2 仍报错；透明豁免只覆盖受管块内。"""
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8") + "\n## 附录\n\n内容。\n", encoding="utf-8"
         )
@@ -706,16 +726,16 @@ class DocumentFormatTest(BaseCase):
 
     def test_missing_directory_readme_fails(self) -> None:
         repo = self.clean_repo()
-        (self.root / "docs" / "tech" / "README.md").unlink()
+        (self.root / "docs" / "tech" / "readme.md").unlink()
         failures = repo_check(repo, "document_format")
         self.assertTrue(
-            any("docs/tech/" in message and "README" in message for message in failures),
+            any("docs/tech/" in message and "readme.md" in message for message in failures),
             failures,
         )
 
     def test_bare_adr_reference_fails(self) -> None:
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8") + "\n参见 ADR-0001 的结论。\n", encoding="utf-8"
         )
@@ -727,17 +747,17 @@ class DocumentFormatTest(BaseCase):
 
     def test_linked_adr_reference_passes(self) -> None:
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8")
-            + "\n参见 [ADR-0001](../decisions/ADR-0001-governance-baseline.md) 的结论。\n",
+            + "\n参见 [ADR-0001](../decisions/adr-0001-governance-baseline.md) 的结论。\n",
             encoding="utf-8",
         )
         self.assertEqual(repo_check(repo, "document_format"), [])
 
     def test_platform_marked_adr_reference_passes(self) -> None:
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8") + "\n参照 平台 ADR-0007 的做法。\n",
             encoding="utf-8",
@@ -746,7 +766,7 @@ class DocumentFormatTest(BaseCase):
 
     def test_bare_adr_in_inline_code_passes(self) -> None:
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8") + "\n标题字段写作 `ADR-0009`。\n",
             encoding="utf-8",
@@ -757,21 +777,21 @@ class DocumentFormatTest(BaseCase):
 class DocumentOwnershipTest(BaseCase):
     def test_secret_value_fails(self) -> None:
         repo = self.clean_repo()
-        doc = repo.root / "docs" / "guides" / "DEVELOPMENT.md"
+        doc = repo.root / "docs" / "guides" / "development.md"
         doc.write_text(
             "# 开发指南\n\n## 1. 入门\n\npassword: hunter2secret\n", encoding="utf-8"
         )
         failures = repo_check(
-            repo, "document_ownership", staged=["docs/guides/DEVELOPMENT.md"]
+            repo, "document_ownership", staged=["docs/guides/development.md"]
         )
         self.assertTrue(any("密钥" in message for message in failures))
 
     def test_missing_metadata_fails(self) -> None:
         repo = self.clean_repo()
-        (self.root / "docs/guides/DEVELOPMENT.md").write_text(
+        (self.root / "docs/guides/development.md").write_text(
             "# 开发指南\n\n## 1. 入门\n\n内容。\n", encoding="utf-8"
         )
-        config = Config(authority_docs=("docs/guides/DEVELOPMENT.md",))
+        config = Config(authority_docs=("docs/guides/development.md",))
         failures = repo_check(repo, "document_ownership", staged=None, config=config)
         self.assertTrue(any("适用范围" in message for message in failures))
 
@@ -791,7 +811,7 @@ class EnvKeysTest(BaseCase):
     def test_both_absent_passes(self) -> None:
         repo = self.clean_repo()
         (repo.root / ".env.example").unlink()
-        (repo.root / "docs" / "tech" / "ENVIRONMENT.md").unlink()
+        (repo.root / "docs" / "tech" / "environment.md").unlink()
         self.assertEqual(repo_check(repo, "env_keys"), [])
 
     def test_one_side_absent_fails(self) -> None:
@@ -804,7 +824,7 @@ class EnvKeysTest(BaseCase):
         """环境骨架已建但未登记键，且无 `.env.example` 时视为无环境变量面。"""
         repo = self.clean_repo()
         (repo.root / ".env.example").unlink()
-        (repo.root / "docs" / "tech" / "ENVIRONMENT.md").write_text(
+        (repo.root / "docs" / "tech" / "environment.md").write_text(
             "# 环境变量\n\n"
             "| 适用范围 | 本仓环境变量的键名与读取方 |\n"
             "| 不负责 | 密钥值本身 |\n\n"
@@ -916,7 +936,7 @@ class EnvKeysTest(BaseCase):
 class AtomicLayersTest(BaseCase):
     def test_single_layer_passes(self) -> None:
         failures = repo_check(
-            self.clean_repo(), "atomic_layers", staged=["docs/guides/DEVELOPMENT.md"]
+            self.clean_repo(), "atomic_layers", staged=["docs/guides/development.md"]
         )
         self.assertEqual(failures, [])
 
@@ -1043,7 +1063,7 @@ class TimeConventionsTest(BaseCase):
             repo_check(
                 repo,
                 "time_conventions",
-                staged=["docs/guides/DEVELOPMENT.md"],
+                staged=["docs/guides/development.md"],
                 config=self.enabled(),
             ),
             [],
@@ -1100,7 +1120,7 @@ class CommitMessageTest(BaseCase):
 
 
 class ScaffoldTest(BaseCase):
-    """init 骨架（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.1/§4）。"""
+    """init 骨架（规格：docs/plans/spec/p4-init-scaffold-spec.md §3.1/§4）。"""
 
     def test_init_empty_repo_then_verify_passes(self) -> None:
         pack.init_repo(self.root)
@@ -1109,37 +1129,37 @@ class ScaffoldTest(BaseCase):
     def test_init_scaffolds_minimal_docs(self) -> None:
         pack.init_repo(self.root)
         for relative in (
-            "docs/README.md",
-            "docs/contracts/README.md",
-            "docs/guides/README.md",
-            "docs/plans/README.md",
-            "docs/plans/ROADMAP.md",
-            "docs/tech/README.md",
-            "docs/decisions/README.md",
-            "docs/decisions/ADR-0001-governance-baseline.md",
-            "docs/guides/DEVELOPMENT.md",
+            "docs/readme.md",
+            "docs/contracts/readme.md",
+            "docs/guides/readme.md",
+            "docs/plans/readme.md",
+            "docs/plans/roadmap.md",
+            "docs/tech/readme.md",
+            "docs/decisions/readme.md",
+            "docs/decisions/adr-0001-governance-baseline.md",
+            "docs/guides/development.md",
             "docs/tech/architecture.md",
-            "docs/tech/ENVIRONMENT.md",
-            "docs/guides/DOCUMENT_GOVERNANCE.md",
-            "docs/guides/DOCUMENT_FORMAT.md",
-            "docs/tech/TIME_CONVENTIONS.md",
-            "docs/CHANGELOG.md",
-            "tests/acceptance/ROBUSTNESS.md",
+            "docs/tech/environment.md",
+            "docs/guides/document-governance.md",
+            "docs/guides/document-format.md",
+            "docs/tech/time-conventions.md",
+            "docs/changelog.md",
+            "tests/acceptance/robustness.md",
             ".pre-commit-config.yaml",
             ".claude/hooks/guard-git-write.py",
             ".claude/settings.json",
         ):
             self.assertTrue((self.root / relative).is_file(), relative)
         self.assertFalse((self.root / "docs/tech/OPERATION_TIME.md").exists())
-        tech_index = (self.root / "docs/tech/README.md").read_text(encoding="utf-8")
-        self.assertIn("ENVIRONMENT.md", tech_index)
+        tech_index = (self.root / "docs/tech/readme.md").read_text(encoding="utf-8")
+        self.assertIn("environment.md", tech_index)
         self.assertNotIn("OPERATION_TIME", tech_index)
 
     def test_init_writes_layer_readmes(self) -> None:
         """分层 README 属于 init 骨架（DOCUMENT_FORMAT §3.3 的目录索引）。"""
         pack.init_repo(self.root)
         for relative in pack.scaffold_paths():
-            if relative.endswith("README.md") and "decisions" not in relative:
+            if relative.endswith("readme.md") and "decisions" not in relative:
                 text = (self.root / relative).read_text(encoding="utf-8")
                 self.assertIn("阅读顺序", text, relative)
 
@@ -1160,21 +1180,21 @@ class ScaffoldTest(BaseCase):
 
     def test_skeleton_docs_are_owner_owned(self) -> None:
         pack.init_repo(self.root)
-        dev = self.root / "docs/guides/DEVELOPMENT.md"
+        dev = self.root / "docs/guides/development.md"
         dev.write_text("# 开发指南\n\n本仓自定义内容。\n", encoding="utf-8")
         pack.sync_repo(self.root)
         text = dev.read_text(encoding="utf-8")
         self.assertIn("本仓自定义内容。", text)  # 块外 owner 正文保留
         # 受管章节仍按清单写入，块外结构不被 sync 重写
-        for spec in pack.sections_for("docs/guides/DEVELOPMENT.md"):
+        for spec in pack.sections_for("docs/guides/development.md"):
             key, expected = pack.render_section(spec)
             self.assertEqual(pack.block_state(text, key, expected), "ok")
 
     def test_section_blocks_filled_and_drift_detected(self) -> None:
         pack.init_repo(self.root)
-        dev = self.root / "docs/guides/DEVELOPMENT.md"
+        dev = self.root / "docs/guides/development.md"
         text = dev.read_text(encoding="utf-8")
-        for spec in pack.sections_for("docs/guides/DEVELOPMENT.md"):
+        for spec in pack.sections_for("docs/guides/development.md"):
             key, expected = pack.render_section(spec)
             self.assertEqual(pack.block_state(text, key, expected), "ok")
         dev.write_text(
@@ -1185,7 +1205,7 @@ class ScaffoldTest(BaseCase):
 
 
 class ManagedBlocksTest(BaseCase):
-    """主题受管块（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.2/§4）。"""
+    """主题受管块（规格：docs/plans/spec/p4-init-scaffold-spec.md §3.2/§4）。"""
 
     def test_init_installs_all_topics(self) -> None:
         pack.init_repo(self.root)
@@ -1230,7 +1250,7 @@ class ManagedBlocksTest(BaseCase):
 
 
 class FullRulesEntryTest(BaseCase):
-    """入口保持精简并承载核心规范（规格：docs/plans/spec/P6-entry-budget-spec.md §3/§4）。"""
+    """入口保持精简并承载核心规范（规格：docs/plans/spec/p6-entry-budget-spec.md §3/§4）。"""
 
     def test_entry_topics_match_l0_sections(self) -> None:
         pack.init_repo(self.root)
@@ -1253,7 +1273,7 @@ class FullRulesEntryTest(BaseCase):
         pack.init_repo(self.root)
         text = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         for marker in ("第一性原理", "接消息先分类意图", "权威文档矩阵",
-                       "docs/guides/SDD.md", "canonwrit sync"):
+                       "docs/guides/sdd.md", "canonwrit sync"):
             self.assertIn(marker, text)
 
     def test_entry_carries_worktree_landing_rule(self) -> None:
@@ -1263,7 +1283,7 @@ class FullRulesEntryTest(BaseCase):
         for marker in (
             "单数 `.claude/worktree/<主题>`",
             "禁用复数 `.claude/worktrees/` 与 `EnterWorktree`",
-            "docs/guides/WORKTREE.md",
+            "docs/guides/worktree.md",
         ):
             self.assertIn(marker, text)
 
@@ -1272,11 +1292,11 @@ class FullRulesEntryTest(BaseCase):
         pack.init_repo(self.root)
         entry = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertNotIn("## 流程", entry)
-        sdd = self.root / "docs/guides/SDD.md"
+        sdd = self.root / "docs/guides/sdd.md"
         self.assertTrue(sdd.is_file())
         self.assertEqual(
             sdd.read_text(encoding="utf-8"),
-            pack.managed_doc_text("docs/guides/SDD.md"),
+            pack.managed_doc_text("docs/guides/sdd.md"),
         )
 
     def test_frontend_interaction_wired_into_entry_and_review(self) -> None:
@@ -1285,13 +1305,13 @@ class FullRulesEntryTest(BaseCase):
         entry = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn(
             "| 前端交互基线：反馈、确认、数据容量、表单承载与状态覆盖 | "
-            "`docs/guides/FRONTEND_INTERACTION.md` |",
+            "`docs/guides/frontend-interaction.md` |",
             entry,
         )
         review = (self.root / ".claude/commands/frontend-review.md").read_text(
             encoding="utf-8"
         )
-        self.assertIn("docs/guides/FRONTEND_INTERACTION.md", review)
+        self.assertIn("docs/guides/frontend-interaction.md", review)
         self.assertIn("最小浏览器验收场景", review)
 
     def test_entry_has_owner_section(self) -> None:
@@ -1301,7 +1321,7 @@ class FullRulesEntryTest(BaseCase):
 
 
 class EntryBudgetTest(BaseCase):
-    """入口预算检查（规格：docs/plans/spec/P6-entry-budget-spec.md §3/§4）。"""
+    """入口预算检查（规格：docs/plans/spec/p6-entry-budget-spec.md §3/§4）。"""
 
     def init(self) -> Repo:
         pack.init_repo(self.root)
@@ -1341,7 +1361,7 @@ class EntryBudgetTest(BaseCase):
 
 
 class ManagedDocsTest(BaseCase):
-    """通用标准文档随 init 下发并防漂移（规格：docs/plans/spec/P6-entry-budget-spec.md §3/§4）。"""
+    """通用标准文档随 init 下发并防漂移（规格：docs/plans/spec/p6-entry-budget-spec.md §3/§4）。"""
 
     def test_init_installs_standard_docs(self) -> None:
         pack.init_repo(self.root)
@@ -1355,7 +1375,7 @@ class ManagedDocsTest(BaseCase):
     def test_worktree_guide_installed_with_loop(self) -> None:
         """worktree 闭环细则随 init 下发，包含创建、禁用路径与清理。"""
         pack.init_repo(self.root)
-        path = self.root / "docs/guides/WORKTREE.md"
+        path = self.root / "docs/guides/worktree.md"
         self.assertTrue(path.is_file())
         text = path.read_text(encoding="utf-8")
         for marker in (
@@ -1370,7 +1390,7 @@ class ManagedDocsTest(BaseCase):
     def test_frontend_interaction_guide_installed(self) -> None:
         """前端交互基线随 init 下发（ADR-0019），覆盖反馈、原生弹窗、容量与承载。"""
         pack.init_repo(self.root)
-        path = self.root / "docs/guides/FRONTEND_INTERACTION.md"
+        path = self.root / "docs/guides/frontend-interaction.md"
         self.assertTrue(path.is_file())
         text = path.read_text(encoding="utf-8")
         for marker in (
@@ -1403,7 +1423,7 @@ class ManagedDocsTest(BaseCase):
 
 
 class ReviewCommandsTest(BaseCase):
-    """分层审查命令受管（规格：docs/decisions/ADR-0016-review-command-split.md）。"""
+    """分层审查命令受管（规格：docs/decisions/adr-0016-review-command-split.md）。"""
 
     COMMANDS = {
         ".claude/commands/backend-review.md": ("review-common", "backend-review"),
@@ -1528,7 +1548,7 @@ class ReviewCommandsTest(BaseCase):
 
 
 class HookWiringTest(BaseCase):
-    """hook_wiring 检查（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.4/§4）。"""
+    """hook_wiring 检查（规格：docs/plans/spec/p4-init-scaffold-spec.md §3.4/§4）。"""
 
     def test_no_config_passes(self) -> None:
         self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
@@ -1569,7 +1589,7 @@ class HookWiringTest(BaseCase):
 
 
 class GuardHookManagedTest(BaseCase):
-    """guard 钩子托管（规格：docs/plans/spec/P4-init-scaffold-spec.md §3.1/§4）。"""
+    """guard 钩子托管（规格：docs/plans/spec/p4-init-scaffold-spec.md §3.1/§4）。"""
 
     def test_guard_hook_matches_platform(self) -> None:
         pack.init_repo(self.root)
@@ -1593,7 +1613,7 @@ class GuardHookManagedTest(BaseCase):
 
 
 class InitProductTest(BaseCase):
-    """初始化产物修复（规格：docs/plans/spec/P5-full-generic-rules-spec.md §3.4/§4）。"""
+    """初始化产物修复（规格：docs/plans/spec/p5-full-generic-rules-spec.md §3.4/§4）。"""
 
     def test_config_backfills_repo_name(self) -> None:
         pack.init_repo(self.root)
@@ -1633,7 +1653,7 @@ class InitProductTest(BaseCase):
 
 
 class GuardHookBehaviorTest(BaseCase):
-    """guard 钩子裁决（规格：docs/plans/spec/P5-full-generic-rules-spec.md §3.4/§4 AC-7）。"""
+    """guard 钩子裁决（规格：docs/plans/spec/p5-full-generic-rules-spec.md §3.4/§4 AC-7）。"""
 
     def run_hook(self, command: str) -> str:
         pack.init_repo(self.root)
@@ -1662,7 +1682,7 @@ class GuardHookBehaviorTest(BaseCase):
 
 
 class ManifestCompleteTest(BaseCase):
-    """清单完备性检查（规格：docs/plans/spec/P0-transport-manifest-spec.md §4）。"""
+    """清单完备性检查（规格：docs/plans/spec/p0-transport-manifest-spec.md §4）。"""
 
     def packaged_repo(self) -> Repo:
         pack.init_repo(self.root)
@@ -1697,7 +1717,7 @@ class ManifestCompleteTest(BaseCase):
 
     def test_missing_section_host_doc_fails(self) -> None:
         repo = self.packaged_repo()
-        (self.root / "docs/guides/DEVELOPMENT.md").unlink()
+        (self.root / "docs/guides/development.md").unlink()
         failures = repo_check(repo, "manifest_complete")
         self.assertTrue(any("宿主文档" in message for message in failures))
 
@@ -2035,14 +2055,14 @@ class Stage3NamingTest(BaseCase):
 
     def test_legacy_section_marker_is_not_recognized(self) -> None:
         pack.init_repo(self.root)
-        path = self.root / "docs/guides/DEVELOPMENT.md"
+        path = self.root / "docs/guides/development.md"
         path.write_text(
             path.read_text(encoding="utf-8")
             .replace("canonwrit:section:", "governance:section:"),
             encoding="utf-8",
         )
         text = path.read_text(encoding="utf-8")
-        for spec in pack.sections_for("docs/guides/DEVELOPMENT.md"):
+        for spec in pack.sections_for("docs/guides/development.md"):
             key, _expected = pack.render_section(spec)
             self.assertIsNone(pack.find_block(text, key), key)
 
@@ -2070,7 +2090,7 @@ class Stage3NamingTest(BaseCase):
 
     def test_canonwrit_prefix_adr_reference_passes(self) -> None:
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8") + "\n参照 canonwrit ADR-0007 的做法。\n",
             encoding="utf-8",
@@ -2079,7 +2099,7 @@ class Stage3NamingTest(BaseCase):
 
     def test_governance_platform_prefix_adr_reference_passes(self) -> None:
         repo = self.clean_repo()
-        doc = self.root / "docs/guides/DEVELOPMENT.md"
+        doc = self.root / "docs/guides/development.md"
         doc.write_text(
             doc.read_text(encoding="utf-8") + "\n参照 governance-platform ADR-0007。\n",
             encoding="utf-8",
@@ -2188,7 +2208,7 @@ class Stage3NamingTest(BaseCase):
 
 
 class RobustnessCoverageTest(BaseCase):
-    """防呆验收场景登记检查（规范：docs/guides/PRODUCT_ROBUSTNESS.md §9）。"""
+    """防呆验收场景登记检查（规范：docs/guides/product-robustness.md §9）。"""
 
     REGISTRY = robustness_coverage.REGISTRY_PATH
 
@@ -2331,7 +2351,7 @@ class RobustnessCoverageTest(BaseCase):
 
 
 class BrowserDialogsTest(BaseCase):
-    """原生弹窗扫描（规范：docs/guides/FRONTEND_INTERACTION.md §2/§12）。"""
+    """原生弹窗扫描（规范：docs/guides/frontend-interaction.md §2/§12）。"""
 
     def _write_source(self, relative: str, body: str) -> None:
         path = self.root / relative
@@ -2415,7 +2435,7 @@ class ScaffoldTemplateConsistencyTest(unittest.TestCase):
 
     def test_registry_template_matches_dimension_table(self) -> None:
         for language in ("zh", "en"):
-            text = self._template(language, "tests/acceptance/ROBUSTNESS.md")
+            text = self._template(language, "tests/acceptance/robustness.md")
             vocab = robustness_coverage.VOCABULARY[language]
             for dim in robustness_coverage.DIMENSIONS:
                 name = getattr(dim, language)
@@ -2424,8 +2444,8 @@ class ScaffoldTemplateConsistencyTest(unittest.TestCase):
 
     def test_guides_index_lists_product_robustness(self) -> None:
         for language in ("zh", "en"):
-            text = self._template(language, "docs/guides/README.md")
-            self.assertIn("PRODUCT_ROBUSTNESS.md", text, language)
+            text = self._template(language, "docs/guides/readme.md")
+            self.assertIn("product-robustness.md", text, language)
 
 
 def repo_check(

@@ -27,7 +27,7 @@ DECISIONS_INDEX = """\
 
 ## ADR 变更类型
 
-「修订 / 替代 / 澄清」的判定与归档动作统一见 [DOCUMENT_FORMAT §3.2](../guides/DOCUMENT_FORMAT.md)；命中触发项不等于必须新建编号。本节不再重复定义，以该指南为唯一权威。
+「修订 / 替代 / 澄清」的判定与归档动作统一见 [DOCUMENT_FORMAT §3.2](../guides/document-format.md)；命中触发项不等于必须新建编号。本节不再重复定义，以该指南为唯一权威。
 
 ## 触发清单
 
@@ -58,7 +58,7 @@ DECISIONS_INDEX = """\
 
 | 编号 | 标题 | 状态 |
 |---|---|---|
-| [ADR-0001](ADR-0001-governance-baseline.md) | 治理基线 | accepted |
+| [ADR-0001](adr-0001-governance-baseline.md) | 治理基线 | accepted |
 """
 
 ADR_0001 = """\
@@ -115,7 +115,7 @@ ARCHITECTURE = """\
 | 适用范围 | 本仓的系统拓扑、组件职责与关键机制 |
 | 不负责 | 通用治理规范；规范见 AGENTS.md 的受管块 |
 
-本节是 `init` 后的架构基线；内容要求见 `docs/guides/ARCHITECTURE_BASELINE.md`，
+本节是 `init` 后的架构基线；内容要求见 `docs/guides/architecture-baseline.md`，
 基线未填写完整前不开始功能实现。每节写当前事实，不写占位。
 
 ## 1. 系统边界与非目标
@@ -151,7 +151,7 @@ ENVIRONMENT = """\
 # ENVIRONMENT — 环境变量
 
 | 适用范围 | 本仓环境变量的键名、读取方与失败语义 |
-| 不负责 | 密钥值本身及其本机落盘；见 docs/tech/ENVIRONMENT_CONVENTIONS.md |
+| 不负责 | 密钥值本身及其本机落盘；见 docs/tech/environment-conventions.md |
 
 本文件回答「本仓有哪些环境键、由谁读取、缺失或非法时如何失败」。键清单必须与
 `.env.example` 双向一致；本机 `.env` 存在时还须覆盖全部键。没有环境变量面时保留
@@ -178,7 +178,7 @@ ENVIRONMENT = """\
 ## 4. 新增键流程
 
 先改代码读取方与失败语义，再同步更新 `.env.example`、本文件的键清单与部署配置；
-跨仓共享的键按 `docs/tech/ENVIRONMENT_CONVENTIONS.md` 登记。
+跨仓共享的键按 `docs/tech/environment-conventions.md` 登记。
 """
 
 CHANGELOG = """\
@@ -224,18 +224,18 @@ DOCS_INDEX = """\
 
 | 目录或文件 | 职责 | 内容规则 |
 |---|---|---|
-| [`contracts/`](contracts/README.md) | 对外契约 | 本仓依赖的平台契约与接口口径 |
-| [`decisions/`](decisions/README.md) | 架构决策记录 | 重要选择的替代方案与后果；不能代替当前规范 |
-| [`guides/`](guides/README.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
-| [`plans/`](plans/README.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
-| [`tech/`](tech/README.md) | 技术架构 | 分层、组件职责与时间口径 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 变更记录 | 只记录已发生的可审查行为变更与实际验证 |
+| [`contracts/`](contracts/readme.md) | 对外契约 | 本仓依赖的平台契约与接口口径 |
+| [`decisions/`](decisions/readme.md) | 架构决策记录 | 重要选择的替代方案与后果；不能代替当前规范 |
+| [`guides/`](guides/readme.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
+| [`plans/`](plans/readme.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
+| [`tech/`](tech/readme.md) | 技术架构 | 分层、组件职责与时间口径 |
+| [`changelog.md`](changelog.md) | 变更记录 | 只记录已发生的可审查行为变更与实际验证 |
 
 ## 阅读顺序
 
-查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/README.md)；
-执行开发与文档变更按 [`guides/`](guides/README.md)；判断某项功能是否已实现以
-[`CHANGELOG.md`](CHANGELOG.md) 为准。
+查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/readme.md)；
+执行开发与文档变更按 [`guides/`](guides/readme.md)；判断某项功能是否已实现以
+[`changelog.md`](changelog.md) 为准。
 """
 
 CONTRACTS_INDEX = """\
@@ -258,26 +258,26 @@ GUIDES_INDEX = """\
 # 操作指南（guides/）
 
 本目录说明如何执行开发、文档变更与治理校验，定义「怎么做」，不定义系统行为或对外契约。
-行为与契约以 [`contracts/`](../contracts/README.md) 与 [`tech/`](../tech/README.md) 为准。
+行为与契约以 [`contracts/`](../contracts/readme.md) 与 [`tech/`](../tech/readme.md) 为准。
 
 | 主题 | 指南 | 覆盖范围 |
 |---|---|---|
-| 规范驱动开发 | [SDD.md](SDD.md) | ADR 检查、规格与验收、RED/GREEN、最小实现 |
-| 架构基线与最小实现边界 | [ARCHITECTURE_BASELINE.md](ARCHITECTURE_BASELINE.md) | init 后的架构基线、设计原则、真实链路纵切 |
-| 架构分层模式选型 | [ARCHITECTURE_LAYERING.md](ARCHITECTURE_LAYERING.md) | 按层、按域、monorepo 与微服务的选项、判据与声明方式 |
-| 前端交互基线 | [FRONTEND_INTERACTION.md](FRONTEND_INTERACTION.md) | 反馈、确认、数据容量、表单承载、状态覆盖与最小验收场景 |
-| 产品健壮性与防呆基线 | [PRODUCT_ROBUSTNESS.md](PRODUCT_ROBUSTNESS.md) | 输入校验、错误语义、权限与幂等、事务与配置快速失败、导入导出校验 |
-| 汇报与沟通 | [COMMUNICATION.md](COMMUNICATION.md) | 消息意图判定、输出层级、术语与标识符、评审与指令口径 |
-| 分支与 worktree 闭环 | [WORKTREE.md](WORKTREE.md) | 分支来源、单数落点、合并与清理、禁用路径 |
-| 文档结构、编号与冗余 | [DOCUMENT_FORMAT.md](DOCUMENT_FORMAT.md) | 仓库内全部 Markdown 文档 |
-| 文档归属、冲突裁决与状态治理 | [DOCUMENT_GOVERNANCE.md](DOCUMENT_GOVERNANCE.md) | 入口镜像、事实状态、裁决顺序 |
-| 开发环境、命令与验证矩阵 | [DEVELOPMENT.md](DEVELOPMENT.md) | 本仓的命令、验证矩阵、提交粒度与目录结构 |
+| 规范驱动开发 | [sdd.md](sdd.md) | ADR 检查、规格与验收、RED/GREEN、最小实现 |
+| 架构基线与最小实现边界 | [architecture-baseline.md](architecture-baseline.md) | init 后的架构基线、设计原则、真实链路纵切 |
+| 架构分层模式选型 | [architecture-layering.md](architecture-layering.md) | 按层、按域、monorepo 与微服务的选项、判据与声明方式 |
+| 前端交互基线 | [frontend-interaction.md](frontend-interaction.md) | 反馈、确认、数据容量、表单承载、状态覆盖与最小验收场景 |
+| 产品健壮性与防呆基线 | [product-robustness.md](product-robustness.md) | 输入校验、错误语义、权限与幂等、事务与配置快速失败、导入导出校验 |
+| 汇报与沟通 | [communication.md](communication.md) | 消息意图判定、输出层级、术语与标识符、评审与指令口径 |
+| 分支与 worktree 闭环 | [worktree.md](worktree.md) | 分支来源、单数落点、合并与清理、禁用路径 |
+| 文档结构、编号与冗余 | [document-format.md](document-format.md) | 仓库内全部 Markdown 文档 |
+| 文档归属、冲突裁决与状态治理 | [document-governance.md](document-governance.md) | 入口镜像、事实状态、裁决顺序 |
+| 开发环境、命令与验证矩阵 | [development.md](development.md) | 本仓的命令、验证矩阵、提交粒度与目录结构 |
 
 ## 阅读顺序
 
-改动前先读 [DOCUMENT_FORMAT](DOCUMENT_FORMAT.md) 与 [DOCUMENT_GOVERNANCE](DOCUMENT_GOVERNANCE.md)；
-业务变更按 [SDD](SDD.md) 走；涉及开发环境与验证按 [DEVELOPMENT](DEVELOPMENT.md)，分支与
-worktree 按 [WORKTREE](WORKTREE.md)。
+改动前先读 [DOCUMENT_FORMAT](document-format.md) 与 [DOCUMENT_GOVERNANCE](document-governance.md)；
+业务变更按 [SDD](sdd.md) 走；涉及开发环境与验证按 [DEVELOPMENT](development.md)，分支与
+worktree 按 [WORKTREE](worktree.md)。
 """
 
 PLANS_INDEX = """\
@@ -285,16 +285,16 @@ PLANS_INDEX = """\
 
 本目录记录**跨批次实施计划**：批次划分、依赖、回滚与进度。单批次变更不写计划文件；
 跨批次变更规格按日期命名放在 `spec/` 子目录。
-本目录不是长期真源：结论沉淀进权威文档，实施历史进 [CHANGELOG](../CHANGELOG.md)。
+本目录不是长期真源：结论沉淀进权威文档，实施历史进 [CHANGELOG](../changelog.md)。
 
 | 文档 | 内容 |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | 理想排期：大致方向与阶段划分，不承诺时间、不作准入门槛 |
+| [roadmap.md](roadmap.md) | 理想排期：大致方向与阶段划分，不承诺时间、不作准入门槛 |
 | （暂无） | 其余为跨批次实施计划 |
 
 ## 阅读顺序
 
-判断当前行为以权威文档为准，判断是否已实现以 [CHANGELOG](../CHANGELOG.md) 为准；
+判断当前行为以权威文档为准，判断是否已实现以 [CHANGELOG](../changelog.md) 为准；
 需要了解某次跨批次变更的拆解与进度时再读本目录。
 """
 
@@ -306,16 +306,16 @@ TECH_INDEX = """\
 | 文档 | 内容 |
 |---|---|
 | [architecture.md](architecture.md) | 系统分层、组件职责与关键机制 |
-| [ENVIRONMENT.md](ENVIRONMENT.md) | 环境变量：键名、读取方与失败语义 |
-| [TIME_CONVENTIONS.md](TIME_CONVENTIONS.md) | 时间与时区：存储、解析、展示口径 |
-| [ENVIRONMENT_CONVENTIONS.md](ENVIRONMENT_CONVENTIONS.md) | 环境变量与密钥：键登记、本机落盘与按名引用 |
+| [environment.md](environment.md) | 环境变量：键名、读取方与失败语义 |
+| [time-conventions.md](time-conventions.md) | 时间与时区：存储、解析、展示口径 |
+| [environment-conventions.md](environment-conventions.md) | 环境变量与密钥：键登记、本机落盘与按名引用 |
 
 ## 阅读顺序
 
 先读 [architecture](architecture.md) 看整体；涉及时间的存储、解析与展示时读
-[TIME_CONVENTIONS](TIME_CONVENTIONS.md)，涉及环境键与失败语义时读
-[ENVIRONMENT](ENVIRONMENT.md)，涉及密钥等敏感值时读
-[ENVIRONMENT_CONVENTIONS](ENVIRONMENT_CONVENTIONS.md)；决策由来见 [`../decisions/`](../decisions/README.md)。
+[TIME_CONVENTIONS](time-conventions.md)，涉及环境键与失败语义时读
+[ENVIRONMENT](environment.md)，涉及密钥等敏感值时读
+[ENVIRONMENT_CONVENTIONS](environment-conventions.md)；决策由来见 [`../decisions/`](../decisions/readme.md)。
 """
 
 ROADMAP_TEMPLATE = """# 理想排期
@@ -324,7 +324,7 @@ ROADMAP_TEMPLATE = """# 理想排期
 | 不负责 | 具体任务进度与验收；进度以 CHANGELOG 为准 |
 
 > 本文是**理想排期**，不是承诺也不是准入关卡：临时需求随时可插入；某项功能是否已
-> 实现以 [CHANGELOG](../CHANGELOG.md) 为准；单次变更不要求回填本文。
+> 实现以 [CHANGELOG](../changelog.md) 为准；单次变更不要求回填本文。
 
 ## 阶段总览
 
@@ -342,12 +342,12 @@ ROBUSTNESS_ACCEPTANCE = """\
 # 健壮性验收场景登记
 
 | 适用范围 | 本仓对防呆基线的落实登记：十项维度逐项记录验收场景、RED 判据与验收测试入口 |
-| 不负责 | 防呆条款本身（见 [PRODUCT_ROBUSTNESS](../../docs/guides/PRODUCT_ROBUSTNESS.md)）；前端交互场景细则（见 [FRONTEND_INTERACTION](../../docs/guides/FRONTEND_INTERACTION.md)） |
+| 不负责 | 防呆条款本身（见 [PRODUCT_ROBUSTNESS](../../docs/guides/product-robustness.md)）；前端交互场景细则（见 [FRONTEND_INTERACTION](../../docs/guides/frontend-interaction.md)） |
 
 本文件由 `canonwrit init` 一次性写入骨架，归本仓 owner 所有：维度、批次与状态取值由治理
 平台统一定义，场景、判据与验收测试入口由本仓填写。防呆基线见
-[PRODUCT_ROBUSTNESS](../../docs/guides/PRODUCT_ROBUSTNESS.md)，前端交互场景见
-[FRONTEND_INTERACTION](../../docs/guides/FRONTEND_INTERACTION.md)。
+[PRODUCT_ROBUSTNESS](../../docs/guides/product-robustness.md)，前端交互场景见
+[FRONTEND_INTERACTION](../../docs/guides/frontend-interaction.md)。
 
 ## 1. 场景登记
 
@@ -379,19 +379,19 @@ ROBUSTNESS_ACCEPTANCE = """\
 """
 
 TEMPLATES: dict[str, str] = {
-    "docs/README.md": DOCS_INDEX,
-    "docs/contracts/README.md": CONTRACTS_INDEX,
-    "docs/guides/README.md": GUIDES_INDEX,
-    "docs/plans/README.md": PLANS_INDEX,
-    "docs/plans/ROADMAP.md": ROADMAP_TEMPLATE,
-    "docs/tech/README.md": TECH_INDEX,
-    "docs/decisions/README.md": DECISIONS_INDEX,
-    "docs/decisions/ADR-0001-governance-baseline.md": ADR_0001,
-    "docs/guides/DEVELOPMENT.md": DEVELOPMENT,
+    "docs/readme.md": DOCS_INDEX,
+    "docs/contracts/readme.md": CONTRACTS_INDEX,
+    "docs/guides/readme.md": GUIDES_INDEX,
+    "docs/plans/readme.md": PLANS_INDEX,
+    "docs/plans/roadmap.md": ROADMAP_TEMPLATE,
+    "docs/tech/readme.md": TECH_INDEX,
+    "docs/decisions/readme.md": DECISIONS_INDEX,
+    "docs/decisions/adr-0001-governance-baseline.md": ADR_0001,
+    "docs/guides/development.md": DEVELOPMENT,
     "docs/tech/architecture.md": ARCHITECTURE,
-    "docs/tech/ENVIRONMENT.md": ENVIRONMENT,
-    "docs/CHANGELOG.md": CHANGELOG,
-    "tests/acceptance/ROBUSTNESS.md": ROBUSTNESS_ACCEPTANCE,
+    "docs/tech/environment.md": ENVIRONMENT,
+    "docs/changelog.md": CHANGELOG,
+    "tests/acceptance/robustness.md": ROBUSTNESS_ACCEPTANCE,
 }
 
 SCAFFOLD_DOCS: tuple[tuple[str, str], ...] = tuple(TEMPLATES.items())

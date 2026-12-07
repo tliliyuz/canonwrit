@@ -1,0 +1,23 @@
+# 操作指南（guides/）
+
+本目录说明如何执行开发、文档变更与治理校验，定义「怎么做」，不定义系统行为或对外契约。
+行为与契约以 [`contracts/`](../contracts/readme.md) 与 [`tech/`](../tech/readme.md) 为准。
+
+| 主题 | 指南 | 覆盖范围 |
+|---|---|---|
+| 规范驱动开发 | [sdd.md](sdd.md) | ADR 检查、规格与验收、RED/GREEN、最小实现 |
+| 架构基线与最小实现边界 | [architecture-baseline.md](architecture-baseline.md) | init 后的架构基线、设计原则、真实链路纵切 |
+| 架构分层模式选型 | [architecture-layering.md](architecture-layering.md) | 按层、按域、monorepo 与微服务的选项、判据与声明方式 |
+| 前端交互基线 | [frontend-interaction.md](frontend-interaction.md) | 反馈、确认、数据容量、表单承载、状态覆盖与最小验收场景 |
+| 产品健壮性与防呆基线 | [product-robustness.md](product-robustness.md) | 输入校验、错误语义、权限与幂等、事务与配置快速失败、导入导出校验 |
+| 汇报与沟通 | [communication.md](communication.md) | 消息意图判定、输出层级、术语与标识符、评审与指令口径 |
+| 分支与 worktree 闭环 | [worktree.md](worktree.md) | 分支来源、单数落点、合并与清理、禁用路径 |
+| 文档结构、编号与冗余 | [document-format.md](document-format.md) | 仓库内全部 Markdown 文档 |
+| 文档归属、冲突裁决与状态治理 | [document-governance.md](document-governance.md) | 入口镜像、事实状态、裁决顺序 |
+| 开发环境、命令与验证矩阵 | [development.md](development.md) | 本仓的命令、验证矩阵、提交粒度与目录结构 |
+
+## 阅读顺序
+
+改动前先读 [DOCUMENT_FORMAT](document-format.md) 与 [DOCUMENT_GOVERNANCE](document-governance.md)；
+业务变更按 [SDD](sdd.md) 走；涉及开发环境与验证按 [DEVELOPMENT](development.md)，分支与
+worktree 按 [WORKTREE](worktree.md)。

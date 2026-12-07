@@ -3,7 +3,7 @@
 | 适用范围 | 本仓的系统拓扑、组件职责与关键机制 |
 | 不负责 | 通用治理规范；规范见 AGENTS.md 的受管块 |
 
-本节是 `init` 后的架构基线；内容要求见 `docs/guides/ARCHITECTURE_BASELINE.md`，
+本节是 `init` 后的架构基线；内容要求见 `docs/guides/architecture-baseline.md`，
 基线未填写完整前不开始功能实现。每节写当前事实，不写占位。
 
 ## 1. 系统边界与非目标

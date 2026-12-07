@@ -18,7 +18,7 @@ from .pack import init_repo, retire_superseded
 # 存量仓常见的本地输出与工作副本目录：存在即加入 excluded_prefixes。
 DETECTABLE_EXCLUSIONS = (".claude/worktree/", "out/", "artifacts/", "runs/")
 
-BASELINE_ADR_NAME = "ADR-0001-governance-baseline.md"
+BASELINE_ADR_NAME = "adr-0001-governance-baseline.md"
 CANDIDATES_FILE = ".governance-adopt-candidates.txt"
 
 # 入口重建的固定文本随语言（ADR-0028）。
@@ -522,18 +522,18 @@ def _renumber_baseline_adr(root: Path, candidates: list[str]) -> list[str]:
         return []
     conflicts = [
         path
-        for path in decisions.glob("ADR-0001-*.md")
+        for path in decisions.glob("adr-0001-*.md")
         if path.name != BASELINE_ADR_NAME
     ]
     if not conflicts:
         return []
     numbers = [
         int(match.group(1))
-        for path in decisions.glob("ADR-*")
-        if (match := re.match(r"ADR-(\d+)-", path.name))
+        for path in decisions.glob("adr-*")
+        if (match := re.match(r"adr-(\d+)-", path.name))
     ]
     new_number = max(numbers, default=0) + 1
-    new_name = f"ADR-{new_number:04d}-governance-baseline.md"
+    new_name = f"adr-{new_number:04d}-governance-baseline.md"
     text = baseline.read_text(encoding="utf-8")
     text = re.sub(r"^# ADR-0001", f"# ADR-{new_number:04d}", text, count=1, flags=re.MULTILINE)
     baseline.write_text(text, encoding="utf-8", newline="\n")

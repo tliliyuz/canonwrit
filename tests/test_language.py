@@ -91,7 +91,7 @@ path = "docs/guides/X.md"
 sources = { zh = "policy/docs/zh/X.md", en = "policy/docs/en/X.md" }
 
 [[section]]
-doc = "docs/guides/DEVELOPMENT.md"
+doc = "docs/guides/development.md"
 topic = "verification"
 sources = { zh = "policy/sections/zh/verification.md", en = "policy/sections/en/verification.md" }
 

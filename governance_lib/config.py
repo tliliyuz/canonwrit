@@ -61,7 +61,7 @@ DEFAULT_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
         ),
     ),
     ("tests", ("tests/",)),
-    ("docs", ("docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md")),
+    ("docs", ("docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "readme.md")),
     (
         "ci",
         (
@@ -94,11 +94,11 @@ class Config:
     numbered_docs: tuple[str, ...] = ()
     authority_docs: tuple[str, ...] = ()
     doc_matrix: tuple[DocMatrixRow, ...] = ()
-    history_docs: tuple[str, ...] = ("docs/CHANGELOG.md",)
+    history_docs: tuple[str, ...] = ("docs/changelog.md",)
     deprecated_docs: tuple[str, ...] = ()
     decisions_dir: str = "docs/decisions"
     env_example: str = ".env.example"
-    environment_doc: str = "docs/tech/ENVIRONMENT.md"
+    environment_doc: str = "docs/tech/environment.md"
     env_local: str = ".env"
     env_scan_exclude: tuple[str, ...] = ()
     layers: tuple[tuple[str, tuple[str, ...]], ...] = DEFAULT_LAYERS

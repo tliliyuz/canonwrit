@@ -80,7 +80,7 @@ governance adopt --repo <仓>
 
 ### 2.5 ADR 重号
 
-init 写入的 `docs/decisions/ADR-0001-governance-baseline.md` 若与存量 ADR
+init 写入的 `docs/decisions/adr-0001-governance-baseline.md` 若与存量 ADR
 编号冲突（目录内存在其他 `ADR-0001-*.md`）：改号为目录内最大编号 + 1，
 同步正文 H1 中的编号。索引登记缺失输出为候选，不自动编辑索引。
 

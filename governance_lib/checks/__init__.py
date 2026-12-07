@@ -6,6 +6,7 @@ from ..context import Check, CheckContext
 from . import (
     adr,
     atomic_layers,
+    browser_dialogs,
     contract_pack,
     document_format,
     document_ownership,
@@ -15,6 +16,7 @@ from . import (
     env_keys,
     hook_wiring,
     manifest_complete,
+    robustness_coverage,
     time_conventions,
 )
 
@@ -31,4 +33,6 @@ CHECK_REGISTRY: list[Check] = [
     Check("atomic_layers", atomic_layers.run),
     Check("time_conventions", time_conventions.run),
     Check("hook_wiring", hook_wiring.run),
+    Check("robustness_coverage", robustness_coverage.run),
+    Check("browser_dialogs", browser_dialogs.run),
 ]

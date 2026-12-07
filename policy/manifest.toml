@@ -167,6 +167,9 @@ path = "docs/tech/ENVIRONMENT.md"
 [[scaffold]]
 path = "docs/CHANGELOG.md"
 
+[[scaffold]]
+path = "tests/acceptance/ROBUSTNESS.md"
+
 # --- 退役登记：消费仓同源旧内容，sync 删除并移除引用钩子（ADR-0007） ---------
 
 [[retire]]

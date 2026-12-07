@@ -60,7 +60,7 @@ python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 ```text
 governance.py            命令行入口
 governance_lib/          配置、仓库事实、检查器与执行器
-governance_lib/checks/   十二项可机械裁决的检查
+governance_lib/checks/   十四项可机械裁决的检查
 packs/                   L1 技术包
 policy/manifest.toml     搬运清单（ADR-0007，按语言登记 sources）
 policy/entry/{zh,en}/    入口主题短文本源

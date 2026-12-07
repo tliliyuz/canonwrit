@@ -94,3 +94,5 @@ Frontend page acceptance covers at least the following scenarios, with results r
 - Operations: double-click submit, cancel a form, submit invalid input, perform a destructive operation, induce a 500/timeout and a partial failure.
 - Content: 200-character long text, a long title, a multi-column table, a narrow screen 375 wide.
 - Scan: business code has no `window.alert` / `window.confirm` / `window.prompt` calls; every action shows visible feedback within 1 second (long tasks show progress).
+
+The "no native dialog calls" part is mechanically enforced by the platform check `browser_dialogs`; exemption scope and the inline exemption marker are described in [PRODUCT_ROBUSTNESS](PRODUCT_ROBUSTNESS.md) §9.3. The remaining scenarios still rely on manual browser acceptance.

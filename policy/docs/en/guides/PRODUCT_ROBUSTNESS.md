@@ -57,9 +57,38 @@ This document defines the product-level foolproofing floor: the behavioral invar
 - Import files have size and row limits; over-limit is rejected explicitly; parsing untrusted files happens inside an isolation boundary.
 - Exports declare data scope and truncation behavior; large exports run as async tasks with completion and failure feedback.
 
-## 9. Acceptance test scenarios
+## 9. Acceptance test scenarios and registry
 
-Every foolproofing dimension lands at least one executable acceptance test scenario in the repository's acceptance tests; a scenario must be able to create a business RED under wrong input or wrong environment. Minimal scenario set: illegal input rejected with field-level reasons; replaying the same write request leaves state unchanged; unauthorized calls return 403/404; missing required configuration fails at startup; batch import with errored rows follows the declared convention. Frontend interaction scenarios (feedback, confirmation, capacity, state coverage) follow [FRONTEND_INTERACTION](FRONTEND_INTERACTION.md) §12; neither substitutes the other.
+### 9.1 Dimensions and clause sources
+
+Foolproofing acceptance covers the following ten dimensions. IDs, dimension names, and baseline batches are fixed by the platform; consumer repositories only add the acceptance scenario, the RED criterion, the acceptance test entry, the status, and the notes.
+
+| ID | Dimension | Clause source |
+|---|---|---|
+| R1 | Input and data validation | §1 |
+| R2 | API error and recovery semantics | §2 |
+| R3 | Feedback and state coverage | [FRONTEND_INTERACTION](FRONTEND_INTERACTION.md) §1, §8 |
+| R4 | Data capacity and pagination | [FRONTEND_INTERACTION](FRONTEND_INTERACTION.md) §5 |
+| R5 | Permission and access boundaries | §3 |
+| R6 | Idempotency and deduplication | §4 |
+| R7 | Transactions and data integrity | §5 |
+| R8 | Configuration and environment fail-fast | §6 |
+| R9 | Background task retry and timeout | §7 |
+| R10 | Import and export validation | §8 |
+
+### 9.2 Scenario registry
+
+Every dimension lands at least one executable acceptance test scenario, registered in the repository's `tests/acceptance/ROBUSTNESS.md`; a scenario must be able to create a business RED under wrong input, wrong operations, a wrong environment, or partial failure. The file is generated once by `init` for a new repository; for existing repositories the platform maintainer adds it during distribution, because `sync` does not create one-time scaffolds.
+
+- Status takes exactly one of "Pending / Covered / Not applicable": "Pending" when the scenario and RED criterion are written but the acceptance test is not implemented yet; "Covered" when the test has landed and its entry points at a file that really exists in the repository; "Not applicable" when the repository genuinely has no such failure surface, with the reason written in the notes.
+- The acceptance test entry holds a repository path, optionally with a test name (e.g. `tests/test_x.py::test_y`); when marked "Covered", that path must really exist, otherwise it counts as uncovered.
+- Dimension IDs, dimension names, and baseline batches must not be rewritten or removed; the scenario and the RED criterion are always required, and phrases like "already handled" or "already validated" do not replace an operation that can produce a RED.
+- Frontend interaction scenarios (feedback, confirmation, capacity, state coverage) follow [FRONTEND_INTERACTION](FRONTEND_INTERACTION.md) §12; neither substitutes the other.
+
+### 9.3 Mechanical checks
+
+- `robustness_coverage` checks at full verification that the registry exists, that the ten dimensions are complete with unchanged IDs, names, and batches, that statuses are legal, that "Covered" entries exist in the repository, and that "Not applicable" carries a reason; the staged check does not require existing repositories to add the registry beforehand.
+- `browser_dialogs` scans business source for native `alert` / `confirm` / `prompt` calls; test, build, and vendor directories are exempt by default, and an inline exemption marker applies when a call must be kept. The exemption semantics are confirmed by the owner; calls must not be hidden just to pass the check.
 
 ## 10. Change governance
 

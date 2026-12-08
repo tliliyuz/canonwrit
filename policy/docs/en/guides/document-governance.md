@@ -26,13 +26,16 @@ Before any Markdown addition, modification, deletion, or move begins, you must r
 | Interface contract | Endpoints, request fields, responses, and empty-state semantics | Page interaction, table structure |
 | Environment variables | Key names, readers, and failure semantics | Deployment steps |
 | Data definitions | Fields, coverage boundaries, and quality gaps | Product behavior definitions |
+| Data model | Tables, columns, primary keys, indexes, idempotency keys, and persistence boundaries | State transitions and lifecycle, business rules |
 | Run cycles | Cycle, idempotency keys, business-day splitting, and settlement | Table-creation DDL |
 | ADR | Why a long-term solution was chosen | Current construction checklist |
 | Plan | When, and in what dependency order, to deliver | Claiming a capability is already implemented |
 | Guide | How to execute development and governance actions | Defining product behavior |
 | Change log | Reviewable changes that happened and verification results | Future plans, unexecuted results |
 
-The complete topic ownership follows the entry file's authoritative document matrix: platform-guaranteed rows are maintained by the platform, and repository-unique rows are registered by each repository in `canonwrit.toml`'s `[[doc_matrix]]`; this table constrains only "what a type carries" and does not enumerate every file of every repository.
+Ownership is judged from this table's type definitions and each authoritative document's "Scope" and "Out of scope". The entry file's authoritative document matrix is a navigation index and a set of examples for this repository's authoritative sources, not an exhaustive ownership list: it lists existing documents and their topics for lookup; a missing row only means navigation has not been registered, and must not be read as the fact class having no authoritative source or as grounds to create a new document. Repository-unique authoritative sources are still registered by each repository in `canonwrit.toml`'s `[[doc_matrix]]` and rendered by `sync`; this table constrains only "what a type carries" and does not enumerate every file of every repository.
+
+An authoritative document's "Scope" and "Out of scope" are inputs to the ownership judgment and must be written to be decidable: state which fact classes it receives and name the adjacent fact classes it does not; a document name, domain name, or "this domain" alone does not form a usable boundary.
 
 Frontend facts are separated by class: interaction behavior (feedback, confirmation, async, capacity, state coverage, and so on), page form and page-level acceptance, component layering and inventory, visual style and design tokens, and frontend test strategy each stand as their own document; when such a class exists, register the single authoritative source per §7.2 or `[[doc_matrix]]`. Do not mix interaction rules, component design, and visual design in the same document. The platform floor for interaction behavior is in [FRONTEND_INTERACTION](frontend-interaction.md), and project additions and tightening are written in the project's frontend authoritative documents.
 
@@ -59,9 +62,8 @@ Any document change runs the format and governance pre-check first; when behavio
 ```text
 Read DOCUMENT_FORMAT and DOCUMENT_GOVERNANCE in full
   → list the fact classes this change contains
-  → identify the document type and the single authoritative source for each fact class
+  → judge the receiving document for each class from the document types and each document's "Scope" / "Out of scope"
   → gather evidence for facts
-  → determine the single authoritative source for each fact class
   → classify conflicts
   → ADR check and arbitration
   → update the authoritative specification
@@ -80,7 +82,7 @@ Gate rules:
 5. When implementation conflicts with a confirmed specification, fix the implementation by default; changing the specification requires an independent reason and explicit owner approval.
 6. Until the owner explicitly chooses "implementation obeys the specification" or "change the specification", do not fixate either option with tests.
 7. The completion statement must state the specification, implementation, and verification status separately, and must not cover all three with one "done".
-8. Authoritative ownership is judged by **fact class**, not by change title: list fact classes first and locate the single authoritative document for each; when one change spans multiple fact classes, all receiving documents must be updated in the same change, and entry documents alone must not be edited. When a fact class has no authoritative document to receive it, handle it via the derived loop in §7.2 and do not silently stuff it into the entry document.
+8. Authoritative ownership is judged by **fact class**, not by change title: list fact classes first, then judge the receiving document for each from §2's document types and the candidate documents' "Scope" / "Out of scope"; the judgment is not based on whether the matrix happens to have a row, and a missing row does not mean no owner. When one change spans multiple fact classes, all receiving documents must be updated in the same change, and entry documents alone must not be edited. When no document receives a fact class after judging by definitions, handle it via the derived loop in §7.2 and do not silently stuff it into the entry document; record the "fact class → receiving document" judgment in this change's change log so it can be reviewed.
 
 ## 5. Conflict classification and handling
 
@@ -125,12 +127,12 @@ The same applies to ADRs: name which ADR to create or revise, or that it is exem
 - A non-authoritative projection keeps at most one summary paragraph or three summary items, then links the authoritative source.
 - Historical process enters only ADRs or the change log; the current specification keeps no per-round discussion or temporary state.
 - A complete list, matrix, schema, or state machine is maintained in only one copy; a second copy found must be converged on the spot.
-- Do not add an authoritative document without owner approval; before adding one, explain the responsibility boundary and its receiving relationship with existing documents.
+- Do not add an authoritative document without owner approval; before adding one, explain the responsibility boundary and its receiving relationship with existing documents. An ADR's design approval does not replace this approval; the two are confirmed separately.
 - The entry file keeps only hard constraints and indexes; long exposition goes into authoritative documents under `docs/`. The total entry lines and the repository-specific block lines are enforced by the `entry_budget` check.
 
 ### 7.2 Authoritative document derivation loop
 
-Before writing, if a fact class has no authoritative document declaring that it receives it, and the fact is judged to keep producing content, you must explicitly decide whether to create a new authoritative document, and must not silently stuff it into the entry document.
+Before writing, judge each fact class from §2's type definitions and each document's "Scope" / "Out of scope"; if a fact class has no authoritative document declaring that it receives it, and the fact is judged to keep producing content, you must explicitly decide whether to create a new authoritative document, and must not silently stuff it into the entry document or create one merely because the matrix lacks a row. A new authoritative document must be scoped by document type (§2); it must not be named after a feature, domain, or batch, and must not receive multiple types of facts in one document—split cross-type content into the receiving document for each type. Creation requires owner approval per §7.1.
 
 A new authoritative document must deliver a four-part set within the same change; missing one means the split is incomplete:
 

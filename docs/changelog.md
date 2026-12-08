@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-08
+
+- **文档归属按定义判定，矩阵降为导航索引（2026-12-08，accepted）**：存量仓出现两类漂移——把多个事实类糅进一份功能文档（memhub `session-atoms.md` 同时承接表结构、状态生命周期、预算等），以及只维护入口文档（前端四份权威文档仅 `ui.md` 持续更新）。第一性归因：归属判定被当成矩阵查表，矩阵按主题登记且不完整，「缺行」被读成「无承接」，触发 §7.2 新建功能文档；§4.8 的「逐类判定」又没有落盘物。修复：入口矩阵明确为导航索引与举例，缺行不得推断无承接，归属按 `DOCUMENT_GOVERNANCE` §2 的文档类型与各文档「适用范围」「不负责」逐类判定；§2 新增「数据模型」类型（表、字段、主键、索引、幂等键；不承担状态生命周期与业务规则）；§4.8 要求把「事实类 → 承接文档」判定写入变更记录；§7.1/§7.2 明确新建权威文档以类型为单位、须负责人批准，ADR 设计批准不替代文档批准；`review-common` 同步补审查项。中英同变更更新。决策：修订 [ADR-0017](decisions/adr-0017-fact-level-ownership.md)；ADR 检查命中第 7 项（入口矩阵、治理指南与审查块同时修改且共同依赖同一取舍），按 `DOCUMENT_FORMAT §3.2` 修订原 ADR 并附日期记录，不新建编号。验收：平台仓全量测试 273 项通过（`python -m unittest discover -s tests -t .`），`canonwrit sync` 刷新入口与审查命令块后 `canonwrit verify` 批量终验通过，`git diff --check` 通过，AGENTS.md 与 CLAUDE.md 逐字节一致。消费层：三个消费仓（DynamicFocusGroup、memhub、eval-platform-for-ai）下次 `sync` 获得更新后的 `DOCUMENT_GOVERNANCE`、入口矩阵导语与审查命令块；各仓按新判定拆分既有文档（表结构归数据模型文档、状态生命周期归架构文档等），新建承接文档走本仓负责人批准，不新增平台骨架。
+
 ## 2026-12-07
 
 - **空值与缺失值的传递与显示约定（2026-12-07，accepted）**：界面经常直接渲染出 `null`、`undefined`、`NaN`，产生机制是两层约定缺位——后端在契约边界未声明键完整性与可空性，前端没有唯一的格式化入口，各组件各自空值合并兜底。修复方式是收敛到既有权威文档而不新建权威文档：`PRODUCT_ROBUSTNESS` §2 扩为「API 错误、恢复与响应值语义」，规定契约声明的键始终存在、缺失值显式 `null`、空集合 `[]` 与空文本 `""` 与 `null` 三态区分、禁止传输 `undefined` / `NaN` 与字符串化空值、单一 DTO / 序列化边界显式映射可空字段、契约 schema 声明可空性并以契约测试把关；`FRONTEND_INTERACTION` §8 补字段级空值显示（统一格式化器、同类型同占位符、`0` 与 `false` 不吞成占位符、未加载 / 无权限 / 错误与「有值但为空」可区分），§12 补对应最小浏览器验收场景；`/backend-review` 与 `/frontend-review` 清单各补一项指向性条目，不复制权威条款。决策 [ADR-0032](decisions/adr-0032-value-presence-and-display-fallback.md)；ADR 检查命中第 3 项（公共契约字段的长期空值语义）、第 5 项（核心机制在两个以上方案中选长期方案）与第 7 项（两份权威规范与两份审查清单共同依赖同一取舍），负责人裁决采纳方案 A（稳定键 + 显式 null，先起草 ADR 候选后按方案 A 开始）。验收：平台仓全量测试 273 项通过（`python -m unittest discover -s tests -t .`），`canonwrit sync` 刷新两个审查命令块后 `canonwrit verify` 批量终验通过，`git diff --check` 无空白错误（仅 CRLF 提示）。消费层：三个消费仓（DynamicFocusGroup、memhub、eval-platform-for-ai）下次 `sync` 获得更新后的 `PRODUCT_ROBUSTNESS` 与 `FRONTEND_INTERACTION`（中英）与两审查清单条目；各仓需在对外契约 schema 声明字段可空性与键必填性、在单一 DTO / 序列化边界显式映射可空字段、为前端接入统一空值格式化器并逐类型登记占位符、补契约测试与 §12 空值浏览器场景；占位符的具体字符归各仓前端权威文档登记。

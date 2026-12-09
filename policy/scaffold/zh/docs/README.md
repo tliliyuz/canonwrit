@@ -7,15 +7,15 @@
 
 | 目录或文件 | 职责 | 内容规则 |
 |---|---|---|
-| [`contracts/`](contracts/readme.md) | 对外契约 | 本仓依赖的平台契约与接口口径 |
-| [`decisions/`](decisions/readme.md) | 架构决策记录 | 重要选择的替代方案与后果；不能代替当前规范 |
-| [`guides/`](guides/readme.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
-| [`plans/`](plans/readme.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
-| [`tech/`](tech/readme.md) | 技术架构 | 分层、组件职责与时间口径 |
+| [`contracts/`](contracts/README.md) | 对外契约 | 本仓依赖的平台契约与接口口径 |
+| [`decisions/`](decisions/README.md) | 架构决策记录 | 重要选择的替代方案与后果；不能代替当前规范 |
+| [`guides/`](guides/README.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
+| [`plans/`](plans/README.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
+| [`tech/`](tech/README.md) | 技术架构 | 分层、组件职责与时间口径 |
 | [`changelog.md`](changelog.md) | 变更记录 | 只记录已发生的可审查行为变更与实际验证 |
 
 ## 阅读顺序
 
-查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/readme.md)；
-执行开发与文档变更按 [`guides/`](guides/readme.md)；判断某项功能是否已实现以
+查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/README.md)；
+执行开发与文档变更按 [`guides/`](guides/README.md)；判断某项功能是否已实现以
 [`changelog.md`](changelog.md) 为准。

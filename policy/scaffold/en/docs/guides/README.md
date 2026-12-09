@@ -1,6 +1,6 @@
 # Operating guides (guides/)
 
-This directory explains how to perform development, documentation changes, and governance checks; it defines "how to do things" and does not define system behavior or external contracts. Behavior and contracts are defined in [`contracts/`](../contracts/readme.md) and [`tech/`](../tech/readme.md).
+This directory explains how to perform development, documentation changes, and governance checks; it defines "how to do things" and does not define system behavior or external contracts. Behavior and contracts are defined in [`contracts/`](../contracts/README.md) and [`tech/`](../tech/README.md).
 
 | Topic | Guide | Coverage |
 |---|---|---|

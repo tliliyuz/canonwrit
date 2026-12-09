@@ -631,6 +631,13 @@ class AdrTest(BaseCase):
     def test_clean_adr_passes(self) -> None:
         self.assertEqual(repo_check(self.clean_repo(), "adr"), [])
 
+    def test_uppercase_decisions_index_passes(self) -> None:
+        """迁移后决策索引使用大写 README.md，adr 检查仍能定位与核对。"""
+        repo = self.clean_repo()
+        index = self.root / "docs" / "decisions" / "readme.md"
+        index.rename(index.with_name("README.md"))
+        self.assertEqual(repo_check(repo, "adr"), [])
+
     def test_invalid_status_fails(self) -> None:
         repo = self.clean_repo()
         adr = repo.root / "docs" / "decisions" / "adr-0001-governance-baseline.md"
@@ -661,6 +668,25 @@ class DocumentFormatTest(BaseCase):
         failures = repo_check(repo, "document_format", config=Config(excluded_prefixes=("notes/",)))
         names = [message for message in failures if "文档文件名" in message]
         self.assertCountEqual([message.rsplit("：", 1)[-1] for message in names], invalid)
+
+    def test_uppercase_readme_passes(self) -> None:
+        """根 README 与目录索引使用大写，不受小写命名规则约束。"""
+        repo = self.clean_repo()
+        for path in ("README.md", "README.en.md", "notes/README.md"):
+            doc = repo.root / path
+            doc.parent.mkdir(exist_ok=True)
+            doc.write_text("# 说明\n", encoding="utf-8")
+        failures = repo_check(
+            repo, "document_format", config=Config(excluded_prefixes=("notes/",))
+        )
+        names = [message for message in failures if "文档文件名" in message]
+        self.assertEqual(names, [])
+
+    def test_directory_readme_may_use_uppercase_during_migration(self) -> None:
+        repo = self.clean_repo()
+        index = self.root / "docs" / "tech" / "readme.md"
+        index.rename(index.with_name("README.md"))
+        self.assertEqual(repo_check(repo, "document_format"), [])
 
     def test_staged_check_only_checks_staged_names(self) -> None:
         repo = self.clean_repo()
@@ -729,7 +755,7 @@ class DocumentFormatTest(BaseCase):
         (self.root / "docs" / "tech" / "readme.md").unlink()
         failures = repo_check(repo, "document_format")
         self.assertTrue(
-            any("docs/tech/" in message and "readme.md" in message for message in failures),
+            any("docs/tech/" in message and "README.md" in message for message in failures),
             failures,
         )
 
@@ -1340,13 +1366,13 @@ class ScaffoldTest(BaseCase):
     def test_init_scaffolds_minimal_docs(self) -> None:
         pack.init_repo(self.root)
         for relative in (
-            "docs/readme.md",
-            "docs/contracts/readme.md",
-            "docs/guides/readme.md",
-            "docs/plans/readme.md",
+            "docs/README.md",
+            "docs/contracts/README.md",
+            "docs/guides/README.md",
+            "docs/plans/README.md",
             "docs/plans/roadmap.md",
-            "docs/tech/readme.md",
-            "docs/decisions/readme.md",
+            "docs/tech/README.md",
+            "docs/decisions/README.md",
             "docs/decisions/adr-0001-governance-baseline.md",
             "docs/guides/development.md",
             "docs/tech/architecture.md",
@@ -1362,7 +1388,7 @@ class ScaffoldTest(BaseCase):
         ):
             self.assertTrue((self.root / relative).is_file(), relative)
         self.assertFalse((self.root / "docs/tech/OPERATION_TIME.md").exists())
-        tech_index = (self.root / "docs/tech/readme.md").read_text(encoding="utf-8")
+        tech_index = (self.root / "docs/tech/README.md").read_text(encoding="utf-8")
         self.assertIn("environment.md", tech_index)
         self.assertNotIn("OPERATION_TIME", tech_index)
 
@@ -1370,7 +1396,7 @@ class ScaffoldTest(BaseCase):
         """分层 README 属于 init 骨架（DOCUMENT_FORMAT §3.3 的目录索引）。"""
         pack.init_repo(self.root)
         for relative in pack.scaffold_paths():
-            if relative.endswith("readme.md") and "decisions" not in relative:
+            if relative.endswith("README.md") and "decisions" not in relative:
                 text = (self.root / relative).read_text(encoding="utf-8")
                 self.assertIn("阅读顺序", text, relative)
 
@@ -2655,7 +2681,7 @@ class ScaffoldTemplateConsistencyTest(unittest.TestCase):
 
     def test_guides_index_lists_product_robustness(self) -> None:
         for language in ("zh", "en"):
-            text = self._template(language, "docs/guides/readme.md")
+            text = self._template(language, "docs/guides/README.md")
             self.assertIn("product-robustness.md", text, language)
 
 

@@ -16,9 +16,12 @@ PENDING_WORDING_RE = re.compile(r"拟部分替代|待负责人裁决为 accepted
 def run(ctx: CheckContext, failures: list[str]) -> None:
     decisions_dir = ctx.config.decisions_dir
     decisions = ctx.repo.root / decisions_dir
-    index = decisions / "readme.md"
+    index = decisions / "README.md"
     if not index.exists():
-        failures.append(f"{decisions_dir}/readme.md 不存在")
+        # 迁移期兼容小写索引：存量仓先改名再 sync；收紧后只认 README.md。
+        index = decisions / "readme.md"
+    if not index.exists():
+        failures.append(f"{decisions_dir}/README.md 不存在")
         return
 
     adr_files = sorted(path for path in decisions.glob("adr-*.md"))
@@ -58,12 +61,12 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             continue
         resolved = (index.parent / target).resolve()
         if not resolved.exists():
-            failures.append(f"{decisions_dir}/readme.md 引用了不存在的文件 {target}")
+            failures.append(f"{decisions_dir}/README.md 引用了不存在的文件 {target}")
         elif resolved.parent == decisions.resolve():
             linked.add(resolved.name)
 
     names = {path.name for path in adr_files}
     for missing in sorted(names - linked):
-        failures.append(f"{missing} 未出现在 {decisions_dir}/readme.md 的任何索引中")
+        failures.append(f"{missing} 未出现在 {decisions_dir}/README.md 的任何索引中")
     for stale in sorted(linked - names):
-        failures.append(f"{decisions_dir}/readme.md 索引了不存在的 {stale}")
+        failures.append(f"{decisions_dir}/README.md 索引了不存在的 {stale}")

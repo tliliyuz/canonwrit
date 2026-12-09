@@ -42,7 +42,7 @@ patterns = ["tests/"]
 
 [[atomic.layer]]
 name = "docs"
-patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "readme.md"]
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
 
 [[atomic.layer]]
 name = "ci"

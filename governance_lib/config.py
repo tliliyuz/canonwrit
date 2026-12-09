@@ -61,7 +61,7 @@ DEFAULT_LAYERS: tuple[tuple[str, tuple[str, ...]], ...] = (
         ),
     ),
     ("tests", ("tests/",)),
-    ("docs", ("docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "readme.md")),
+    ("docs", ("docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md")),
     (
         "ci",
         (

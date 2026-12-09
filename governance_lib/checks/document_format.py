@@ -24,6 +24,7 @@ SECTION_END_RE = re.compile(
     r"^<!--\s*canonwrit:section:[\w.-]+\s+end\s*-->\s*$"
 )
 DOC_NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+)*\.md")
+README_NAME_RE = re.compile(r"README(?:\.[a-z0-9]+)*\.md")
 ADR_TOKEN_RE = re.compile(r"ADR-[0-9]{4}")
 PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|platform|governance-platform|canonwrit)\s*$")
 STANDARD_DOC_DIRS = (
@@ -41,11 +42,12 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
     excluded = ctx.config.excluded_prefixes
     paths = ctx.staged if ctx.staged is not None else ctx.repo.files()
     for path in paths:
-        if (
-            path.lower().endswith(".md")
-            and path not in pack.ENTRYPOINTS
-            and not DOC_NAME_RE.fullmatch(Path(path).name)
-        ):
+        if not path.lower().endswith(".md"):
+            continue
+        name = Path(path).name
+        if path in pack.ENTRYPOINTS or README_NAME_RE.fullmatch(name):
+            continue
+        if not DOC_NAME_RE.fullmatch(name):
             failures.append(f"文档文件名须用小写字母、数字和连字符：{path}")
     if ctx.staged is not None:
         md_files = [
@@ -178,18 +180,26 @@ def _check_numbered_headings(
 
 
 def _check_directory_readmes(ctx: CheckContext, report) -> None:
-    """标准文档目录含 Markdown 时必须提供 readme.md 目录索引（DOCUMENT_FORMAT §3.3）。"""
+    """标准文档目录含 Markdown 时必须提供 README.md 目录索引（DOCUMENT_FORMAT §3.3）。"""
     md_files = ctx.repo.markdown_files(ctx.config.excluded_prefixes)
     present = set(md_files)
     for directory in STANDARD_DOC_DIRS:
-        readme = f"{directory}/readme.md"
+        # 迁移期兼容小写索引：存量仓先改名再 sync；收紧后只认 README.md。
+        readme = next(
+            (
+                f"{directory}/{name}"
+                for name in ("README.md", "readme.md")
+                if f"{directory}/{name}" in present
+            ),
+            f"{directory}/README.md",
+        )
         prefix = f"{directory}/"
         members = [
             path for path in md_files if path.startswith(prefix) and path != readme
         ]
         if members and readme not in present:
             report(
-                f"{directory}/ 含 {len(members)} 个 Markdown 文件但缺少 readme.md 目录索引；"
+                f"{directory}/ 含 {len(members)} 个 Markdown 文件但缺少 README.md 目录索引；"
                 "按 DOCUMENT_FORMAT §3.3 补「本目录职责、文件索引、阅读顺序」"
             )
 

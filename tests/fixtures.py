@@ -124,7 +124,11 @@ DEVELOPMENT_DOC = """# 开发指南
 内容。
 """
 
-SERVICE_PY = """from datetime import UTC, datetime
+SERVICE_PY = """import os
+
+from datetime import UTC, datetime
+
+DB_URL = os.environ["MEMHUB_KB_DB_URL"]
 
 
 def now() -> datetime:

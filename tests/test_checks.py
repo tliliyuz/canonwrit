@@ -933,6 +933,217 @@ class EnvKeysTest(BaseCase):
         self.assertEqual(config.env_scan_exclude, ("scripts/", "tools/"))
 
 
+class EnvDeadKeyTest(BaseCase):
+    """死键层：登记的键必须有源码读取方；豁免口径与源码读取层一致。"""
+
+    def _declare(self, repo: Repo, extra: list[str]) -> None:
+        rows = "\n".join(f"| `{k}` | test | 是 | 启动失败 |" for k in extra)
+        env_doc = repo.root / "docs" / "tech" / "environment.md"
+        text = env_doc.read_text(encoding="utf-8")
+        env_doc.write_text(text + rows + "\n", encoding="utf-8")
+        example = repo.root / ".env.example"
+        example.write_text(
+            example.read_text(encoding="utf-8") + "\n".join(f"{k}=\n" for k in extra),
+            encoding="utf-8",
+        )
+
+    def test_key_without_reader_fails(self) -> None:
+        repo = self.clean_repo()
+        self._declare(repo, ["DEAD_KEY"])
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(any("DEAD_KEY" in m and "读取方" in m for m in failures), failures)
+
+    def test_key_read_dynamically_by_concatenation_passes(self) -> None:
+        """按前缀拼接读取的键允许在源码出现前缀字面量而非全键名。"""
+        repo = self.clean_repo()
+        self._declare(repo, ["MEMHUB_JUDGE_1_TIMEOUT"])
+        (repo.root / "src" / "service.py").write_text(
+            "import os\nPREFIX = 'MEMHUB_JUDGE_'\n"
+            "timeout = os.environ.get(f'{PREFIX}1_TIMEOUT')\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertEqual(failures, [])
+
+    def test_scan_exclude_reader_still_counts(self) -> None:
+        """豁免目录（如运维脚本）中的读取方仍视为读取方，不算死键。"""
+        repo = self.clean_repo()
+        self._declare(repo, ["SCRIPT_ONLY"])
+        scripts = repo.root / "scripts"
+        scripts.mkdir(parents=True, exist_ok=True)
+        (scripts / "entry.py").write_text(
+            "import os\nprint(os.environ['SCRIPT_ONLY'])\n", encoding="utf-8"
+        )
+        failures = repo_check(repo, "env_keys", config=Config(env_scan_exclude=("scripts/",)))
+        self.assertEqual(failures, [])
+
+
+class EnvDocDuplicationTest(BaseCase):
+    """单权威层：其他文档不得枚举已声明键；豁免历史、计划、ADR 与环境文档。"""
+
+    def _declare_three(self, repo: Repo) -> None:
+        extra = ["EXTRA_ONE", "EXTRA_TWO"]
+        rows = "\n".join(f"| `{k}` | test | 是 | 启动失败 |" for k in extra)
+        env_doc = repo.root / "docs" / "tech" / "environment.md"
+        text = env_doc.read_text(encoding="utf-8")
+        env_doc.write_text(text + rows + "\n", encoding="utf-8")
+        (repo.root / ".env.example").write_text(
+            "MEMHUB_KB_DB_URL=\nEXTRA_ONE=\nEXTRA_TWO=\n", encoding="utf-8"
+        )
+        (repo.root / "src" / "service.py").write_text(
+            "import os\n"
+            "A = os.environ['MEMHUB_KB_DB_URL']\n"
+            "B = os.environ['EXTRA_ONE']\n"
+            "C = os.environ['EXTRA_TWO']\n",
+            encoding="utf-8",
+        )
+
+    def test_other_doc_enumerating_declared_keys_fails(self) -> None:
+        repo = self.clean_repo()
+        self._declare_three(repo)
+        (repo.root / "docs" / "tech" / "architecture.md").write_text(
+            "# 架构说明\n\n"
+            "| 适用范围 | 本仓的系统拓扑与关键机制 |\n"
+            "| 不负责 | 通用治理规范 |\n\n"
+            "## 1. 配置\n\n"
+            "| 键 |\n|---|\n"
+            "| `MEMHUB_KB_DB_URL` |\n"
+            "| `EXTRA_ONE` |\n"
+            "| `EXTRA_TWO` |\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "env_keys")
+        self.assertTrue(
+            any("architecture.md" in m and "枚举" in m for m in failures), failures
+        )
+
+    def test_two_keys_mentioned_passes(self) -> None:
+        """交叉引用允许保留摘要：低于阈值（三个）不报。"""
+        repo = self.clean_repo()
+        self._declare_three(repo)
+        (repo.root / "docs" / "tech" / "architecture.md").write_text(
+            "# 架构说明\n\n"
+            "| 适用范围 | 本仓的系统拓扑与关键机制 |\n"
+            "| 不负责 | 通用治理规范 |\n\n"
+            "## 1. 配置\n\n"
+            "数据库连接经 `MEMHUB_KB_DB_URL` 注入，附加项经 `EXTRA_ONE` 注入。\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+    def test_history_plans_and_env_doc_exempt(self) -> None:
+        repo = self.clean_repo()
+        self._declare_three(repo)
+        for rel in (
+            "docs/changelog.md",
+            "docs/plans/readme.md",
+            "docs/decisions/adr-0001-governance-baseline.md",
+            "docs/tech/environment.md",
+            "docs/tech/environment-conventions.md",
+        ):
+            path = repo.root / rel
+            path.write_text(
+                path.read_text(encoding="utf-8")
+                + "\n\n| 键 |\n|---|\n"
+                + "| `EXTRA_ONE` |\n| `EXTRA_TWO` |\n| `MEMHUB_KB_DB_URL` |\n",
+                encoding="utf-8",
+            )
+        self.assertEqual(repo_check(repo, "env_keys"), [])
+
+
+class NewAuthorityDocTest(BaseCase):
+    """新增权威文档须登记 authority_docs；记录型文档豁免。"""
+
+    NEW_DOC = (
+        "# 数据模型\n\n"
+        "| 适用范围 | 本仓持久化表与索引 |\n"
+        "| 不负责 | 业务规则 |\n\n"
+        "## 1. 表\n\n内容。\n"
+    )
+
+    def _git_repo(self) -> Repo:
+        import subprocess
+
+        repo = self.clean_repo()
+        subprocess.run(["git", "init", "-q"], cwd=repo.root, check=True)
+        subprocess.run(
+            ["git", "add", "-A"], cwd=repo.root, check=True
+        )
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init"],
+            cwd=repo.root,
+            check=True,
+        )
+        return repo
+
+    def test_new_doc_with_boundary_metadata_unregistered_fails(self) -> None:
+        repo = self._git_repo()
+        (repo.root / "docs" / "tech" / "data-model.md").write_text(
+            self.NEW_DOC, encoding="utf-8"
+        )
+        failures = repo_check(repo, "new_authority_doc")
+        self.assertTrue(
+            any("data-model.md" in m and "authority_docs" in m for m in failures),
+            failures,
+        )
+
+    def test_staged_new_doc_fails(self) -> None:
+        """真实 pre-commit：新文件已 `git add` 进索引，仍须按新增判定。"""
+        repo = self._git_repo()
+        (repo.root / "docs" / "tech" / "data-model.md").write_text(
+            self.NEW_DOC, encoding="utf-8"
+        )
+        subprocess.run(["git", "add", "docs/tech/data-model.md"], cwd=repo.root, check=True)
+        failures = repo_check(
+            repo, "new_authority_doc", staged=["docs/tech/data-model.md"]
+        )
+        self.assertTrue(failures, failures)
+
+    def test_staged_modification_of_existing_doc_not_flagged(self) -> None:
+        """已跟踪文档的修改不是「新增」，不触发登记要求。"""
+        repo = self._git_repo()
+        path = repo.root / "docs" / "tech" / "architecture.md"
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            + "\n| 适用范围 | 补充 |\n| 不负责 | 其他 |\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "add", "docs/tech/architecture.md"], cwd=repo.root, check=True)
+        self.assertEqual(
+            repo_check(repo, "new_authority_doc", staged=["docs/tech/architecture.md"]),
+            [],
+        )
+
+    def test_repo_without_head_is_skipped(self) -> None:
+        """无提交基线无法区分新增与存量，跳过而非把全部文件当新增。"""
+        repo = self.clean_repo()
+        subprocess.run(["git", "init", "-q"], cwd=repo.root, check=True)
+        self.assertEqual(repo_check(repo, "new_authority_doc"), [])
+
+    def test_registered_new_doc_passes(self) -> None:
+        repo = self._git_repo()
+        (repo.root / "docs" / "tech" / "data-model.md").write_text(
+            self.NEW_DOC, encoding="utf-8"
+        )
+        config = Config(authority_docs=("docs/tech/data-model.md",))
+        self.assertEqual(repo_check(repo, "new_authority_doc", config=config), [])
+
+    def test_existing_tracked_doc_not_flagged(self) -> None:
+        repo = self._git_repo()
+        self.assertEqual(repo_check(repo, "new_authority_doc"), [])
+
+    def test_record_docs_exempt(self) -> None:
+        repo = self._git_repo()
+        for rel, body in (
+            ("docs/plans/spec/new-spec.md", "# 规格\n\n| 适用范围 | 跨批次计划 |\n| 不负责 | 长期真源 |\n"),
+            ("docs/decisions/adr-0033-example.md", "# ADR-0033\n\n| 适用范围 | 单项决策 |\n| 不负责 | 其他决策 |\n"),
+        ):
+            path = repo.root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(body, encoding="utf-8")
+        self.assertEqual(repo_check(repo, "new_authority_doc"), [])
+
+
 class AtomicLayersTest(BaseCase):
     def test_single_layer_passes(self) -> None:
         failures = repo_check(

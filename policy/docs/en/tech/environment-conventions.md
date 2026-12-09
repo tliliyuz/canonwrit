@@ -10,6 +10,8 @@ This document constrains the full path of a sensitive value from "being provided
 ## 1. Key registration
 
 - Every environment key must appear in both `.env.example` (the key list) and `docs/tech/environment.md` (key name, reader, and failure semantics); the `env_keys` check compares the two key sets bidirectionally.
+- The key list is maintained in exactly one place, `environment.md`. Other Markdown documents mention at most two declared keys in a summary and then link to this document; `env_keys` reports documents that enumerate three or more declared keys, exempting history records, plans, ADRs, and this conventions document.
+- A registered key must have a reader: a literal read in source, a prefix-concatenated dynamic read, or a read in an operations script exempted by `env_scan_exclude` all count. A dead key with no reader anywhere is reported by `env_keys` and must be removed from the key list, not kept "just in case".
 - `.env.example` writes only key names with empty values or placeholder notes, never real secrets; secret values do not enter the repository, documentation, or commit messages.
 
 ## 2. Writing values to disk

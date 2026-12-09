@@ -16,7 +16,7 @@
 
 - **标准文档一键生成**：`canonwrit init` 在目标仓库生成开发规范、架构决策记录（ADR）目录、变更记录等标准文档模板，以及 AI Agent 入口（`AGENTS.md` / `CLAUDE.md`）。
 - **规则更新一条命令同步**：`canonwrit sync` 把平台维护的文档与钩子刷新到最新版，逐项输出本次差异；你自己写的正文不受影响。
-- **14 项自动化检查**：文档结构与编号、ADR 引用格式、环境变量键登记、提交拆分、时间与时区口径、防呆登记与原生弹窗等可机械裁决的规则自动把关。
+- **15 项自动化检查**：文档结构与编号、ADR 引用格式、环境变量键登记与死键、新建权威文档登记、提交拆分、时间与时区口径、防呆登记与原生弹窗等可机械裁决的规则自动把关。
 - **三层 Git 钩子门禁**：基于 [pre-commit](https://pre-commit.com/) 框架，提交与推送全程把关：
 
   ```text
@@ -71,7 +71,7 @@ canonwrit verify
 ```text
 policy/           规范文本与分发清单——所有规则的正源
 packs/            技术栈模板：python-service / python-vue / ts-monorepo
-governance_lib/   命令行工具与 14 项检查器
+governance_lib/   命令行工具与 15 项检查器
 hooks/            Git 写操作防呆钩子（随 init 下发）
 docs/             平台自身的文档中心
 tests/            验收测试

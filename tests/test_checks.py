@@ -688,6 +688,17 @@ class DocumentFormatTest(BaseCase):
         index.rename(index.with_name("README.md"))
         self.assertEqual(repo_check(repo, "document_format"), [])
 
+    def test_lowercase_readme_fails(self) -> None:
+        """小写 readme.md 索引在收紧后被拒绝。"""
+        repo = self.clean_repo()
+        index = self.root / "docs" / "tech" / "README.md"
+        index.rename(index.with_name("readme.md"))
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("readme.md" in message and "README.md" in message for message in failures),
+            failures,
+        )
+
     def test_staged_check_only_checks_staged_names(self) -> None:
         repo = self.clean_repo()
         failures = repo_check(

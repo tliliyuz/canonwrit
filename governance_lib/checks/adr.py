@@ -18,9 +18,6 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
     decisions = ctx.repo.root / decisions_dir
     index = decisions / "README.md"
     if not index.exists():
-        # 迁移期兼容小写索引：存量仓先改名再 sync；收紧后只认 README.md。
-        index = decisions / "README.md"
-    if not index.exists():
         failures.append(f"{decisions_dir}/README.md 不存在")
         return
 

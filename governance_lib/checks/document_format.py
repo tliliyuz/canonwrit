@@ -47,7 +47,9 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         name = Path(path).name
         if path in pack.ENTRYPOINTS or README_NAME_RE.fullmatch(name):
             continue
-        if not DOC_NAME_RE.fullmatch(name):
+        if name.lower().startswith("readme."):
+            failures.append(f"目录索引文件名必须为大写 README.md：{path}")
+        elif not DOC_NAME_RE.fullmatch(name):
             failures.append(f"文档文件名须用小写字母、数字和连字符：{path}")
     if ctx.staged is not None:
         md_files = [
@@ -184,15 +186,7 @@ def _check_directory_readmes(ctx: CheckContext, report) -> None:
     md_files = ctx.repo.markdown_files(ctx.config.excluded_prefixes)
     present = set(md_files)
     for directory in STANDARD_DOC_DIRS:
-        # 迁移期兼容小写索引：存量仓先改名再 sync；收紧后只认 README.md。
-        readme = next(
-            (
-                f"{directory}/{name}"
-                for name in ("README.md", "readme.md")
-                if f"{directory}/{name}" in present
-            ),
-            f"{directory}/README.md",
-        )
+        readme = f"{directory}/README.md"
         prefix = f"{directory}/"
         members = [
             path for path in md_files if path.startswith(prefix) and path != readme

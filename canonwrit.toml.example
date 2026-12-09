@@ -1,0 +1,112 @@
+# canonwrit 平台仓库配置（L2 仓库事实，文件名 canonwrit.toml）。
+# init 生成的初稿，之后按本仓调整。
+# 三层：L0 基线规则（policy/）为文本约束；L1 技术包（packs/<pack>.toml）
+# 提供工具链与原子层默认值；本文件是 L2 仓库事实，覆盖同名键。
+# 键的完整语义见 docs/contracts/canonwrit-toml.md（init 会一并打包到消费仓）。
+#
+# 顶层键必须出现在任何 [段] 之前（TOML 规则）。
+
+# 分发内容语言：本仓声明的文档语言，可选 zh | en，缺省 zh。
+# init/adopt 按 --lang 写入，之后由 owner 维护；sync 只按此声明刷新，不改写本键。
+language = "zh"
+
+# 不适用治理文档结构规则的目录（worktree 工作副本、知识产出、抽取 profile 等）
+excluded_prefixes = [".claude/worktree/"]
+
+# 必须使用连续整数 H2 编号的文档；受管章节宿主文档（清单 [[section]] 的 doc）
+# 自动纳入编号检查，无需在此登记
+numbered_docs = []
+
+# 权威文档：需在正文前 40 行内声明「适用范围」与「不负责」
+authority_docs = ["docs/tech/architecture.md", "docs/tech/environment.md", "docs/guides/development.md", "docs/guides/worktree.md", "docs/decisions/README.md"]
+
+# 历史文档：允许出现实施日期、RED/GREEN 与提交证据
+history_docs = ["docs/changelog.md"]
+
+# 弃用文档：不允许新增内容
+deprecated_docs = []
+
+decisions_dir = "docs/decisions"
+env_example = ".env.example"
+environment_doc = "docs/tech/environment.md"
+# 代码侧环境键扫描的额外豁免前缀；tests/ 始终豁免
+env_scan_exclude = []
+
+[repo]
+name = "example"
+pack = "python-service"
+
+[checks]
+entrypoints = true
+entry_budget = true
+adr = true
+document_format = true
+document_ownership = true
+env_keys = true
+atomic_layers = true
+time_conventions = true
+contract_pack = true
+manifest_complete = true
+hook_wiring = true
+
+# 入口预算是硬上限：通用标准放 docs/ 权威文档，入口只保留硬约束与索引。
+# 超过 max_lines 或块外出现「## 本仓专属」以外的二级标题时检查失败。
+[entrypoints]
+max_lines = 120
+max_owner_lines = 40
+
+# 时间与时区：声明本仓唯一的业务时区（IANA 名，如 Asia/Shanghai，或 UTC）。
+# 未声明时 time_conventions 整体跳过；由 owner 按本仓业务显式声明，不设默认值。
+# 存储与接口仍统一 UTC 绝对时刻。
+[time]
+business_timezone = ""
+
+# 追加禁用规则；pattern 为正则，globs 缺省为全部源码后缀。
+# 本段的键必须写在 [[time.forbid]] 之前（TOML 规则）。
+# allow_paths 在默认测试豁免之外追加豁免前缀或 glob。
+# allow_paths = ["scripts/"]
+#
+# [[time.forbid]]
+# pattern = "CUSTOM_TIME"
+# globs = ["*.py"]
+# message = "为什么禁止这段写法"
+
+# 原子提交层。未在此定义的文件归入 other，仍按实现层计。
+[[atomic.layer]]
+name = "config"
+patterns = ["pyproject.toml", "requirements.txt", ".env.example", "Dockerfile", "docker-compose.yml"]
+
+[[atomic.layer]]
+name = "infra"
+patterns = ["app/infra/", "gateway/"]
+
+[[atomic.layer]]
+name = "models"
+patterns = ["app/models/", "db/migrations/"]
+
+[[atomic.layer]]
+name = "service"
+patterns = ["app/services/", "app/tasks/", "app/tools/"]
+
+[[atomic.layer]]
+name = "api"
+patterns = ["app/routers/", "app/schemas/"]
+
+[[atomic.layer]]
+name = "tests"
+patterns = ["tests/"]
+
+[[atomic.layer]]
+name = "docs"
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
+
+[[atomic.layer]]
+name = "ci"
+patterns = ["scripts/", ".github/", ".claude/", ".pre-commit-config.yaml", ".gitignore", ".gitattributes", ".editorconfig"]
+
+# 本仓独有的权威来源：sync 渲染进入口「本仓登记」表。
+# topic 与平台矩阵同主题时覆盖平台行；doc 为仓内相对路径。
+# 文件型 doc 位于 docs/ 下时，必须同时写入 authority_docs；目录型豁免。
+# [[doc_matrix]]
+# topic = "产品定位、用户、范围、功能与验收标准"
+# doc = "docs/specs/prd.md"

@@ -5,9 +5,9 @@
 
 | 文档 | 内容 | 归属 |
 |---|---|---|
-| [governance-toml.md](governance-toml.md) | `canonwrit.toml` 键清单、分层合并、初始化与同步流程、漂移门禁 | 平台 |
+| [canonwrit-toml.md](canonwrit-toml.md) | `canonwrit.toml` 键清单、分层合并、初始化与同步流程、漂移门禁 | 平台 |
 
 ## 阅读顺序
 
-接入治理平台先读 [governance-toml.md](governance-toml.md) 确认配置键与受管文件归属；
+接入治理平台先读 [canonwrit-toml.md](canonwrit-toml.md) 确认配置键与受管文件归属；
 分发机制与四类内容见 [architecture.md](../tech/architecture.md) §6。

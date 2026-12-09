@@ -18,11 +18,13 @@ LEGACY_ADR_HEADING_RE = re.compile(
 )
 ABSOLUTE_PATH_RE = re.compile(r"\]\((<?)(?:[A-Za-z]:[\\/]|/home/|/Users/)")
 SECTION_BEGIN_RE = re.compile(
-    r"^<!--\s*(?:canonwrit|governance):section:[\w.-]+\s+begin\s*-->\s*$"
+    r"^<!--\s*canonwrit:section:[\w.-]+\s+begin\s*-->\s*$"
 )
 SECTION_END_RE = re.compile(
-    r"^<!--\s*(?:canonwrit|governance):section:[\w.-]+\s+end\s*-->\s*$"
+    r"^<!--\s*canonwrit:section:[\w.-]+\s+end\s*-->\s*$"
 )
+DOC_NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+)*\.md")
+README_NAME_RE = re.compile(r"README(?:\.[a-z0-9]+)*\.md")
 ADR_TOKEN_RE = re.compile(r"ADR-[0-9]{4}")
 PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|platform|governance-platform|canonwrit)\s*$")
 STANDARD_DOC_DIRS = (
@@ -38,6 +40,17 @@ STANDARD_DOC_DIRS = (
 def run(ctx: CheckContext, failures: list[str]) -> None:
     root = ctx.repo.root
     excluded = ctx.config.excluded_prefixes
+    paths = ctx.staged if ctx.staged is not None else ctx.repo.files()
+    for path in paths:
+        if not path.lower().endswith(".md"):
+            continue
+        name = Path(path).name
+        if path in pack.ENTRYPOINTS or README_NAME_RE.fullmatch(name):
+            continue
+        if name.lower().startswith("readme."):
+            failures.append(f"目录索引文件名必须为大写 README.md：{path}")
+        elif not DOC_NAME_RE.fullmatch(name):
+            failures.append(f"文档文件名须用小写字母、数字和连字符：{path}")
     if ctx.staged is not None:
         md_files = [
             path
@@ -132,9 +145,8 @@ def _check_numbered_headings(
 ) -> None:
     """H2 连续整数编号。
 
-    `transparent=True` 用于受管章节宿主：`canonwrit:section:*` 标记（兼容旧
-    `governance:section:*`）界定的块内标题不占编号槽位，也不推进期望计数器；
-    块外无编号 H2 仍报错。
+    `transparent=True` 用于受管章节宿主：`canonwrit:section:*` 标记界定的块内
+    标题不占编号槽位，也不推进期望计数器；块外无编号 H2 仍报错。
     """
     lines = _read(root, relative)
     if lines is None:
@@ -238,7 +250,7 @@ def _check_links(root: Path, md_files: list[str], report) -> None:
 
 
 def _check_global_rules(root: Path, md_files: list[str], config, report) -> None:
-    adr_prefix = f"{config.decisions_dir}/ADR-"
+    adr_prefix = f"{config.decisions_dir}/adr-"
     for relative in md_files:
         if not (relative.startswith(adr_prefix) and relative.endswith(".md")):
             continue
@@ -248,7 +260,7 @@ def _check_global_rules(root: Path, md_files: list[str], config, report) -> None
         if lines and any(LEGACY_ADR_HEADING_RE.match(line) for line in lines):
             report(f"{relative} 使用了未统一的历史章节名")
 
-    roadmap = "docs/plans/ROADMAP.md"
+    roadmap = "docs/plans/roadmap.md"
     if roadmap in md_files:
         lines = _read(root, roadmap)
         if lines and any(ROADMAP_DECIMAL_RE.match(line) for line in lines):

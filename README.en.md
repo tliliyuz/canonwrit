@@ -16,7 +16,7 @@ As repositories multiply, standards start to drift: each repo copies its own che
 
 - **One-command standard-document generation**: `canonwrit init` creates the standard templates for development standards, architecture decision records (ADRs), the change log, and the AI agent entry files (`AGENTS.md` / `CLAUDE.md`) in the target repository.
 - **One-command rule updates**: `canonwrit sync` refreshes platform-maintained documents and hooks to the latest version and prints the per-item difference; your own prose is left untouched.
-- **12 automated checks**: mechanically decidable rules — document structure and numbering, ADR reference format, environment-variable key registration, commit splitting, time and time-zone conventions, and more — are enforced automatically.
+- **15 automated checks**: mechanically decidable rules — document structure and numbering, ADR reference format, environment-variable key registration and dead keys, new authoritative-document registration, commit splitting, time and time-zone conventions, foolproofing registry and native dialogs, and more — are enforced automatically.
 - **Three-stage Git hook gate**: built on the [pre-commit](https://pre-commit.com/) framework, guarding the whole commit-and-push path:
 
   ```text
@@ -71,7 +71,7 @@ canonwrit verify
 ```text
 policy/           Rule text and distribution manifest — the single source of all rules
 packs/            Tech-stack templates: python-service / python-vue / ts-monorepo
-governance_lib/   Command-line tool and the 12 checkers
+governance_lib/   Command-line tool and the 15 checkers
 hooks/            Git write-operation guard hook (distributed by init)
 docs/             The platform's own documentation center
 tests/            Acceptance tests
@@ -80,8 +80,8 @@ tests/            Acceptance tests
 ## Documentation
 
 - [Architecture](docs/tech/architecture.md): layering, component responsibilities, and the hook model
-- [Configuration contract](docs/contracts/governance-toml.md): semantics and defaults of every `canonwrit.toml` key
-- [Development guide](docs/guides/DEVELOPMENT.md): the platform's own development environment and verification matrix
+- [Configuration contract](docs/contracts/canonwrit-toml.md): semantics and defaults of every `canonwrit.toml` key
+- [Development guide](docs/guides/development.md): the platform's own development environment and verification matrix
 - [Decision records](docs/decisions/README.md): index of ADRs for important trade-offs
-- [Change log](docs/CHANGELOG.md)
+- [Change log](docs/changelog.md)
 - [Documentation center](docs/README.md): index and reading order for all documents

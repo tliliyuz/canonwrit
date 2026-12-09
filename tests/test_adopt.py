@@ -28,7 +28,7 @@ LEGACY_AGENTS = """# 旧仓 Agent 指南
 
 | 主题 | 唯一权威来源 |
 |---|---|
-| 环境变量 | `docs/tech/ENVIRONMENT.md` |
+| 环境变量 | `docs/tech/environment.md` |
 """
 
 LEGACY_PRE_COMMIT = """repos:
@@ -61,21 +61,21 @@ def _write_legacy_repo(root: Path) -> None:
     decisions = root / "docs" / "decisions"
     decisions.mkdir(parents=True, exist_ok=True)
     (root / "docs" / "tech").mkdir(parents=True, exist_ok=True)
-    (decisions / "ADR-0001-existing-decision.md").write_text(
+    (decisions / "adr-0001-existing-decision.md").write_text(
         "# ADR-0001 — 存量决策\n\n## 决策\n\n已有取舍。\n", encoding="utf-8"
     )
-    (root / "docs" / "tech" / "ENVIRONMENT.md").write_text(
+    (root / "docs" / "tech" / "environment.md").write_text(
         "# ENVIRONMENT\n\n| 适用范围 | 键 |\n| 不负责 | 值 |\n\n## 1. 键清单\n",
         encoding="utf-8",
     )
     (root / ".env.example").write_text("KEY=\n", encoding="utf-8")
     (root / "docs" / "guides").mkdir(parents=True, exist_ok=True)
-    (root / "docs" / "guides" / "DEVELOPMENT.md").write_text(
+    (root / "docs" / "guides" / "development.md").write_text(
         "# DEVELOPMENT\n\n| 适用范围 | 流程 |\n| 不负责 | 行为 |\n\n## 1. 入门\n",
         encoding="utf-8",
     )
     (root / ".claude" / "worktree" / "demo" / "docs").mkdir(parents=True, exist_ok=True)
-    (root / ".claude" / "worktree" / "demo" / "docs" / "CHANGELOG.md").write_text(
+    (root / ".claude" / "worktree" / "demo" / "docs" / "changelog.md").write_text(
         "# CHANGELOG\n\n- 通过 passed 2026-01-01\n", encoding="utf-8"
     )
     (root / "out").mkdir(parents=True, exist_ok=True)
@@ -94,8 +94,8 @@ class AdoptTest(unittest.TestCase):
         actions = adopt_repo(self.root)
         self.assertTrue((self.root / "canonwrit.toml").exists())
         self.assertFalse((self.root / "governance.toml").exists())
-        self.assertTrue((self.root / "docs" / "contracts" / "governance-toml.md").exists())
-        self.assertTrue((self.root / "docs" / "guides" / "SDD.md").exists())
+        self.assertTrue((self.root / "docs" / "contracts" / "canonwrit-toml.md").exists())
+        self.assertTrue((self.root / "docs" / "guides" / "sdd.md").exists())
         self.assertTrue(actions)
 
     def test_config_gets_repo_name_and_exclusions(self) -> None:
@@ -139,7 +139,7 @@ class AdoptTest(unittest.TestCase):
         adopt_repo(self.root)
         text = (self.root / ".pre-commit-config.yaml").read_text(encoding="utf-8")
         self.assertIn("guard-git-write", text)
-        self.assertIn("governance-toml", text)
+        self.assertIn("canonwrit-toml", text)
 
     def test_eof_fixer_merges_missing_managed_paths(self) -> None:
         (self.root / ".pre-commit-config.yaml").write_text(
@@ -149,7 +149,7 @@ class AdoptTest(unittest.TestCase):
     rev: v4.6.0
     hooks:
       - id: end-of-file-fixer
-        exclude: ^(docs/contracts/governance-toml\\.md|vendor/(.*)\\.txt)$
+        exclude: ^(docs/contracts/canonwrit-toml\\.md|vendor/(.*)\\.txt)$
 """,
             encoding="utf-8",
         )
@@ -158,7 +158,7 @@ class AdoptTest(unittest.TestCase):
         # 已有 exclude 只追加缺失的受管路径，owner 分支保留。
         self.assertIn("vendor/(.*)\\.txt", text)
         self.assertIn("guard-git-write", text)
-        self.assertIn("WORKTREE", text)
+        self.assertIn(r"docs/guides/worktree\.md", text)
 
     def test_ruff_hooks_get_hooks_dir_exclude(self) -> None:
         (self.root / ".pre-commit-config.yaml").write_text(
@@ -202,12 +202,12 @@ class AdoptTest(unittest.TestCase):
     def test_conflicting_baseline_adr_renumbered(self) -> None:
         adopt_repo(self.root)
         decisions = self.root / "docs" / "decisions"
-        self.assertFalse((decisions / "ADR-0001-governance-baseline.md").exists())
-        self.assertTrue((decisions / "ADR-0002-governance-baseline.md").exists())
-        text = (decisions / "ADR-0002-governance-baseline.md").read_text(encoding="utf-8")
+        self.assertFalse((decisions / "adr-0001-governance-baseline.md").exists())
+        self.assertTrue((decisions / "adr-0002-governance-baseline.md").exists())
+        text = (decisions / "adr-0002-governance-baseline.md").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# ADR-0002"))
         # 存量 ADR 未被动过
-        self.assertTrue((decisions / "ADR-0001-existing-decision.md").exists())
+        self.assertTrue((decisions / "adr-0001-existing-decision.md").exists())
 
     def test_entry_has_single_h1_and_no_owner_h2(self) -> None:
         adopt_repo(self.root)

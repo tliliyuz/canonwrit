@@ -12,10 +12,10 @@
 | [`guides/`](guides/README.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
 | [`plans/`](plans/README.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
 | [`tech/`](tech/README.md) | 技术架构 | 分层、组件职责与时间口径 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 变更记录 | 只记录已发生的可审查行为变更与实际验证 |
+| [`changelog.md`](changelog.md) | 变更记录 | 只记录已发生的可审查行为变更与实际验证 |
 
 ## 阅读顺序
 
 查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/README.md)；
 执行开发与文档变更按 [`guides/`](guides/README.md)；判断某项功能是否已实现以
-[`CHANGELOG.md`](CHANGELOG.md) 为准。
+[`changelog.md`](changelog.md) 为准。

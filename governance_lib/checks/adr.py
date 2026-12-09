@@ -7,7 +7,7 @@ import re
 from ..context import CheckContext
 
 LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
-NUMBER_RE = re.compile(r"^ADR-(\d{4})-")
+NUMBER_RE = re.compile(r"^adr-(\d{4})-")
 STATUS_RE = re.compile(r"^\|\s*状态\s*\|\s*(\S+)\s*\|")
 VALID_STATUS = {"proposed", "accepted", "superseded", "deprecated"}
 PENDING_WORDING_RE = re.compile(r"拟部分替代|待负责人裁决为 accepted")
@@ -21,7 +21,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         failures.append(f"{decisions_dir}/README.md 不存在")
         return
 
-    adr_files = sorted(path for path in decisions.glob("ADR-*.md"))
+    adr_files = sorted(path for path in decisions.glob("adr-*.md"))
     if not adr_files:
         failures.append(f"{decisions_dir}/ 下没有任何 ADR")
 

@@ -5,9 +5,9 @@ the SDD process—arbitrate first, then implement.
 
 | Document | Content |
 |---|---|
-| [governance-toml.md](governance-toml.md) | `canonwrit.toml` key list, managed-file ownership, and drift gates |
+| [canonwrit-toml.md](canonwrit-toml.md) | `canonwrit.toml` key list, managed-file ownership, and drift gates |
 
 ## Reading order
 
-Read [governance-toml.md](governance-toml.md) first when onboarding or upgrading the governance platform; add repository-specific external interfaces
+Read [canonwrit-toml.md](canonwrit-toml.md) first when onboarding or upgrading the governance platform; add repository-specific external interfaces
 as new documents by topic and register them in this table.

@@ -3,7 +3,7 @@
 配置分三层：
 - L0 基线规则（policy/）不参与解析，是文本约束；
 - L1 技术包（packs/<pack>.toml）提供工具链与原子层默认值；
-- L2 仓库事实（canonwrit.toml，旧名 governance.toml 兼容回退）覆盖同名键。
+- L2 仓库事实（canonwrit.toml）覆盖同名键。
 
 只使用标准库 `tomllib`，不引入第三方依赖。
 """
@@ -15,9 +15,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# 阶段二配置双读（ADR-0026）：优先读新名，回退旧名；平台不改写 owner 配置。
+# 配置文件名（ADR-0026 阶段三）：只读 canonwrit.toml，平台不改写 owner 配置。
 CONFIG_FILE = "canonwrit.toml"
-LEGACY_CONFIG_FILE = "governance.toml"
 
 # 分发语言：仓级声明，缺省中文；英文是派生译本，中文原件仍为权威（ADR-0028）。
 LANGUAGES: tuple[str, ...] = ("zh", "en")
@@ -95,11 +94,11 @@ class Config:
     numbered_docs: tuple[str, ...] = ()
     authority_docs: tuple[str, ...] = ()
     doc_matrix: tuple[DocMatrixRow, ...] = ()
-    history_docs: tuple[str, ...] = ("docs/CHANGELOG.md",)
+    history_docs: tuple[str, ...] = ("docs/changelog.md",)
     deprecated_docs: tuple[str, ...] = ()
     decisions_dir: str = "docs/decisions"
     env_example: str = ".env.example"
-    environment_doc: str = "docs/tech/ENVIRONMENT.md"
+    environment_doc: str = "docs/tech/environment.md"
     env_local: str = ".env"
     env_scan_exclude: tuple[str, ...] = ()
     layers: tuple[tuple[str, tuple[str, ...]], ...] = DEFAULT_LAYERS
@@ -129,26 +128,15 @@ def _layers_from_toml(data: dict) -> tuple[tuple[str, tuple[str, ...]], ...] | N
 
 
 def config_path(repo_root: str | Path) -> Path | None:
-    """仓库实际使用的配置文件：优先 canonwrit.toml，回退 governance.toml。
+    """仓库实际使用的配置文件：canonwrit.toml；不存在时返回 None。
 
-    阶段二双读（ADR-0026）：两个文件名都不存在时返回 None。
+    旧配置名 `governance.toml` 已于 ADR-0026 阶段三退役，不再回退读取。
     """
     repo_root = Path(repo_root)
     preferred = repo_root / CONFIG_FILE
     if preferred.exists():
         return preferred
-    legacy = repo_root / LEGACY_CONFIG_FILE
-    if legacy.exists():
-        return legacy
     return None
-
-
-def uses_legacy_config_only(repo_root: str | Path) -> bool:
-    """仓内只有旧配置名、没有新名时返回 True；供 sync 输出迁移提示。"""
-    repo_root = Path(repo_root)
-    return (repo_root / LEGACY_CONFIG_FILE).exists() and not (
-        repo_root / CONFIG_FILE
-    ).exists()
 
 
 def load_config(repo_root: str | Path) -> Config:

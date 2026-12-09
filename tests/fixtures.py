@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from governance_lib import scaffold
 from governance_lib.pack import install_managed
 
 ENTRY = """# 治理仓根入口
@@ -35,13 +36,13 @@ DECISIONS_INDEX = """# 决策索引
 
 | 编号 | 标题 | 状态 |
 |---|---|---|
-| [ADR-0001](ADR-0001-governance-baseline.md) | 治理基线 | accepted |
+| [ADR-0001](adr-0001-governance-baseline.md) | 治理基线 | accepted |
 """
 
 ENVIRONMENT_DOC = """# 环境变量
 
 | 适用范围 | 本仓环境变量的键名、读取方与失败语义 |
-| 不负责 | 密钥值本身及其本机落盘；见 docs/tech/ENVIRONMENT_CONVENTIONS.md |
+| 不负责 | 密钥值本身及其本机落盘；见 docs/tech/environment-conventions.md |
 
 ## 1. 读取方式与失败语义
 
@@ -123,7 +124,11 @@ DEVELOPMENT_DOC = """# 开发指南
 内容。
 """
 
-SERVICE_PY = """from datetime import UTC, datetime
+SERVICE_PY = """import os
+
+from datetime import UTC, datetime
+
+DB_URL = os.environ["MEMHUB_KB_DB_URL"]
 
 
 def now() -> datetime:
@@ -152,21 +157,21 @@ def build_clean(root: Path) -> Path:
     (root / "CLAUDE.md").write_text(ENTRY, encoding="utf-8")
     decisions = root / "docs" / "decisions"
     decisions.mkdir(parents=True, exist_ok=True)
-    (decisions / "ADR-0001-governance-baseline.md").write_text(ADR_0001, encoding="utf-8")
+    (decisions / "adr-0001-governance-baseline.md").write_text(ADR_0001, encoding="utf-8")
     (decisions / "README.md").write_text(DECISIONS_INDEX, encoding="utf-8")
     env = root / "docs" / "tech"
     env.mkdir(parents=True, exist_ok=True)
-    (env / "ENVIRONMENT.md").write_text(ENVIRONMENT_DOC, encoding="utf-8")
+    (env / "environment.md").write_text(ENVIRONMENT_DOC, encoding="utf-8")
     (env / "architecture.md").write_text(ARCHITECTURE_DOC, encoding="utf-8")
     plans = root / "docs" / "plans"
     plans.mkdir(parents=True, exist_ok=True)
     (plans / "README.md").write_text(PLANS_INDEX, encoding="utf-8")
-    (root / "docs" / "CHANGELOG.md").write_text(CHANGELOG_DOC, encoding="utf-8")
+    (root / "docs" / "changelog.md").write_text(CHANGELOG_DOC, encoding="utf-8")
     (root / ".env.example").write_text(ENV_EXAMPLE, encoding="utf-8")
     guides = root / "docs" / "guides"
     guides.mkdir(parents=True, exist_ok=True)
     (guides / "README.md").write_text(GUIDES_INDEX, encoding="utf-8")
-    (guides / "DEVELOPMENT.md").write_text(DEVELOPMENT_DOC, encoding="utf-8")
+    (guides / "development.md").write_text(DEVELOPMENT_DOC, encoding="utf-8")
     (env / "README.md").write_text(TECH_INDEX, encoding="utf-8")
     (root / "docs" / "README.md").write_text(DOCS_INDEX, encoding="utf-8")
     contracts = root / "docs" / "contracts"
@@ -178,6 +183,12 @@ def build_clean(root: Path) -> Path:
     web = root / "web" / "src"
     web.mkdir(parents=True, exist_ok=True)
     (web / "time.ts").write_text(TIME_TS, encoding="utf-8")
+    # 防呆验收场景登记：直接用平台骨架，保证夹具与下发内容同源。
+    acceptance = root / "tests" / "acceptance"
+    acceptance.mkdir(parents=True, exist_ok=True)
+    (acceptance / "robustness.md").write_text(
+        scaffold.template_for("tests/acceptance/robustness.md", "zh"), encoding="utf-8"
+    )
     # 契约文档与入口受管块：模拟已接入治理平台的仓。
     install_managed(root)
     return root
@@ -195,7 +206,7 @@ def build_violating(root: Path) -> Path:
         "# 决策索引\n\n## 当前索引\n\n无。\n", encoding="utf-8"
     )
     # 4. 文档格式违规：控制字符
-    (root / "docs" / "guides" / "DEVELOPMENT.md").write_text(
+    (root / "docs" / "guides" / "development.md").write_text(
         "# 开发指南\n\n## 1. 入门\n\n含\x07控制字符。\n", encoding="utf-8"
     )
     return root

@@ -16,7 +16,7 @@
 
 - **标准文档一键生成**：`canonwrit init` 在目标仓库生成开发规范、架构决策记录（ADR）目录、变更记录等标准文档模板，以及 AI Agent 入口（`AGENTS.md` / `CLAUDE.md`）。
 - **规则更新一条命令同步**：`canonwrit sync` 把平台维护的文档与钩子刷新到最新版，逐项输出本次差异；你自己写的正文不受影响。
-- **12 项自动化检查**：文档结构与编号、ADR 引用格式、环境变量键登记、提交拆分、时间与时区口径等可机械裁决的规则自动把关。
+- **15 项自动化检查**：文档结构与编号、ADR 引用格式、环境变量键登记与死键、新建权威文档登记、提交拆分、时间与时区口径、防呆登记与原生弹窗等可机械裁决的规则自动把关。
 - **三层 Git 钩子门禁**：基于 [pre-commit](https://pre-commit.com/) 框架，提交与推送全程把关：
 
   ```text
@@ -71,7 +71,7 @@ canonwrit verify
 ```text
 policy/           规范文本与分发清单——所有规则的正源
 packs/            技术栈模板：python-service / python-vue / ts-monorepo
-governance_lib/   命令行工具与 12 项检查器
+governance_lib/   命令行工具与 15 项检查器
 hooks/            Git 写操作防呆钩子（随 init 下发）
 docs/             平台自身的文档中心
 tests/            验收测试
@@ -80,8 +80,8 @@ tests/            验收测试
 ## 文档
 
 - [架构说明](docs/tech/architecture.md)：分层、组件职责与钩子模型
-- [配置契约](docs/contracts/governance-toml.md)：`canonwrit.toml` 全部键的语义与默认值
-- [开发指南](docs/guides/DEVELOPMENT.md)：平台自身的开发环境与验证矩阵
+- [配置契约](docs/contracts/canonwrit-toml.md)：`canonwrit.toml` 全部键的语义与默认值
+- [开发指南](docs/guides/development.md)：平台自身的开发环境与验证矩阵
 - [决策记录](docs/decisions/README.md)：重要取舍的 ADR 索引
-- [变更记录](docs/CHANGELOG.md)
+- [变更记录](docs/changelog.md)
 - [文档中心](docs/README.md)：全部文档的索引与阅读顺序

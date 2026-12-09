@@ -21,7 +21,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
     config = ctx.config
     excluded = config.excluded_prefixes
     is_history_path = lambda path: path in config.history_docs or path.startswith(
-        f"{config.decisions_dir}/ADR-"
+        f"{config.decisions_dir}/adr-"
     )
 
     if ctx.staged is not None:

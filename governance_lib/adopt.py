@@ -18,7 +18,7 @@ from .pack import init_repo, retire_superseded
 # 存量仓常见的本地输出与工作副本目录：存在即加入 excluded_prefixes。
 DETECTABLE_EXCLUSIONS = (".claude/worktree/", "out/", "artifacts/", "runs/")
 
-BASELINE_ADR_NAME = "ADR-0001-governance-baseline.md"
+BASELINE_ADR_NAME = "adr-0001-governance-baseline.md"
 CANDIDATES_FILE = ".governance-adopt-candidates.txt"
 
 # 入口重建的固定文本随语言（ADR-0028）。
@@ -39,7 +39,7 @@ FENCE_RE = re.compile(r"^\s*(```|~~~)")
 
 GOVERNANCE_LAYER = (
     '[[atomic.layer]]\nname = "governance"\n'
-    'patterns = ["canonwrit.toml", "governance.toml", ".pre-commit-config.yaml", ".claude/"]'
+    'patterns = ["canonwrit.toml", ".pre-commit-config.yaml", ".claude/"]'
 )
 
 
@@ -107,11 +107,16 @@ def _merge_hooks(root: Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     updated = text
     actions: list[str] = []
 
-    updated, removed = pack.remove_hook_entries(
-        updated, tuple(spec.path for spec in pack.retirements())
-    )
+    updated, removed, pruned, warnings = pack.prune_retired_references(updated)
     if removed:
         actions.append(f"移除 {removed} 个与平台同义的存量钩子")
+    if pruned:
+        actions.append(
+            f"清理 .pre-commit-config.yaml 的 exclude 中已退役路径：{'、'.join(pruned)}"
+        )
+    actions.extend(
+        f".pre-commit-config.yaml 的 exclude 未清理：{item}" for item in warnings
+    )
 
     if "governance-commit-msg" not in updated:
         updated = _inject_governance_hooks(updated, language)
@@ -517,18 +522,18 @@ def _renumber_baseline_adr(root: Path, candidates: list[str]) -> list[str]:
         return []
     conflicts = [
         path
-        for path in decisions.glob("ADR-0001-*.md")
+        for path in decisions.glob("adr-0001-*.md")
         if path.name != BASELINE_ADR_NAME
     ]
     if not conflicts:
         return []
     numbers = [
         int(match.group(1))
-        for path in decisions.glob("ADR-*")
-        if (match := re.match(r"ADR-(\d+)-", path.name))
+        for path in decisions.glob("adr-*")
+        if (match := re.match(r"adr-(\d+)-", path.name))
     ]
     new_number = max(numbers, default=0) + 1
-    new_name = f"ADR-{new_number:04d}-governance-baseline.md"
+    new_name = f"adr-{new_number:04d}-governance-baseline.md"
     text = baseline.read_text(encoding="utf-8")
     text = re.sub(r"^# ADR-0001", f"# ADR-{new_number:04d}", text, count=1, flags=re.MULTILINE)
     baseline.write_text(text, encoding="utf-8", newline="\n")

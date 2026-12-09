@@ -75,6 +75,34 @@ class Repo:
         )
         return [name for name in output.split("\0") if name]
 
+    def added_files(self) -> list[str]:
+        """相对 HEAD 新加入索引的文件（暂存区新增，不含修改与重命名）。"""
+        if not self.is_git():
+            return []
+        output = self._try_git("diff", "--cached", "--name-only", "--diff-filter=A", "-z")
+        if output is None:
+            return []
+        return [name for name in output.split("\0") if name]
+
+    def head_files(self) -> set[str] | None:
+        """HEAD 树中的文件集；无提交（或非 Git）时返回 None。"""
+        if not self.is_git():
+            return None
+        listed = self._try_git("ls-tree", "-r", "--name-only", "-z", "HEAD")
+        if listed is None:
+            return None
+        return {name for name in listed.split("\0") if name}
+
+    def files_not_in_head(self) -> list[str] | None:
+        """工作区（含未跟踪）相对 HEAD 树新增的文件；无 HEAD 时返回 None。
+
+        无提交的仓无法判定基线，调用方应跳过而不是把全部文件当新增。
+        """
+        head = self.head_files()
+        if head is None:
+            return None
+        return [path for path in self.files() if path not in head]
+
     def added_lines(self, *, markdown_only: bool = False) -> dict[str, list[tuple[int, str]]]:
         """返回新增行；非 Git 仓回落为给定/全部文件的全量内容。"""
         if not self.is_git():

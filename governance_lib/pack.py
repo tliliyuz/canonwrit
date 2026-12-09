@@ -7,8 +7,8 @@
 - D 类检查器：由平台执行，消费仓不再复制脚本。
 
 入口短文本来自 `policy/entry/*.md`，渲染成 `AGENTS.md` / `CLAUDE.md` 的主题块；
-代码里不再枚举受管内容。`canonwrit.toml`（旧名 `governance.toml` 兼容回退）由
-owner 维护，init 只在两种配置名都不存在时生成新名初稿。
+代码里不再枚举受管内容。`canonwrit.toml` 由 owner 维护，init 只在该文件不存在时
+生成初稿；旧配置名 `governance.toml` 已于 ADR-0026 阶段三退役。
 """
 
 from __future__ import annotations
@@ -29,13 +29,12 @@ from .config import (
     doc_matrix_errors,
     load_config,
     normalize_doc_matrix_path,
-    uses_legacy_config_only,
 )
 from .hooks import emit_pre_commit
 
 PLATFORM_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_FILE = PLATFORM_ROOT / "policy" / "manifest.toml"
-CONTRACT_DOC = "docs/contracts/governance-toml.md"
+CONTRACT_DOC = "docs/contracts/canonwrit-toml.md"
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")
 COMMAND_DIR = ".claude/commands/"
 LEGACY_REVIEW_DOC = ".claude/commands/review.md"
@@ -48,10 +47,11 @@ LEGACY_REVIEW_INTRO = (
 MIGRATED_REVIEW_DOC = ".claude/commands/backend-review.md"
 GUARD_HOOK_TARGET = ".claude/hooks/guard-git-write.py"
 GUARD_HOOK_SOURCE = PLATFORM_ROOT / "hooks" / "guard-git-write.py"
-EXAMPLE_CONFIG = PLATFORM_ROOT / "governance.toml.example"
+EXAMPLE_CONFIG = PLATFORM_ROOT / "canonwrit.toml.example"
 DOC_MATRIX_TOPIC = "doc-matrix"
-# 受管块标记命名空间（ADR-0026 阶段二）：下发用新名，识别兼容旧名并就地迁移。
-MARKER_NAMESPACES = ("canonwrit", "governance")
+# 受管块标记命名空间（ADR-0026 阶段三）：只识别新名；旧名只用于一次性旧审查迁移。
+MARKER_NAMESPACE = "canonwrit"
+RETIRED_MARKER_NAMESPACE = "governance"
 DOC_MATRIX_OWNER_MARKER = "<!-- canonwrit:doc-matrix:owner -->"
 
 
@@ -344,7 +344,7 @@ def render_block(topic: str, config: Config | None = None) -> str:
     text = entry_text(topic, language)
     if topic == DOC_MATRIX_TOPIC:
         text = _render_doc_matrix(text, config, language)
-    ns = MARKER_NAMESPACES[0]
+    ns = MARKER_NAMESPACE
     begin = f"<!-- {ns}:{topic} begin -->"
     end = f"<!-- {ns}:{topic} end -->"
     return f"{begin}\n{text}\n{end}"
@@ -484,7 +484,7 @@ def render_section(
 ) -> tuple[str, str]:
     """B 类受管章节的块名与期望文本。"""
     key = f"section:{spec.topic}"
-    ns = MARKER_NAMESPACES[0]
+    ns = MARKER_NAMESPACE
     return key, f"<!-- {ns}:{key} begin -->\n{section_text(spec, language)}\n<!-- {ns}:{key} end -->"
 
 
@@ -505,25 +505,25 @@ def section_docs() -> tuple[str, ...]:
 # ---------------------------------------------------------------------------
 
 
-def find_block(text: str, key: str) -> tuple[int, int] | None:
+def find_block(
+    text: str, key: str, namespace: str = MARKER_NAMESPACE
+) -> tuple[int, int] | None:
     """返回某块起止下标；缺失返回 None，只有开始标记时抛 ValueError。
 
-    阶段二双识别（ADR-0026）：先找新命名空间，再回退旧命名空间；两套标记
-    并存时以新名为准。`sync` 用此口径把旧标记块就地替换为新标记块。
+    只识别新命名空间（ADR-0026 阶段三）：旧命名空间的块不再算受管块。
+    一次性旧审查文件迁移可显式传 `namespace=RETIRED_MARKER_NAMESPACE`。
     """
-    for ns in MARKER_NAMESPACES:
-        begin_marker = f"<!-- {ns}:{key} begin -->"
-        end_marker = f"<!-- {ns}:{key} end -->"
-        begin = text.find(begin_marker)
-        if begin < 0:
-            continue
-        end = text.find(end_marker, begin)
-        if end < 0:
-            raise ValueError(
-                f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步"
-            )
-        return begin, end + len(end_marker)
-    return None
+    begin_marker = f"<!-- {namespace}:{key} begin -->"
+    end_marker = f"<!-- {namespace}:{key} end -->"
+    begin = text.find(begin_marker)
+    if begin < 0:
+        return None
+    end = text.find(end_marker, begin)
+    if end < 0:
+        raise ValueError(
+            f"受管块 {key} 只有开始标记，缺少结束标记；请手动补全后再同步"
+        )
+    return begin, end + len(end_marker)
 
 
 def block_state(text: str, key: str, expected: str) -> str:
@@ -536,6 +536,21 @@ def block_state(text: str, key: str, expected: str) -> str:
         return "missing"
     start, end = span
     return "ok" if text[start:end] == expected else "stale"
+
+
+def _reject_retired_markers(text: str, path: str) -> None:
+    """受管宿主或章节文档仍含旧标记命名空间时拒绝同步。
+
+    ADR-0026 阶段三只识别新命名空间；旧标记块会被当成普通正文，继续同步会在
+    文件末尾追加同名新块造成内容重复，因此直接报错，要求 owner 先把旧标记
+    改成 `canonwrit:` 再同步。
+    """
+    marker = f"<!-- {RETIRED_MARKER_NAMESPACE}:"
+    if marker in text:
+        raise RuntimeError(
+            f"{path} 仍含旧命名空间的受管块标记（{marker} …）；"
+            "请把旧标记改成 canonwrit: 后重新运行 canonwrit sync"
+        )
 
 
 def install_managed(root: str | Path) -> list[str]:
@@ -570,6 +585,8 @@ def install_managed(root: str | Path) -> list[str]:
         path = root / host.path
         existed = path.exists()
         current = _read_text(path) if existed else ""
+        if existed:
+            _reject_retired_markers(current, host.path)
         updated = _upsert_blocks(
             current,
             host=host,
@@ -593,6 +610,7 @@ def install_managed(root: str | Path) -> list[str]:
             _write(path, template)
             actions.append(f"创建 {doc}（含受管章节）")
         current = _read_text(path)
+        _reject_retired_markers(current, doc)
         updated = current
         for spec in sections_for(doc):
             key, expected = render_section(spec, language)
@@ -615,13 +633,13 @@ def config_draft(repo_name: str, language: str = DEFAULT_LANGUAGE) -> str:
     value = json.dumps(repo_name, ensure_ascii=False)
     updated, count = re.subn(r'(?m)^name = ".*"$', f"name = {value}", text, count=1)
     if count != 1:
-        raise RuntimeError("governance.toml.example 缺少 [repo] name 键，无法生成初稿")
+        raise RuntimeError("canonwrit.toml.example 缺少 [repo] name 键，无法生成初稿")
     lang_value = json.dumps(language, ensure_ascii=False)
     updated, lang_count = re.subn(
         r'(?m)^language = ".*"$', f"language = {lang_value}", updated, count=1
     )
     if lang_count != 1:
-        raise RuntimeError("governance.toml.example 缺少顶层 language 键，无法生成初稿")
+        raise RuntimeError("canonwrit.toml.example 缺少顶层 language 键，无法生成初稿")
     return updated
 
 
@@ -671,9 +689,11 @@ RETIRE_HOOK_FILE = ".pre-commit-config.yaml"
 
 
 def retire_superseded(root: str | Path) -> list[str]:
-    """删除 `[[retire]]` 登记的消费仓同源旧脚本，并移除引用它的钩子条目。
+    """删除 `[[retire]]` 登记的消费仓同源旧内容（脚本或文档），并清理对它的引用。
 
-    同源关系由负责人在清单登记，本函数只处理精确路径，不做相似度扫描。
+    同源关系由负责人在清单登记，本函数只处理精确路径，不做相似度扫描。钩子配置里的
+    引用按位置区别处理：非 exclude 字段引用旧路径的整条钩子删除；exclude 里旧路径的
+    分支就地剪除，其余分支与 owner 自有内容保持不变（ADR-0007、ADR-0011）。
     """
     root = Path(root)
     activate_platform_root(root)
@@ -688,17 +708,42 @@ def retire_superseded(root: str | Path) -> list[str]:
     if not hook_path.exists():
         return actions
     text = _read_text(hook_path)
-    updated, removed = remove_hook_entries(
-        text, tuple(spec.path for spec in _MANIFEST.retires)
-    )
-    if removed:
+    updated, removed, pruned, warnings = prune_retired_references(text)
+    if updated != text:
         _write(hook_path, updated)
-        actions.append(f"移除 {removed} 个引用已退役脚本的 pre-commit 钩子")
+    if removed:
+        actions.append(f"移除 {removed} 个引用已退役内容的 pre-commit 钩子")
+    if pruned:
+        actions.append(
+            f"清理 {RETIRE_HOOK_FILE} 的 exclude 中已退役路径：{'、'.join(pruned)}"
+        )
+    actions.extend(f"{RETIRE_HOOK_FILE} 的 exclude 未清理：{item}" for item in warnings)
     return actions
 
 
+def retire_markers(path: str) -> tuple[str, str]:
+    """退役路径在钩子配置里的两种写法：字面路径与正则转义路径。"""
+    return path, _escape_path(path)
+
+
+def prune_retired_references(text: str) -> tuple[str, int, list[str], list[str]]:
+    """按退役台账清理钩子配置里的旧内容引用。
+
+    返回 (新文本, 删除的钩子数, 剪除的退役路径, 未清理提示)。
+    """
+    paths = tuple(spec.path for spec in _MANIFEST.retires)
+    markers = tuple(marker for path in paths for marker in retire_markers(path))
+    updated, removed = remove_hook_entries(text, markers)
+    updated, pruned, warnings = prune_retired_hook_excludes(updated, paths)
+    return updated, removed, pruned, warnings
+
+
 def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
-    """删除块内命中 markers 的 pre-commit 钩子条目（含所属缩进块）。"""
+    """删除块内命中 markers 的 pre-commit 钩子条目（含所属缩进块）。
+
+    `exclude:` 行不参与匹配：排除清单里的旧路径由 `prune_retired_hook_excludes`
+    就地剪除分支，不能因此删掉整条钩子。
+    """
     lines = text.split("\n")
     kept: list[str] = []
     removed = 0
@@ -716,7 +761,10 @@ def remove_hook_entries(text: str, markers: tuple[str, ...]) -> tuple[str, int]:
                     break
                 block.append(nxt)
                 index += 1
-            if not any(marker in "\n".join(block) for marker in markers):
+            body = "\n".join(
+                item for item in block if not _HOOK_EXCLUDE_RE.match(item)
+            )
+            if not any(marker in body for marker in markers):
                 kept.extend(block)
             else:
                 removed += 1
@@ -731,21 +779,16 @@ def sync_repo(root: str | Path) -> list[str]:
 
     先按清单 `[[retire]]` 删除同源存量脚本并移除引用钩子（ADR-0007），再刷新受管
     内容，并只校正受管排除清单（ADR-0011）。骨架文档与受管块之外的正文不改；
-    `canonwrit.toml`（旧名 `governance.toml` 兼容读取）不改，仅当仓内只有旧名时
-    输出迁移提示；受管标记就地迁移为新命名空间（ADR-0026）。仅把新增受管文档
-    补入 `end-of-file-fixer` 的 exclude，保证 `contract_pack` 的逐字比对前提。
-    收尾读写 `.governance-syncstate.json` 内容基线并附带差异行（ADR-0025），
-    差异供负责人汇报、语义由执行会话补述。
+    `canonwrit.toml` 不改；受管宿主或章节仍含旧命名空间标记时直接报错，不自动
+    重复追加块（ADR-0026 阶段三）。仅把新增受管文档补入 `end-of-file-fixer` 的
+    exclude，保证 `contract_pack` 的逐字比对前提。收尾读写
+    `.governance-syncstate.json` 内容基线并附带差异行（ADR-0025），差异供负责人
+    汇报、语义由执行会话补述。
     """
     root = Path(root)
     if config_path(root) is None:
         raise RuntimeError("未初始化：先运行 canonwrit init --repo <目标仓>")
     actions: list[str] = []
-    if uses_legacy_config_only(root):
-        actions.append(
-            "检测到仅存在旧配置名 governance.toml；建议 owner 将其重命名为 "
-            "canonwrit.toml（平台不改写 owner 维护的配置）"
-        )
     baseline = syncstate.read_baseline(root)
     language = load_config(root).language
     actions.extend(retire_superseded(root))
@@ -946,6 +989,77 @@ def _escape_path(entry: str) -> str:
     return re.escape(entry).replace(r"\-", "-")
 
 
+def _branch_references(branch: str, targets: dict[str, str]) -> bool:
+    """分支是否以某个退役路径开头且仍能匹配该路径。
+
+    只覆盖「是旧路径的写法变体」的情形：`governance-toml.md.bak` 不是旧路径，
+    `docs/contracts/.*` 这类宽泛写法也不是，都不提示。
+    """
+    normalized = branch.replace("\\", "")
+    for path in targets:
+        if not normalized.startswith(path):
+            continue
+        try:
+            if re.search(branch, path):
+                return True
+        except re.error:
+            continue
+    return False
+
+
+def prune_retired_hook_excludes(
+    text: str, paths: tuple[str, ...] | list[str]
+) -> tuple[str, list[str], list[str]]:
+    """从钩子 exclude 正则中剪除已退役路径的分支。
+
+    只剪除与退役路径完全相等的分支（字面写法或正则转义写法），其余分支原样保留；
+    整行只剩退役分支时删除该行。分支边界无法安全判定时原样保留并给出提示，交由人工
+    处理（ADR-0007、ADR-0011）。
+
+    返回 (新文本, 剪除的退役路径, 未清理提示)。
+    """
+    targets = {path.replace("\\", ""): path for path in paths}
+    markers = [marker for path in paths for marker in retire_markers(path)]
+    if not targets:
+        return text, [], []
+    lines = text.split("\n")
+    out: list[str] = []
+    pruned: list[str] = []
+    warnings: list[str] = []
+    for line in lines:
+        match = _HOOK_EXCLUDE_RE.match(line)
+        if not match:
+            out.append(line)
+            continue
+        indent, value = match.groups()
+        quote, body = _split_quotes(value.strip())
+        parts = _wrapped_alternatives(body)
+        wrapped = parts is not None
+        if parts is None:
+            parts = _split_top_level(body)
+        if parts is None:
+            if any(marker in body for marker in markers):
+                warnings.append(f"exclude 格式无法安全解析：{value.strip()}")
+            out.append(line)
+            continue
+        kept = [item for item in parts if item.replace("\\", "") not in targets]
+        if len(kept) == len(parts):
+            if any(_branch_references(item, targets) for item in parts):
+                warnings.append(f"exclude 含退役路径但不是独立分支：{value.strip()}")
+            out.append(line)
+            continue
+        for item in parts:
+            key = item.replace("\\", "")
+            if key in targets and targets[key] not in pruned:
+                pruned.append(targets[key])
+        if not kept:
+            continue
+        joined = "|".join(kept)
+        rendered = f"^({joined})$" if wrapped else joined
+        out.append(f"{indent}exclude: {quote}{rendered}{quote}")
+    return "\n".join(out), pruned, warnings
+
+
 def _sync_eof_exclude(root: Path) -> list[str]:
     path = root / scaffold.PRE_COMMIT_FILE
     if not path.exists():
@@ -1010,7 +1124,7 @@ def _migrate_legacy_review(root: Path, config: Config, actions: list[str]) -> No
         return
     try:
         text = _read_text(legacy)
-        span = find_block(text, LEGACY_REVIEW_TOPIC)
+        span = find_block(text, LEGACY_REVIEW_TOPIC, namespace=RETIRED_MARKER_NAMESPACE)
     except (OSError, UnicodeError, ValueError):
         actions.append(
             f"{LEGACY_REVIEW_DOC} 无法安全迁移；请手动处理后删除旧文件"

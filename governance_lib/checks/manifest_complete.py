@@ -14,11 +14,9 @@ from pathlib import Path
 from .. import pack, scaffold
 from ..context import CheckContext
 
-# 受管标记双识别（ADR-0026 阶段二）：新名与旧名都算已登记，迁移窗口内不误报。
-BLOCK_RE = re.compile(r"<!-- (?:canonwrit|governance):([a-z0-9:-]+) begin -->")
-SECTION_RE = re.compile(
-    r"<!-- (?:canonwrit|governance):section:([a-z0-9-]+) begin -->"
-)
+# 受管标记只识别新命名空间（ADR-0026 阶段三）：旧名视为普通正文，不算已登记。
+BLOCK_RE = re.compile(r"<!-- canonwrit:([a-z0-9:-]+) begin -->")
+SECTION_RE = re.compile(r"<!-- canonwrit:section:([a-z0-9-]+) begin -->")
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:
@@ -114,7 +112,11 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
 
 
 def _check_retires(manifest, root: Path, failures: list[str]) -> None:
-    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0007）。"""
+    """退役迁移台账：登记路径与引用它的钩子都不得残留（ADR-0007）。
+
+    钩子残留按「sync 是否还会改动它」判定：非 exclude 字段的引用会让整条钩子被
+    删除，exclude 里的引用会让对应分支被剪除；两者都算未清理的残留。
+    """
     if not manifest.retires:
         return
     for spec in manifest.retires:
@@ -132,9 +134,12 @@ def _check_retires(manifest, root: Path, failures: list[str]) -> None:
         failures.append(f"{pack.RETIRE_HOOK_FILE} 无法读取")
         return
     for spec in manifest.retires:
-        if spec.path in text:
+        markers = pack.retire_markers(spec.path)
+        _, removed = pack.remove_hook_entries(text, markers)
+        _, pruned, _ = pack.prune_retired_hook_excludes(text, (spec.path,))
+        if removed or pruned:
             failures.append(
-                f"{pack.RETIRE_HOOK_FILE} 仍引用已退役脚本 {spec.path}；"
+                f"{pack.RETIRE_HOOK_FILE} 仍引用已退役内容 {spec.path}；"
                 "运行 canonwrit sync 清理"
             )
 

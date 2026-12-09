@@ -25,7 +25,7 @@ ADR-0004 裁决：`init` 要对空仓库一次搭出能通过 `verify` 的治理
 
 1. `governance.toml`（沿用 ADR-0003 规则；示例中 `business_timezone` 留空）。
 2. 最小文档集：
-   - `docs/decisions/readme.md`（含触发清单、裁决流程、ADR-0001 索引行与元数据）
+   - `docs/decisions/README.md`（含触发清单、裁决流程、ADR-0001 索引行与元数据）
    - `docs/decisions/adr-0001-governance-baseline.md`（状态 accepted）
    - `docs/guides/development.md`（含「适用范围/不负责」元数据）
    - `docs/tech/architecture.md`（含元数据）

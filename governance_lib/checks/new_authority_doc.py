@@ -11,7 +11,7 @@
 无 HEAD 提交的仓无法判定基线，跳过。
 
 豁免（非权威文档的记录型文件）：`docs/changelog.md`、`docs/plans/`、
-`docs/decisions/`（ADR 与索引）、各目录 `readme.md` 索引。
+`docs/decisions/`（ADR 与索引）、各目录 `README.md` 索引。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from ..context import CheckContext
 
 BOUNDARY_LABELS = ("适用范围", "Scope")
 EXEMPT_PREFIXES = ("docs/plans/", "docs/decisions/", "docs/changelog.md")
-EXEMPT_NAMES = ("readme.md", "AGENTS.md", "CLAUDE.md")
+EXEMPT_NAMES = ("README.md", "AGENTS.md", "CLAUDE.md")
 
 
 def run(ctx: CheckContext, failures: list[str]) -> None:

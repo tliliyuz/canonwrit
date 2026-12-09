@@ -84,7 +84,7 @@ The following forms do not hold in any mode; review handles them per [SDD](sdd.m
 
 - A consumer repository registers in the architecture baseline of `docs/tech/architecture.md`: **the chosen mode, the criteria answers (one conclusion per §3 dimension), and the rationale**; when multiple processes use different modes, register per process.
 - This registration is the owner's semantic arbitration, not mechanically checked by the platform; the checker does not judge "whether the choice is right".
-- Switching modes midway runs the ADR process per each repository's [decision index](../decisions/readme.md) and updates the registration in the baseline in sync.
+- Switching modes midway runs the ADR process per each repository's [decision index](../decisions/README.md) and updates the registration in the baseline in sync.
 
 ## 6. Change governance
 

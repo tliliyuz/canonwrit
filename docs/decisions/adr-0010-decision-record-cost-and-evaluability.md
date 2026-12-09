@@ -34,7 +34,7 @@ sdp-tag 的提炼（`架构决策先落地后补测量`）暴露了后果：决�
 
 ## 影响
 
-- `docs/decisions/readme.md`：新增「记录结构」小节与索引行。
+- `docs/decisions/README.md`：新增「记录结构」小节与索引行。
 - `governance_lib/scaffold.py`：`DECISIONS_INDEX` 与 `ADR_0001` 骨架模板同步四栏。
 - `docs/guides/sdd.md` §5：大档说明 ADR 必须含四栏，结构性改动附测量口径。
 - 存量 ADR 不回填；新 ADR 自本决策起遵循。

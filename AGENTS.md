@@ -38,7 +38,7 @@ canonwrit 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，受管块
 | 主题 | 唯一权威来源 |
 |---|---|
 | 系统拓扑、组件职责与关键机制 | `docs/tech/architecture.md` |
-| 对外契约 | `docs/contracts/`（`readme.md` 为索引） |
+| 对外契约 | `docs/contracts/`（`README.md` 为索引） |
 | 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/sdd.md` |
 | 架构基线与最小实现的最小边界 | `docs/guides/architecture-baseline.md` |
 | 架构分层模式：可选模式、选型判据与声明方式 | `docs/guides/architecture-layering.md` |
@@ -52,8 +52,8 @@ canonwrit 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，受管块
 | 文档标题、编号、模板与冗余边界 | `docs/guides/document-format.md` |
 | 文档归属、冲突裁决、事实状态与入口镜像 | `docs/guides/document-governance.md` |
 | 时间与时区：存储、解析、展示与业务时区 | `docs/tech/time-conventions.md` |
-| 跨批次实施计划与变更规格（非长期真源，只引用真源） | `docs/plans/readme.md`（索引；具体规格 `spec/`） |
-| 重要架构决策 | `docs/decisions/readme.md`（治理规则与索引；具体决策 `adr-NNNN-*.md`） |
+| 跨批次实施计划与变更规格（非长期真源，只引用真源） | `docs/plans/README.md`（索引；具体规格 `spec/`） |
+| 重要架构决策 | `docs/decisions/README.md`（治理规则与索引；具体决策 `adr-NNNN-*.md`） |
 | 行为变更记录（按日期追加） | `docs/changelog.md` |
 
 文档冲突或实现领先于规范时，不自行选择方便实现的一方：先输出裁决候选并取得负责人有效裁决。
@@ -68,4 +68,4 @@ canonwrit 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，受管块
 - 汇报本仓改动固定两层：根治层（机制与规则变更、消除的产生机制）与消费层待做（存量仓落实项与触发时机，如「下次 sync」）；缺层显式写「无」。
 - 每次对消费仓执行 `sync` 后，逐仓汇报相对该仓上一次 `sync` 的受管内容差异：以 `sync` 输出的「相对上次 sync」差异行为底稿（内容基线见 [ADR-0025](docs/decisions/adr-0025-sync-content-baseline.md)），语义说明（对应哪个 ADR、如何裁决）按差异行补述；不得以平台版本号代替逐仓差异，避免各仓起点不一致时漏报。
 - 检查器只自动化可机械裁决的边界，不用正则替代负责人对产品语义的裁决。
-- 搬运清单：[`policy/manifest.toml`](policy/manifest.toml)；平台架构：[docs/tech/architecture.md](docs/tech/architecture.md)；接入方式：[readme.md](readme.md)。
+- 搬运清单：[`policy/manifest.toml`](policy/manifest.toml)；平台架构：[docs/tech/architecture.md](docs/tech/architecture.md)；接入方式：[README.md](README.md)。

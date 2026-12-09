@@ -64,5 +64,5 @@ The following forms are not minimal implementations and must not be delivered as
 
 ## 6. Change governance
 
-- Changes to the architecture baseline run the ADR check per each repository's [decision index](../decisions/readme.md); changing the system boundary, storage, or external contracts requires arbitration before changing the baseline.
+- Changes to the architecture baseline run the ADR check per each repository's [decision index](../decisions/README.md); changing the system boundary, storage, or external contracts requires arbitration before changing the baseline.
 - This document is distributed by the governance platform; changes to shared requirements go through the platform repository's `policy/` and manifest, not direct edits in consumer repositories.

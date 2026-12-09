@@ -5,7 +5,7 @@
 | 主题 | 唯一权威来源 |
 |---|---|
 | 系统拓扑、组件职责与关键机制 | `docs/tech/architecture.md` |
-| 对外契约 | `docs/contracts/`（`readme.md` 为索引） |
+| 对外契约 | `docs/contracts/`（`README.md` 为索引） |
 | 规范驱动开发：ADR 检查、规格、验收测试与最小实现 | `docs/guides/sdd.md` |
 | 架构基线与最小实现的最小边界 | `docs/guides/architecture-baseline.md` |
 | 架构分层模式：可选模式、选型判据与声明方式 | `docs/guides/architecture-layering.md` |
@@ -19,8 +19,8 @@
 | 文档标题、编号、模板与冗余边界 | `docs/guides/document-format.md` |
 | 文档归属、冲突裁决、事实状态与入口镜像 | `docs/guides/document-governance.md` |
 | 时间与时区：存储、解析、展示与业务时区 | `docs/tech/time-conventions.md` |
-| 跨批次实施计划与变更规格（非长期真源，只引用真源） | `docs/plans/readme.md`（索引；具体规格 `spec/`） |
-| 重要架构决策 | `docs/decisions/readme.md`（治理规则与索引；具体决策 `adr-NNNN-*.md`） |
+| 跨批次实施计划与变更规格（非长期真源，只引用真源） | `docs/plans/README.md`（索引；具体规格 `spec/`） |
+| 重要架构决策 | `docs/decisions/README.md`（治理规则与索引；具体决策 `adr-NNNN-*.md`） |
 | 行为变更记录（按日期追加） | `docs/changelog.md` |
 
 <!-- canonwrit:doc-matrix:owner -->

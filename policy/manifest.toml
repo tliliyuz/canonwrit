@@ -132,25 +132,25 @@ topics = ["review-common", "doc-review"]
 # --- C 类：init 一次性骨架 -------------------------------------------------
 
 [[scaffold]]
-path = "docs/readme.md"
+path = "docs/README.md"
 
 [[scaffold]]
-path = "docs/contracts/readme.md"
+path = "docs/contracts/README.md"
 
 [[scaffold]]
-path = "docs/guides/readme.md"
+path = "docs/guides/README.md"
 
 [[scaffold]]
-path = "docs/plans/readme.md"
+path = "docs/plans/README.md"
 
 [[scaffold]]
 path = "docs/plans/roadmap.md"
 
 [[scaffold]]
-path = "docs/tech/readme.md"
+path = "docs/tech/README.md"
 
 [[scaffold]]
-path = "docs/decisions/readme.md"
+path = "docs/decisions/README.md"
 
 [[scaffold]]
 path = "docs/decisions/adr-0001-governance-baseline.md"

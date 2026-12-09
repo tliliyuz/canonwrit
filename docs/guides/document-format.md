@@ -5,7 +5,7 @@
 
 本文件只定义文档的结构、编号、表达与冗余边界。事实归属与维护流程由
 [DOCUMENT_GOVERNANCE](document-governance.md) 定义，架构取舍由
-[决策索引](../decisions/readme.md) 定义。
+[决策索引](../decisions/README.md) 定义。
 
 ## 1. 通用格式
 
@@ -56,8 +56,8 @@
 
 ### 1.5 文件命名
 
-- Markdown 文件名和 `.md` 扩展名使用小写；单词之间用连字符，不用空格或下划线。文件名由 ASCII 小写字母、数字和分隔符组成；点可分隔语言后缀，如 `readme.en.md`。
-- 只豁免仓库根的 `AGENTS.md` 与 `CLAUDE.md`。目录索引使用 `readme.md`，变更记录使用 `changelog.md`，架构决策文件使用 `adr-NNNN-<主题>.md`。
+- Markdown 文件名和 `.md` 扩展名使用小写；单词之间用连字符，不用空格或下划线。文件名由 ASCII 小写字母、数字和分隔符组成；点可分隔语言后缀，如 `release-notes.en.md`。
+- 只豁免仓库根的 `AGENTS.md`、`CLAUDE.md` 与 `README.md`；根 README 的语言变体写作 `README.en.md`。各目录索引统一使用大写 `README.md`，不得写成小写 `readme.md`。变更记录使用 `changelog.md`，架构决策文件使用 `adr-NNNN-<主题>.md`。
 - H1 英文标识与正文中的 `ADR-NNNN` 编号保持原样；路径大小写不改变内容标识。
 - 检查按 Git 记录的路径拼写裁决；内容检查的排除项不豁免命名。暂存检查只校验本次提交的路径，终验校验全仓可见文件。
 
@@ -155,7 +155,7 @@
 
 目录 README 只写「本目录职责、文件索引、阅读顺序」。平台标准目录 `docs/`、
 `docs/contracts/`、`docs/guides/`、`docs/plans/`、`docs/tech/`、`docs/decisions/`
-含 Markdown 文件时必须提供 readme.md，由 `document_format` 检查存在性；各仓自建目录
+含 Markdown 文件时必须提供 `README.md`，由 `document_format` 检查存在性；各仓自建目录
 与 `ROADMAP` 不在此列。
 
 ### 3.4 变更记录

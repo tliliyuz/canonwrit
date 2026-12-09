@@ -1,6 +1,6 @@
 # canonwrit
 
-**简体中文** · [English](readme.en.md)
+**简体中文** · [English](README.en.md)
 
 **canonwrit**（canon + writ）是一套面向多仓库团队的开发治理工具：把开发规范、文档标准与自动化检查集中在一个平台仓库维护，一条命令分发到每个业务仓库。所有仓库遵循同一套规则，各仓库只声明自己的差异。
 
@@ -82,6 +82,6 @@ tests/            验收测试
 - [架构说明](docs/tech/architecture.md)：分层、组件职责与钩子模型
 - [配置契约](docs/contracts/canonwrit-toml.md)：`canonwrit.toml` 全部键的语义与默认值
 - [开发指南](docs/guides/development.md)：平台自身的开发环境与验证矩阵
-- [决策记录](docs/decisions/readme.md)：重要取舍的 ADR 索引
+- [决策记录](docs/decisions/README.md)：重要取舍的 ADR 索引
 - [变更记录](docs/changelog.md)
-- [文档中心](docs/readme.md)：全部文档的索引与阅读顺序
+- [文档中心](docs/README.md)：全部文档的索引与阅读顺序

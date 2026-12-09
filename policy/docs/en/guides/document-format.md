@@ -5,7 +5,7 @@
 | Scope | The structure, numbering, expression, and redundancy boundary of Markdown documents in the repository |
 | Out of scope | Fact ownership, conflict arbitration, and ADR trigger conditions; see DOCUMENT_GOVERNANCE and the decision index |
 
-This document defines only the structure, numbering, expression, and redundancy boundary of documents. Fact ownership and maintenance flow are defined by [DOCUMENT_GOVERNANCE](document-governance.md), and architecture trade-offs are defined by the [decision index](../decisions/readme.md).
+This document defines only the structure, numbering, expression, and redundancy boundary of documents. Fact ownership and maintenance flow are defined by [DOCUMENT_GOVERNANCE](document-governance.md), and architecture trade-offs are defined by the [decision index](../decisions/README.md).
 
 ## 1. General format
 
@@ -45,8 +45,8 @@ This document defines only the structure, numbering, expression, and redundancy 
 
 ### 1.5 File names
 
-- Use lowercase for Markdown file names and the `.md` extension. Separate words with hyphens, not spaces or underscores. Use lowercase ASCII letters, digits, and separators; dots may separate a language suffix, as in `readme.en.md`.
-- Only the repository-root `AGENTS.md` and `CLAUDE.md` are exempt. Use `readme.md` for directory indexes, `changelog.md` for the change log, and `adr-NNNN-<topic>.md` for architecture decision records.
+- Use lowercase for Markdown file names and the `.md` extension. Separate words with hyphens, not spaces or underscores. Use lowercase ASCII letters, digits, and separators; dots may separate a language suffix, as in `release-notes.en.md`.
+- Only the repository-root `AGENTS.md`, `CLAUDE.md`, and `README.md` are exempt; a root README language variant is written `README.en.md`. Use uppercase `README.md` for directory indexes, never lowercase `readme.md`. Use `changelog.md` for the change log, and `adr-NNNN-<topic>.md` for architecture decision records.
 - Keep H1 identifiers and `ADR-NNNN` identifiers in prose unchanged; path casing does not change content identifiers.
 - Check the spelling recorded by Git. Content-check exclusions do not exempt file names. Staged checks cover only the staged paths, while full verification covers repository-visible files.
 
@@ -139,7 +139,7 @@ Expression boundary of the root README:
 - Do not write maintainer-perspective content such as internal progress, batch scheduling, or migration phases; these go only into the change log and decision records.
 - Do not copy specification bodies, ADR bodies, or complete environment guides; give only summaries and links.
 
-A directory README writes only "this directory's responsibility, file index, reading order". When the platform standard directories `docs/`, `docs/contracts/`, `docs/guides/`, `docs/plans/`, `docs/tech/`, `docs/decisions/` contain Markdown files, they must provide a readme.md whose existence is checked by `document_format`; repository-custom directories and `ROADMAP` are not included.
+A directory README writes only "this directory's responsibility, file index, reading order". When the platform standard directories `docs/`, `docs/contracts/`, `docs/guides/`, `docs/plans/`, `docs/tech/`, `docs/decisions/` contain Markdown files, they must provide a `README.md` whose existence is checked by `document_format`; repository-custom directories and `ROADMAP` are not included.
 
 ### 3.4 Change log
 

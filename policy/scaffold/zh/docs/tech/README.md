@@ -14,4 +14,4 @@
 先读 [architecture](architecture.md) 看整体；涉及时间的存储、解析与展示时读
 [TIME_CONVENTIONS](time-conventions.md)，涉及环境键与失败语义时读
 [ENVIRONMENT](environment.md)，涉及密钥等敏感值时读
-[ENVIRONMENT_CONVENTIONS](environment-conventions.md)；决策由来见 [`../decisions/`](../decisions/readme.md)。
+[ENVIRONMENT_CONVENTIONS](environment-conventions.md)；决策由来见 [`../decisions/`](../decisions/README.md)。

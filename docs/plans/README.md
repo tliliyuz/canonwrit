@@ -1,10 +1,10 @@
 # 变更规格与实施计划（plans/）
 
 本目录记录**跨批次实施计划**：所有变更规格都在 `spec/` 子目录，按日期或编号命名；P0–P6 已迁入 `spec/`。它不是长期真源：变更的长期结论要
-沉淀进 [`contracts/`](../contracts/readme.md)、[`guides/`](../guides/readme.md) 与
-[`tech/`](../tech/readme.md)，实施历史进 [`changelog.md`](../changelog.md) 与
-[`decisions/`](../decisions/readme.md)。平台自身的 P 计划不随 `init` 下发；本目录的
-[`readme.md`](readme.md) 与 [`roadmap.md`](roadmap.md) 是 init 骨架，会下发到新仓。
+沉淀进 [`contracts/`](../contracts/README.md)、[`guides/`](../guides/README.md) 与
+[`tech/`](../tech/README.md)，实施历史进 [`changelog.md`](../changelog.md) 与
+[`decisions/`](../decisions/README.md)。平台自身的 P 计划不随 `init` 下发；本目录的
+[`README.md`](README.md) 与 [`roadmap.md`](roadmap.md) 是 init 骨架，会下发到新仓。
 
 | 文档 | 主题 | 状态 |
 |---|---|---|

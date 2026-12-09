@@ -13,7 +13,7 @@ authority_docs = [
     "docs/guides/development.md",
     "docs/guides/worktree.md",
     "docs/contracts/canonwrit-toml.md",
-    "docs/decisions/readme.md",
+    "docs/decisions/README.md",
 ]
 history_docs = ["docs/changelog.md"]
 
@@ -53,7 +53,7 @@ patterns = ["governance.py", "governance_lib/", "packs/"]
 
 [[atomic.layer]]
 name = "docs"
-patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "readme.md"]
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
 
 [[atomic.layer]]
 name = "tests"

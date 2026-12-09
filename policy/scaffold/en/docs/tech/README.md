@@ -14,4 +14,4 @@ This directory defines this repository's **technical architecture, time, and env
 Read [architecture](architecture.md) first for the overall picture; for time storage, parsing, and display read
 [TIME_CONVENTIONS](time-conventions.md), for environment keys and failure semantics read
 [ENVIRONMENT](environment.md), and for sensitive values such as secrets read
-[ENVIRONMENT_CONVENTIONS](environment-conventions.md); for the rationale behind decisions see [`../decisions/`](../decisions/readme.md).
+[ENVIRONMENT_CONVENTIONS](environment-conventions.md); for the rationale behind decisions see [`../decisions/`](../decisions/README.md).

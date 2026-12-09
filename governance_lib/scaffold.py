@@ -224,17 +224,17 @@ DOCS_INDEX = """\
 
 | 目录或文件 | 职责 | 内容规则 |
 |---|---|---|
-| [`contracts/`](contracts/readme.md) | 对外契约 | 本仓依赖的平台契约与接口口径 |
-| [`decisions/`](decisions/readme.md) | 架构决策记录 | 重要选择的替代方案与后果；不能代替当前规范 |
-| [`guides/`](guides/readme.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
-| [`plans/`](plans/readme.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
-| [`tech/`](tech/readme.md) | 技术架构 | 分层、组件职责与时间口径 |
+| [`contracts/`](contracts/README.md) | 对外契约 | 本仓依赖的平台契约与接口口径 |
+| [`decisions/`](decisions/README.md) | 架构决策记录 | 重要选择的替代方案与后果；不能代替当前规范 |
+| [`guides/`](guides/README.md) | 操作指南与通用标准 | SDD、文档格式、文档治理、开发指南 |
+| [`plans/`](plans/README.md) | 实施计划 | 跨批次实施计划；不代表长期真源 |
+| [`tech/`](tech/README.md) | 技术架构 | 分层、组件职责与时间口径 |
 | [`changelog.md`](changelog.md) | 变更记录 | 只记录已发生的可审查行为变更与实际验证 |
 
 ## 阅读顺序
 
-查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/readme.md)；
-执行开发与文档变更按 [`guides/`](guides/readme.md)；判断某项功能是否已实现以
+查系统约束先读 [`tech/architecture.md`](tech/architecture.md) 与 [`contracts/`](contracts/README.md)；
+执行开发与文档变更按 [`guides/`](guides/README.md)；判断某项功能是否已实现以
 [`changelog.md`](changelog.md) 为准。
 """
 
@@ -258,7 +258,7 @@ GUIDES_INDEX = """\
 # 操作指南（guides/）
 
 本目录说明如何执行开发、文档变更与治理校验，定义「怎么做」，不定义系统行为或对外契约。
-行为与契约以 [`contracts/`](../contracts/readme.md) 与 [`tech/`](../tech/readme.md) 为准。
+行为与契约以 [`contracts/`](../contracts/README.md) 与 [`tech/`](../tech/README.md) 为准。
 
 | 主题 | 指南 | 覆盖范围 |
 |---|---|---|
@@ -315,7 +315,7 @@ TECH_INDEX = """\
 先读 [architecture](architecture.md) 看整体；涉及时间的存储、解析与展示时读
 [TIME_CONVENTIONS](time-conventions.md)，涉及环境键与失败语义时读
 [ENVIRONMENT](environment.md)，涉及密钥等敏感值时读
-[ENVIRONMENT_CONVENTIONS](environment-conventions.md)；决策由来见 [`../decisions/`](../decisions/readme.md)。
+[ENVIRONMENT_CONVENTIONS](environment-conventions.md)；决策由来见 [`../decisions/`](../decisions/README.md)。
 """
 
 ROADMAP_TEMPLATE = """# 理想排期
@@ -379,13 +379,13 @@ ROBUSTNESS_ACCEPTANCE = """\
 """
 
 TEMPLATES: dict[str, str] = {
-    "docs/readme.md": DOCS_INDEX,
-    "docs/contracts/readme.md": CONTRACTS_INDEX,
-    "docs/guides/readme.md": GUIDES_INDEX,
-    "docs/plans/readme.md": PLANS_INDEX,
+    "docs/README.md": DOCS_INDEX,
+    "docs/contracts/README.md": CONTRACTS_INDEX,
+    "docs/guides/README.md": GUIDES_INDEX,
+    "docs/plans/README.md": PLANS_INDEX,
     "docs/plans/roadmap.md": ROADMAP_TEMPLATE,
-    "docs/tech/readme.md": TECH_INDEX,
-    "docs/decisions/readme.md": DECISIONS_INDEX,
+    "docs/tech/README.md": TECH_INDEX,
+    "docs/decisions/README.md": DECISIONS_INDEX,
     "docs/decisions/adr-0001-governance-baseline.md": ADR_0001,
     "docs/guides/development.md": DEVELOPMENT,
     "docs/tech/architecture.md": ARCHITECTURE,

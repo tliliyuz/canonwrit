@@ -127,7 +127,7 @@ The same applies to ADRs: name which ADR to create or revise, or that it is exem
 - A non-authoritative projection keeps at most one summary paragraph or three summary items, then links the authoritative source.
 - Historical process enters only ADRs or the change log; the current specification keeps no per-round discussion or temporary state.
 - A complete list, matrix, schema, or state machine is maintained in only one copy; a second copy found must be converged on the spot.
-- Do not add an authoritative document without owner approval; before adding one, explain the responsibility boundary and its receiving relationship with existing documents. An ADR's design approval does not replace this approval; the two are confirmed separately.
+- Do not add an authoritative document without owner approval; before adding one, explain the responsibility boundary and its receiving relationship with existing documents. An ADR's design approval does not replace this approval; the two are confirmed separately. Registering `authority_docs` in `canonwrit.toml` is the mechanical landing point for approval (that file belongs to the owner); the `new_authority_doc` check reports a new document that carries "Scope" metadata without registration.
 - The entry file keeps only hard constraints and indexes; long exposition goes into authoritative documents under `docs/`. The total entry lines and the repository-specific block lines are enforced by the `entry_budget` check.
 
 ### 7.2 Authoritative document derivation loop

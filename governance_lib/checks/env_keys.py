@@ -7,6 +7,11 @@
   `env_scan_exclude` 追加目录前缀豁免；
 - 本机 `.env` 存在时，其键集须覆盖 `.env.example` 声明的全部键，值可为空但键行
   必须存在；`.env` 不存在（新克隆或 CI）时跳过本地侧。
+- 死键层：登记的键必须有读取方——源码字面读取、动态拼接前缀或 `env_scan_exclude`
+  豁免目录（如运维脚本）中任一出现即可；全无出现视为死键报错。
+- 单权威层：环境键清单只在 `environment.md` 维护一份；其他 Markdown 重复枚举
+  （已声明键 ≥3 个）报错。豁免：`environment.md` 本身、`environment-conventions.md`、
+  `docs/plans/`、`docs/decisions/`、`docs/changelog.md`。
 - `.env.example` 与 `environment.md` 都不存在时视为该仓没有环境变量面，跳过；
   骨架已建但未登记键且 `.env.example` 不存在时同样跳过。
 """
@@ -70,6 +75,89 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         env_keys,
         failures,
     )
+
+    _check_dead_keys(ctx, env_keys, failures)
+    _check_doc_duplication(ctx, env_keys, failures)
+
+
+def _check_dead_keys(ctx: CheckContext, declared: set[str], failures: list[str]) -> None:
+    """死键层：登记的键必须在源码（含豁免目录）有字面或前缀出现。"""
+    if not declared:
+        return
+    exempt = (
+        tuple(ctx.config.excluded_prefixes)
+        + DEFAULT_SCAN_EXCLUDES
+        + tuple(ctx.config.env_scan_exclude)
+    )
+    source_globs = tuple(SOURCE_GLOBS)
+
+    def is_source(relative: str) -> bool:
+        return any(fnmatch.fnmatch(relative, glob) for glob in source_globs)
+
+    all_files = ctx.repo.files()
+    scan_files = [f for f in all_files if not f.startswith(exempt) and is_source(f)]
+    # 豁免目录（如运维脚本）不限扩展名：shell、PowerShell 等同样视为读取方。
+    exempt_files = [f for f in all_files if f.startswith(exempt)]
+    texts: list[str] = []
+    for relative in scan_files + exempt_files:
+        text = ctx.repo.read(relative)
+        if text is not None:
+            texts.append(text)
+    if not texts:
+        return
+    for key in sorted(declared):
+        if any(_key_referenced(key, text) for text in texts):
+            continue
+        failures.append(
+            f"{ctx.config.env_example} 的 {key} 在源码与豁免目录中均无读取方；"
+            "死键应从键清单移除，动态拼接读取的键确认前缀出现在源码"
+        )
+
+
+def _key_referenced(key: str, text: str) -> bool:
+    """字面出现或动态拼接前缀（逐级去掉尾部下划线段）出现。"""
+    if key in text:
+        return True
+    parts = key.rsplit("_", 1)
+    while len(parts) == 2:
+        prefix = parts[0]
+        if len(prefix) < 4:
+            break
+        if prefix in text:
+            return True
+        parts = prefix.rsplit("_", 1)
+    return False
+
+
+def _check_doc_duplication(ctx: CheckContext, declared: set[str], failures: list[str]) -> None:
+    """单权威层：其他 Markdown 枚举已声明键达到阈值时报重复列举。"""
+    if not declared:
+        return
+    config = ctx.config
+    doc_prefix = str(Path(config.environment_doc).as_posix())
+    conventions_prefix = "docs/tech/environment-conventions"
+    exempt_prefixes = (
+        doc_prefix,
+        conventions_prefix,
+        "docs/plans/",
+        "docs/decisions/",
+        "docs/changelog.md",
+        ".claude/",
+        "AGENTS.md",
+        "CLAUDE.md",
+    ) + tuple(config.excluded_prefixes)
+    for relative in ctx.repo.markdown_files(config.excluded_prefixes):
+        if relative.startswith(exempt_prefixes):
+            continue
+        text = ctx.repo.read(relative)
+        if text is None:
+            continue
+        found = {key for key in declared if f"`{key}`" in text}
+        if len(found) >= 3:
+            failures.append(
+                f"{relative} 枚举了 {len(found)} 个环境键（{', '.join(sorted(found)[:3])} 等）；"
+                f"键清单只在 {config.environment_doc} 维护一份，请改为交叉引用"
+            )
 
 
 def _check_source_reads(ctx: CheckContext, failures: list[str]) -> None:

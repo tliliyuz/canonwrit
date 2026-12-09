@@ -43,7 +43,7 @@ The platform-side `policy/manifest.toml` is the single manifest of distributed c
 | `[repo] pack` | string | `python-service` | Selects the L1 technology pack |
 | `excluded_prefixes` | string array | `[]` | Directory prefixes excluded from document structure checks |
 | `numbered_docs` | string array | `[]` | Documents whose H2 must use continuous integer numbering; section host documents are included automatically and need no registration |
-| `authority_docs` | string array | `[]` | Documents that must declare "Scope" and "Out of scope" before the body; must not point to `docs/plans/` (plans are not a long-term truth source) |
+| `authority_docs` | string array | `[]` | Documents that must declare "Scope" and "Out of scope" before the body; must not point to `docs/plans/` (plans are not a long-term truth source). A new document carrying "Scope" metadata without registration is reported by `new_authority_doc`; registering this key is the mechanical landing point of owner approval for a new document |
 | `[[doc_matrix]]` | table array | `[]` | This repository's authoritative document matrix rows (`topic` + `doc`); a file-type `doc` under `docs/` must also be registered in `authority_docs`, and `doc` must not point to `docs/plans/` |
 | `history_docs` | string array | `["docs/changelog.md"]` | Documents allowed to contain implementation dates and commit evidence |
 | `deprecated_docs` | string array | `[]` | Documents that must not receive new content |

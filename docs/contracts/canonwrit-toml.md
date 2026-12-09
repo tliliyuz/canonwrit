@@ -47,7 +47,7 @@
 | `[repo] pack` | 字符串 | `python-service` | 选择 L1 技术包 |
 | `excluded_prefixes` | 字符串数组 | `[]` | 不参与文档结构检查的目录前缀 |
 | `numbered_docs` | 字符串数组 | `[]` | H2 必须连续整数编号的文档；受管章节宿主文档自动纳入，无需登记 |
-| `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档；不得指向 `docs/plans/`（计划不是长期真源） |
+| `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档；不得指向 `docs/plans/`（计划不是长期真源）。新增文档带「适用范围」元数据却未登记时由 `new_authority_doc` 报错，登记本键即负责人批准新建的机械落点 |
 | `[[doc_matrix]]` | 表数组 | `[]` | 本仓权威文档矩阵行（`topic` + `doc`）；文件型 `doc` 位于 `docs/` 下时须同时登记 `authority_docs`，且 `doc` 不得指向 `docs/plans/` |
 | `history_docs` | 字符串数组 | `["docs/changelog.md"]` | 允许出现实施日期与提交证据的文档 |
 | `deprecated_docs` | 字符串数组 | `[]` | 不允许新增内容的文档 |

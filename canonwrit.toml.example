@@ -18,7 +18,7 @@ excluded_prefixes = [".claude/worktree/"]
 numbered_docs = []
 
 # 权威文档：需在正文前 40 行内声明「适用范围」与「不负责」
-authority_docs = ["docs/tech/architecture.md", "docs/tech/environment.md", "docs/guides/development.md", "docs/guides/worktree.md", "docs/decisions/readme.md"]
+authority_docs = ["docs/tech/architecture.md", "docs/tech/environment.md", "docs/guides/development.md", "docs/guides/worktree.md", "docs/decisions/README.md"]
 
 # 历史文档：允许出现实施日期、RED/GREEN 与提交证据
 history_docs = ["docs/changelog.md"]
@@ -98,7 +98,7 @@ patterns = ["tests/"]
 
 [[atomic.layer]]
 name = "docs"
-patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "readme.md"]
+patterns = ["docs/", "policy/", "*.md", "AGENTS.md", "CLAUDE.md", "README.md"]
 
 [[atomic.layer]]
 name = "ci"

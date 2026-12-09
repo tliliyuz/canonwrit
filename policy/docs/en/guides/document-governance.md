@@ -5,7 +5,7 @@
 | Scope | Document ownership, fact states, conflict arbitration, and document-change gates |
 | Out of scope | Markdown layout templates and ADR trigger conditions; they are in DOCUMENT_FORMAT and the decision index respectively |
 
-This document defines how to discover, own, arbitrate, settle, and verify product and engineering facts: which document a fact should enter, and what to do when implementation and specification conflict. Titles, numbering, templates, and redundancy boundaries are defined by [DOCUMENT_FORMAT](document-format.md), and whether an architecture trade-off needs an ADR is defined by the [decision index](../decisions/readme.md).
+This document defines how to discover, own, arbitrate, settle, and verify product and engineering facts: which document a fact should enter, and what to do when implementation and specification conflict. Titles, numbering, templates, and redundancy boundaries are defined by [DOCUMENT_FORMAT](document-format.md), and whether an architecture trade-off needs an ADR is defined by the [decision index](../decisions/README.md).
 
 Before any Markdown addition, modification, deletion, or move begins, you must read this guide and DOCUMENT_FORMAT in full. Like the ADR check, this action is a mandatory prerequisite gate and cannot be skipped on the grounds of "only changing one sentence", "only adding a link", or "pure documentation".
 

@@ -5,7 +5,7 @@ Before starting a task, read the documents that match the scope of change: when 
 | Topic | Single source of truth |
 |---|---|
 | System topology, component responsibilities, and key mechanisms | `docs/tech/architecture.md` |
-| External contracts | `docs/contracts/` (`readme.md` is the index) |
+| External contracts | `docs/contracts/` (`README.md` is the index) |
 | Specification-driven development: ADR checks, specs, acceptance tests, and minimal implementation | `docs/guides/sdd.md` |
 | Architecture baseline and the minimum boundary of a minimal implementation | `docs/guides/architecture-baseline.md` |
 | Architecture layering modes: options, selection criteria, and declaration | `docs/guides/architecture-layering.md` |
@@ -19,8 +19,8 @@ Before starting a task, read the documents that match the scope of change: when 
 | Document titles, numbering, templates, and redundancy boundaries | `docs/guides/document-format.md` |
 | Document ownership, conflict arbitration, fact states, and entry mirrors | `docs/guides/document-governance.md` |
 | Time and time zones: storage, parsing, display, and business timezone | `docs/tech/time-conventions.md` |
-| Cross-batch implementation plans and change specs (not a long-term truth source; only references truth sources) | `docs/plans/readme.md` (index; concrete specs under `spec/`) |
-| Important architecture decisions | `docs/decisions/readme.md` (governance rules and index; concrete decisions in `adr-NNNN-*.md`) |
+| Cross-batch implementation plans and change specs (not a long-term truth source; only references truth sources) | `docs/plans/README.md` (index; concrete specs under `spec/`) |
+| Important architecture decisions | `docs/decisions/README.md` (governance rules and index; concrete decisions in `adr-NNNN-*.md`) |
 | Behavior change log (appended by date) | `docs/changelog.md` |
 
 <!-- canonwrit:doc-matrix:owner -->

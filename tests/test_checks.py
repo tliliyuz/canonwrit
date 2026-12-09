@@ -559,11 +559,11 @@ class DocMatrixTest(BaseCase):
     def test_rendered_matrix_missing_target_fails(self) -> None:
         """入口渲染矩阵的每一行都必须落到实际文件或目录。"""
         repo = self.clean_repo()
-        (self.root / "docs" / "plans" / "readme.md").unlink()
+        (self.root / "docs" / "plans" / "README.md").unlink()
         failures = repo_check(repo, "doc_matrix")
         self.assertTrue(
             any(
-                "入口文档矩阵" in message and "docs/plans/readme.md" in message
+                "入口文档矩阵" in message and "docs/plans/README.md" in message
                 for message in failures
             ),
             failures,
@@ -571,14 +571,14 @@ class DocMatrixTest(BaseCase):
 
     def test_authority_docs_plans_entry_fails(self) -> None:
         """计划不是长期真源，不得登记为权威文档。"""
-        config = Config(authority_docs=("docs/plans/readme.md",))
+        config = Config(authority_docs=("docs/plans/README.md",))
         failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
         self.assertTrue(any("docs/plans/" in message for message in failures), failures)
 
     def test_doc_matrix_row_plans_entry_fails(self) -> None:
         config = Config(
-            authority_docs=("docs/plans/readme.md",),
-            doc_matrix=(DocMatrixRow("实施计划", "docs/plans/readme.md"),),
+            authority_docs=("docs/plans/README.md",),
+            doc_matrix=(DocMatrixRow("实施计划", "docs/plans/README.md"),),
         )
         failures = repo_check(self.clean_repo(), "doc_matrix", config=config)
         self.assertTrue(
@@ -634,7 +634,7 @@ class AdrTest(BaseCase):
     def test_uppercase_decisions_index_passes(self) -> None:
         """迁移后决策索引使用大写 README.md，adr 检查仍能定位与核对。"""
         repo = self.clean_repo()
-        index = self.root / "docs" / "decisions" / "readme.md"
+        index = self.root / "docs" / "decisions" / "README.md"
         index.rename(index.with_name("README.md"))
         self.assertEqual(repo_check(repo, "adr"), [])
 
@@ -684,7 +684,7 @@ class DocumentFormatTest(BaseCase):
 
     def test_directory_readme_may_use_uppercase_during_migration(self) -> None:
         repo = self.clean_repo()
-        index = self.root / "docs" / "tech" / "readme.md"
+        index = self.root / "docs" / "tech" / "README.md"
         index.rename(index.with_name("README.md"))
         self.assertEqual(repo_check(repo, "document_format"), [])
 
@@ -752,7 +752,7 @@ class DocumentFormatTest(BaseCase):
 
     def test_missing_directory_readme_fails(self) -> None:
         repo = self.clean_repo()
-        (self.root / "docs" / "tech" / "readme.md").unlink()
+        (self.root / "docs" / "tech" / "README.md").unlink()
         failures = repo_check(repo, "document_format")
         self.assertTrue(
             any("docs/tech/" in message and "README.md" in message for message in failures),
@@ -1062,7 +1062,7 @@ class EnvDocDuplicationTest(BaseCase):
         self._declare_three(repo)
         for rel in (
             "docs/changelog.md",
-            "docs/plans/readme.md",
+            "docs/plans/README.md",
             "docs/decisions/adr-0001-governance-baseline.md",
             "docs/tech/environment.md",
             "docs/tech/environment-conventions.md",

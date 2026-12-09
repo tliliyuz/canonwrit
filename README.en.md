@@ -1,6 +1,6 @@
 # canonwrit
 
-[简体中文](readme.md) · **English**
+[简体中文](README.md) · **English**
 
 **canonwrit** (canon + writ) is a development-governance toolkit for teams working across many repositories. It keeps development standards, documentation rules, and automated checks in a single platform repository, then distributes them to every product repository with one command. Every repository follows the same rule set and declares only its own differences.
 
@@ -82,6 +82,6 @@ tests/            Acceptance tests
 - [Architecture](docs/tech/architecture.md): layering, component responsibilities, and the hook model
 - [Configuration contract](docs/contracts/canonwrit-toml.md): semantics and defaults of every `canonwrit.toml` key
 - [Development guide](docs/guides/development.md): the platform's own development environment and verification matrix
-- [Decision records](docs/decisions/readme.md): index of ADRs for important trade-offs
+- [Decision records](docs/decisions/README.md): index of ADRs for important trade-offs
 - [Change log](docs/changelog.md)
-- [Documentation center](docs/readme.md): index and reading order for all documents
+- [Documentation center](docs/README.md): index and reading order for all documents

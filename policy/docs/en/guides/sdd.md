@@ -26,7 +26,7 @@ ADR check and arbitration
 - Do not enter GREEN without having personally observed a correct RED; if the RED comes from a syntax, fixture, environment, or mock error, fix the test first and do not proceed to implementation on that basis.
 - GREEN implements only the minimal behavior the current acceptance criteria require; the boundary of a minimal implementation is in [ARCHITECTURE_BASELINE](architecture-baseline.md) §4 (a vertical slice wiring the real path, not replaceable by static pages, fake data, or throwaway scripts); refactoring is allowed only after all related tests pass.
 - Do not write the specification or tests backward from an existing implementation; when the implementation leads the specification, arbitrate first and do not change the specification to accommodate the code.
-- New features, bug fixes, behavior changes, and architecture adjustments first run the check per the [ADR governance rules](../decisions/readme.md); when an item matches, do not proceed to specification, tests, or implementation until the gate is cleared.
+- New features, bug fixes, behavior changes, and architecture adjustments first run the check per the [ADR governance rules](../decisions/README.md); when an item matches, do not proceed to specification, tests, or implementation until the gate is cleared.
 - When the specification is missing, conflicting, or cannot yield acceptance criteria, pause implementation and complete evidence gathering, classification, and arbitration per [DOCUMENT_GOVERNANCE](document-governance.md) §5 and §6.
 - The completion statement must attach the verification commands actually run and their results; items not run must not be written as passed.
 - Change only the scope covered by the current task and confirmed specifications; background and entry conditions follow the state of the authoritative documents.
@@ -50,7 +50,7 @@ Requirements are split into three tiers by two dimensions—"whether a long-term
 |---|---|---|---|
 | Small | Completable in a single batch and session, no cross-module contract change | Session + acceptance tests + CHANGELOG | No |
 | Medium | Below the ADR trigger, but spanning multiple sessions or commit batches, or needing handoff to another agent | Out-of-repository task tracking (task system, issue, or external record): scope, acceptance criteria, batch list, and progress | No; only when it must evolve with the repository and be visible across sessions is it placed at `docs/plans/spec/date-name-spec.md` |
-| Large | Matches the [ADR trigger list](../decisions/readme.md) | ADR records the ruling; cross-batch breakdown optional at `docs/plans/spec/date-name-spec.md` | ADR mandatory (four columns + measurement definitions) |
+| Large | Matches the [ADR trigger list](../decisions/README.md) | ADR records the ruling; cross-batch breakdown optional at `docs/plans/spec/date-name-spec.md` | ADR mandatory (four columns + measurement definitions) |
 
 - **An ADR must contain four columns**: what was chosen, what was given up, why, and what the cost is; structural, irreversible, or cross-batch changes additionally write "Verification" (samples, metrics, cost definitions), and the rest write "not applicable" with a reason and must not leave it blank. The basis is platform ADR-0010 (consumer repositories need not reference it).
 

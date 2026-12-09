@@ -6,7 +6,7 @@
 本文件定义如何发现、归属、裁决、固化与验证产品与工程事实：一个事实应进入哪份
 文档、实现与规范冲突时怎么办。标题、编号、模板与冗余边界由
 [DOCUMENT_FORMAT](document-format.md) 定义，架构取舍是否需要 ADR 由
-[决策索引](../decisions/readme.md) 定义。
+[决策索引](../decisions/README.md) 定义。
 
 任何 Markdown 的新增、修改、删除或移动开始前，必须先完整阅读本指南与
 DOCUMENT_FORMAT。该动作与 ADR 检查一样是强制前置门禁，不能以「只改一句」、

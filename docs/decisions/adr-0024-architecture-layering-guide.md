@@ -94,7 +94,7 @@
 - `docs/guides/architecture-layering.md` 存在，含「适用范围」「不负责」元数据，H2
   连续编号，模式清单覆盖四类模式与 Agent 横切判据。
 - `policy/manifest.toml` 将其登记为 A 类 `[[managed_doc]]`；`policy/entry/doc-matrix.md`
-  增加一行；`docs/guides/readme.md` 索引增加一行；`ARCHITECTURE_BASELINE` §3 增加
+  增加一行；`docs/guides/README.md` 索引增加一行；`ARCHITECTURE_BASELINE` §3 增加
   反向指针。
 - `sync` 后 `AGENTS.md` 与 `CLAUDE.md` 的权威矩阵含新行且逐字节一致；`governance
   verify` 与 `git diff --check` 通过；全量 unittest 通过。

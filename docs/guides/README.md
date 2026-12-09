@@ -1,7 +1,7 @@
 # 操作指南（guides/）
 
 本目录说明如何执行开发、文档变更与治理校验，定义「怎么做」，不定义系统行为或对外契约。
-行为与契约以 [`contracts/`](../contracts/readme.md) 与 [`tech/`](../tech/readme.md) 为准。
+行为与契约以 [`contracts/`](../contracts/README.md) 与 [`tech/`](../tech/README.md) 为准。
 
 | 主题 | 指南 | 覆盖范围 |
 |---|---|---|

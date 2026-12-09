@@ -12,7 +12,7 @@
 ADR-0003 之后，`governance init` 只打包契约文档与一个「治理契约」受管块，
 并把 `scripts/check_*.py`、`.pre-commit-config.yaml`、`docs/` 骨架明确排除在
 平台职责之外。实测结果是：在空仓库执行 `init` 后，`verify` 立即失败
-（`[adr] docs/decisions/readme.md 不存在`），接入者必须再手工补一批文档与钩子
+（`[adr] docs/decisions/README.md 不存在`），接入者必须再手工补一批文档与钩子
 才能通过终验。「一条命令接入」只对已经具备治理文档的仓库成立，对新仓库不成立。
 
 同时，通用规范目前只有契约块一种下发形态：整段写在入口文件末尾。它无法表达

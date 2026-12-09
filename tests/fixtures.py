@@ -158,25 +158,25 @@ def build_clean(root: Path) -> Path:
     decisions = root / "docs" / "decisions"
     decisions.mkdir(parents=True, exist_ok=True)
     (decisions / "adr-0001-governance-baseline.md").write_text(ADR_0001, encoding="utf-8")
-    (decisions / "readme.md").write_text(DECISIONS_INDEX, encoding="utf-8")
+    (decisions / "README.md").write_text(DECISIONS_INDEX, encoding="utf-8")
     env = root / "docs" / "tech"
     env.mkdir(parents=True, exist_ok=True)
     (env / "environment.md").write_text(ENVIRONMENT_DOC, encoding="utf-8")
     (env / "architecture.md").write_text(ARCHITECTURE_DOC, encoding="utf-8")
     plans = root / "docs" / "plans"
     plans.mkdir(parents=True, exist_ok=True)
-    (plans / "readme.md").write_text(PLANS_INDEX, encoding="utf-8")
+    (plans / "README.md").write_text(PLANS_INDEX, encoding="utf-8")
     (root / "docs" / "changelog.md").write_text(CHANGELOG_DOC, encoding="utf-8")
     (root / ".env.example").write_text(ENV_EXAMPLE, encoding="utf-8")
     guides = root / "docs" / "guides"
     guides.mkdir(parents=True, exist_ok=True)
-    (guides / "readme.md").write_text(GUIDES_INDEX, encoding="utf-8")
+    (guides / "README.md").write_text(GUIDES_INDEX, encoding="utf-8")
     (guides / "development.md").write_text(DEVELOPMENT_DOC, encoding="utf-8")
-    (env / "readme.md").write_text(TECH_INDEX, encoding="utf-8")
-    (root / "docs" / "readme.md").write_text(DOCS_INDEX, encoding="utf-8")
+    (env / "README.md").write_text(TECH_INDEX, encoding="utf-8")
+    (root / "docs" / "README.md").write_text(DOCS_INDEX, encoding="utf-8")
     contracts = root / "docs" / "contracts"
     contracts.mkdir(parents=True, exist_ok=True)
-    (contracts / "readme.md").write_text(CONTRACTS_INDEX, encoding="utf-8")
+    (contracts / "README.md").write_text(CONTRACTS_INDEX, encoding="utf-8")
     src = root / "src"
     src.mkdir(parents=True, exist_ok=True)
     (src / "service.py").write_text(SERVICE_PY, encoding="utf-8")
@@ -202,7 +202,7 @@ def build_violating(root: Path) -> Path:
     # 2. 环境键集不一致
     (root / ".env.example").write_text("MEMHUB_KB_DB_URL=\nEXTRA_KEY=\n", encoding="utf-8")
     # 3. ADR 索引缺项
-    (root / "docs" / "decisions" / "readme.md").write_text(
+    (root / "docs" / "decisions" / "README.md").write_text(
         "# 决策索引\n\n## 当前索引\n\n无。\n", encoding="utf-8"
     )
     # 4. 文档格式违规：控制字符

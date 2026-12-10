@@ -19,6 +19,33 @@
 同一核心设计取舍命中多个检查项时，只归入一个决策族并列出全部命中编号；优先修订
 能够承载该主题的原 ADR，只有判定为「替代」时才分配新编号。
 
+## 决策族与承载关系
+
+决策族是同一核心设计取舍的长期决策集合，不是标题相似主题的集合。新增、修订或替代
+ADR 前先在下表定位决策族与当前承载 ADR；一项工作命中多个触发项仍只归一个决策族。
+表登记现有关系，不要求改号、合并或重写历史；新增决策族须经负责人批准后登记。
+
+| 决策族 | 当前承载与关联 ADR | 当前有效范围 |
+|---|---|---|
+| 提交门禁与批量终验 | [ADR-0001](adr-0001-governance-baseline.md) | 三层钩子、提交分层与终验模型；后续修订均回该 ADR |
+| 时间与时区 | [ADR-0002](adr-0002-time-conventions.md) | 时间格式、时区来源与可配置检查 |
+| 治理内容包装 | [ADR-0007](adr-0007-transport-manifest.md)；关联 [ADR-0003](adr-0003-contract-packaging.md) | 搬运清单与分发机制由 ADR-0007 承载，ADR-0003 保留历史背景 |
+| 初始化、入口与标准文档 | [ADR-0006](adr-0006-entry-budget-and-standard-docs.md)；关联 [ADR-0004](adr-0004-init-scaffold-managed-blocks.md)、[ADR-0005](adr-0005-full-generic-rules-in-entry.md)（superseded） | 入口预算、标准文档化与初始化骨架；旧入口全文模型不再有效 |
+| 平台自持与交付分档 | [ADR-0009](adr-0009-platform-self-holding-and-tiering.md) | 平台自身遵守规则与交付物分档 |
+| 决策记录与变更语义 | [ADR-0029](adr-0029-adr-semantics-single-source.md)；关联 [ADR-0010](adr-0010-decision-record-cost-and-evaluability.md) | 修订/替代/澄清、归档动作与记录四栏；触发清单和索引仍归各仓 |
+| 存量仓接入 | [ADR-0011](adr-0011-adopt-existing-repos.md) | adopt 接入与既有内容收敛 |
+| 架构基线与分层 | [ADR-0012](adr-0012-architecture-baseline.md)、[ADR-0024](adr-0024-architecture-layering-guide.md) | 基线与分层模式分属两份承载 ADR，按所改事实选择，不混写 |
+| 沟通与意图判定 | [ADR-0013](adr-0013-communication-baseline.md) | 消息意图、回应时机与有效裁决 |
+| 文档权威与归属 | [ADR-0017](adr-0017-fact-level-ownership.md)；关联 [ADR-0014](adr-0014-owner-doc-matrix.md) | 事实级归属由 ADR-0017 承载；入口矩阵渲染由 ADR-0014 承载 |
+| 分支与 worktree | [ADR-0015](adr-0015-worktree-loop-as-managed-rule.md) | 分支、隔离工作区、合并与清理闭环 |
+| 审查命令与反直觉审查 | [ADR-0016](adr-0016-review-command-split.md) | 分层审查、公共审查原则与规范缺陷报告 |
+| 前端交互基线 | [ADR-0019](adr-0019-frontend-interaction-baseline.md) | 交互不变式与最小浏览器验收 |
+| sync 内容基线 | [ADR-0025](adr-0025-sync-content-baseline.md) | 内容指纹与逐仓差异报告 |
+| 公开标识符迁移 | [ADR-0026](adr-0026-canonwrit-rename.md) | 定名与分阶段迁移边界 |
+| 治理内容语言分发 | [ADR-0028](adr-0028-language-variants.md) | 语言声明、双语源与消费仓语言边界 |
+| 产品健壮性、防呆与空值 | [ADR-0030](adr-0030-product-robustness-baseline.md)、[ADR-0032](adr-0032-value-presence-and-display-fallback.md) | 全栈防呆由 ADR-0030 承载；契约与显示空值由 ADR-0032 承载 |
+| 文档命名与路径 | [ADR-0031](adr-0031-lowercase-document-names.md) | 文件命名规则与迁移边界 |
+
 ## ADR 变更类型
 
 「修订 / 替代 / 澄清」的判定与归档动作统一见 [DOCUMENT_FORMAT §3.2](../guides/document-format.md)；命中触发项不等于必须新建编号。本节不再重复定义，以该指南为唯一权威。
@@ -37,10 +64,33 @@
 「验证方式」写明样本、指标与成本口径；其余写「不适用」并给理由，不得空着。依据见
 [ADR-0010](adr-0010-decision-record-cost-and-evaluability.md)。
 
+## ADR 检查
+
+每次涉及架构取舍的规格、文档或代码变更都必须留下检查结果。未命中须记录
+`ADR 检查 1–8：否`；命中时以下三项均为必填，不得用「已建 ADR」代替：
+
+1. **归属决策族**：对应上表中的决策族；不能归入既有决策族时，明确写「新决策族」并
+   说明它与既有决策的边界。
+2. **承载 ADR**：该决策族当前由哪份 ADR 承载；尚未建 ADR 时写「无」，不得指向已
+   superseded 的 ADR 作为当前承载。
+3. **修订为何不足**：按 `DOCUMENT_FORMAT §3.2` 判定归档动作，并说明为什么必须修订、
+   替代或澄清。实施计划、迁移批次、状态推进与临时折中本身不构成新建理由；若只是
+   把既有决策落实到规格或代码，应直接修订承载 ADR 或记录澄清。
+
+新建 ADR 必须在候选中明确声明以下二者之一：
+
+- **替代既有 ADR**：写明替代哪份 ADR、推翻其哪条核心前提；裁决后旧 ADR 标
+  `superseded`，新 ADR 写目标态并互链。
+- **建立新决策族**：写明为什么这是现有 ADR 均不承载的新核心设计取舍，并经负责人
+  批准后登记到决策族表。
+
+「现有 ADR 未覆盖实现细节」不是新决策族；这类内容归规格、计划或 CHANGELOG。
+
 ## 裁决流程
 
-1. 起草 `ADR 候选`：候选标题、命中的检查项、待决问题、至少两个方案、长期影响、
-   是否涉及既有 ADR。
+1. 起草 `ADR 候选`：候选标题、命中的检查项、待决问题、至少两个方案、长期影响，
+   以及上述决策族、承载 ADR、修订为何不足三项检查结果。候选必须声明新建 ADR 属于
+   「替代既有 ADR」还是「建立新决策族」，不得两者含糊。
 2. 负责人裁决为 accepted、proposed、superseded 或 deprecated 之一；修订、豁免或未命中
    只需点明走哪条路径与所涉 ADR，措辞不限、言简即可，不要求套用固定话术。回复含糊时
    保持暂停，不得自行推断。
@@ -58,8 +108,13 @@
 
 ## 审查要求
 
-- 规格评审没有 ADR 检查结果时，阻止进入验收测试设计。
-- 代码审查发现明显命中项却没有 ADR 或豁免记录时，作为阻断问题。
+- 规格评审没有 ADR 检查结果时，阻止进入验收测试设计；代码与文档审查不仅检查
+  「有没有 ADR」，还要核对命中决策族、承载 ADR 和归档动作是否成立。
+- **修订**：原承载 ADR 是否已更新并保留带日期的修订记录，而不是另建同族编号。
+- **替代**：新 ADR 是否写明被替代 ADR 的核心前提与目标态，旧 ADR 是否标
+  `superseded`，双方与索引的关联是否完整；否则作为阻断问题。
+- **澄清**：是否只补规范、修实现或记 CHANGELOG，没有把澄清错误升级为新 ADR。
+- 审查发现明显命中项却没有 ADR 或豁免记录，或归档动作不成立时，作为阻断问题。
 - 负责人回复含糊，或 `创建 ADR` 路径的 ADR 尚未 accepted 时，保持暂停。
 
 ## 当前索引

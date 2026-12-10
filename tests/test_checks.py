@@ -761,6 +761,30 @@ class DocumentFormatTest(BaseCase):
             any("必须使用连续整数编号" in message for message in failures), failures
         )
 
+    def test_readme_section_host_keeps_semantic_headings(self) -> None:
+        """目录索引作为受管章节宿主时保持语义标题，不自动纳入编号检查。"""
+        repo = self.clean_repo()
+        text = (self.root / "docs/decisions/README.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- canonwrit:section:decision-families begin -->", text)
+        self.assertIn("## 当前索引", text)
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_readme_section_host_numbered_when_registered(self) -> None:
+        """显式登记到 numbered_docs 后，README 宿主仍按连续整数编号检查。"""
+        repo = self.clean_repo()
+        failures = repo_check(
+            repo,
+            "document_format",
+            config=Config(numbered_docs=("docs/decisions/README.md",)),
+        )
+        self.assertTrue(
+            any(
+                "docs/decisions/README.md" in message and "连续整数编号" in message
+                for message in failures
+            ),
+            failures,
+        )
+
     def test_missing_directory_readme_fails(self) -> None:
         repo = self.clean_repo()
         (self.root / "docs" / "tech" / "README.md").unlink()

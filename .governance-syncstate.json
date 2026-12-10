@@ -4,7 +4,7 @@
   "doc:docs/guides/architecture-baseline.md": "35c6ba8a83b30228",
   "doc:docs/guides/architecture-layering.md": "6b1a69d72dd144fc",
   "doc:docs/guides/communication.md": "c02c9e42e22a7a88",
-  "doc:docs/guides/document-format.md": "2182b79089643a34",
+  "doc:docs/guides/document-format.md": "40f7c6df2743b154",
   "doc:docs/guides/document-governance.md": "1ec676ab0bd531ac",
   "doc:docs/guides/frontend-interaction.md": "62f94d7324a794dd",
   "doc:docs/guides/product-robustness.md": "58bc7560768f57fe",
@@ -30,7 +30,7 @@
   "scaffold:docs/README.md": "862672f038a72792",
   "scaffold:docs/changelog.md": "7800c2ed6d501740",
   "scaffold:docs/contracts/README.md": "ad9f7c3307fbd5a0",
-  "scaffold:docs/decisions/README.md": "37d72b74c65bdc1c",
+  "scaffold:docs/decisions/README.md": "418d05cddc46cee4",
   "scaffold:docs/decisions/adr-0001-governance-baseline.md": "d1339fd8f08675df",
   "scaffold:docs/guides/README.md": "6ae5fc65a4acad90",
   "scaffold:docs/guides/development.md": "0e6254b850150eb9",
@@ -40,6 +40,7 @@
   "scaffold:docs/tech/architecture.md": "57548bb0d3c7bfcc",
   "scaffold:docs/tech/environment.md": "99a7665746ad2bd6",
   "scaffold:tests/acceptance/robustness.md": "e108f7e8cafc2a63",
+  "section:docs/decisions/README.md#decision-families": "db883351b9807c8f",
   "section:docs/guides/development.md#resources": "15b4746911ef42ab",
   "section:docs/guides/development.md#verification": "2aec754080fc087c"
  }

@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-10
+
+- **ADR 决策族与归档动作门禁（2026-12-10，accepted）**：此前平台虽已区分修订、替代、澄清，却没有登记「同一核心取舍当前由哪份 ADR 承载」，审查也只检查 ADR 是否存在，实施计划、迁移折中与状态推进仍容易走新建编号。修复方式：事实类「ADR 记录与变更语义」归 `docs/decisions/README.md`，平台索引建立覆盖全部 25 份 ADR 的决策族承载表；ADR 检查新增归属决策族、承载 ADR、修订为何不足三项，新建必须声明替代哪条核心前提或建立经负责人批准的新决策族；`policy/entry/{zh,en}/review-common.md` 让规格、代码与文档审查核对修订、替代、澄清的归档动作；双语 C 类 scaffold 与 `scaffold.py` 同步，新仓直接继承，暂不新增高误报的机械语义检查。决策：修订 [ADR-0029](decisions/adr-0029-adr-semantics-single-source.md)；ADR 检查命中第 1 项（改变既有 ADR 审查门禁）、第 5 项（在文本与审查流程和机械语义检查之间选择落点）与第 7 项（索引、审查块与双语骨架共同依赖同一取舍），归入「决策记录与变更语义」决策族，按 `DOCUMENT_FORMAT §3.2` 原位修订并附日期记录，不新建编号。验收：平台仓全量测试 290 项通过（`python -m unittest discover -s tests -t .`），`sync` 刷新三个审查命令块与内容基线后 `python governance.py verify --repo .` 通过，`git diff --check` 无空白错误（仅 CRLF 提示）。消费层：三个消费仓与 smb-leads 下次 `sync` 获得中英文审查命令块更新；存量仓 `docs/decisions/README.md` 属 C 类骨架、`sync` 不覆盖，各仓 owner 需在下次 ADR 决策前按平台版本补决策族承载表与三项检查，既有编号与历史不改。
+
 ## 2026-12-09
 
 - **目录索引 README 统一大写命名（2026-12-09，accepted）**：根 `README.md` 被小写命名规则改成了小写。归因：`DOCUMENT_FORMAT` §1.5 只豁免根入口 `AGENTS.md` 与 `CLAUDE.md`，根 README 与各目录索引落入小写规则。修复方式是修订 [ADR-0031](decisions/adr-0031-lowercase-document-names.md)：根 README（含 `README.en.md`）与平台标准文档目录索引统一使用大写 `README.md`，`document_format` 豁免大写 README 并拒绝小写 `readme.md` 索引，目录索引存在性检查与 adr 索引检查只认大写；平台 8 个索引文件完成两步 `git mv` 改名并同步全部引用，初始化骨架与搬运清单同步登记新路径（迁移期先兼容小写、改名后收紧）。ADR 检查 1–8：否（修订 ADR-0031，按 `DOCUMENT_FORMAT §3.2` 附日期修订记录，不新建编号）。验收：平台仓全量测试 290 项通过（`python -m unittest discover -s tests -t .`），`canonwrit verify` 与 `git diff --check` 通过。消费层：三个消费仓（DynamicFocusGroup、memhub、eval-platform-for-ai）下次 `sync` 前需先把仓内全部 `readme.md`（根与目录索引）两步改名为大写 `README.md` 并更新 `canonwrit.toml` 的 `authority_docs` 与 patterns，再 `sync` 刷新受管 `DOCUMENT_FORMAT`；未改名前新版检查器会在小写索引上报错。

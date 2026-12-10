@@ -15,9 +15,8 @@ specifications that jointly depend on one design trade-off; forming a long-term 
 Backward-compatible field extensions match only when they form a new long-term constraint; a normal feature syncing several documents does not automatically match the cross-specification item.
 When several items match one core design trade-off, assign one decision family and prefer amending the ADR that carries that topic.
 
-## Decision families and carriers
-
-Before adding, amending, or superseding an ADR, register its decision family and current carrier ADR; renumbering, merging, or rewriting history is not required.
+<!-- canonwrit:section:decision-families begin -->
+<!-- canonwrit:section:decision-families end -->
 
 | Decision family | Current carrier ADR | Current effective scope |
 |---|---|---|

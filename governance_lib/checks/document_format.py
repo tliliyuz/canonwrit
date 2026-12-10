@@ -77,7 +77,13 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
 
     hosts = set(pack.section_docs())
     numbered: list[str] = []
-    for path in (*ctx.config.numbered_docs, *pack.section_docs()):
+    for path in ctx.config.numbered_docs:
+        if path not in numbered:
+            numbered.append(path)
+    for path in pack.section_docs():
+        # 目录索引保持语义标题；只有显式登记 numbered_docs 时才要求编号。
+        if Path(path).name == "README.md":
+            continue
         if path not in numbered:
             numbered.append(path)
     for relative in numbered:

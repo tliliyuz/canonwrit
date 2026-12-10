@@ -15,9 +15,8 @@
 向后兼容字段扩展只有形成新的长期约束才命中；普通功能同步多处文档不自动命中跨规范项。
 同一核心设计取舍命中多项时只归一个决策族，优先修订能承载该主题的原 ADR。
 
-## 决策族与承载关系
-
-新增、修订或替代 ADR 前，先登记该决策族与当前承载 ADR；不要求改号、合并或重写历史。
+<!-- canonwrit:section:decision-families begin -->
+<!-- canonwrit:section:decision-families end -->
 
 | 决策族 | 当前承载 ADR | 当前有效范围 |
 |---|---|---|

@@ -19,6 +19,32 @@ from .pack import init_repo, retire_superseded
 DETECTABLE_EXCLUSIONS = (".claude/worktree/", "out/", "artifacts/", "runs/")
 
 BASELINE_ADR_NAME = "adr-0001-governance-baseline.md"
+ADR_TITLE_NUMBER_RE = re.compile(r"^# ADR-(\d{4})(?!\d)")
+
+
+def _decision_markdown_files(decisions: Path) -> list[Path]:
+    return sorted(
+        path
+        for path in decisions.iterdir()
+        if path.is_file()
+        and path.suffix.lower() == ".md"
+        and path.name.lower() != "readme.md"
+    )
+
+
+def _decision_number(path: Path) -> int | None:
+    text = path.read_text(encoding="utf-8")
+    first_h1 = next((line for line in text.splitlines() if line.startswith("# ")), "")
+    match = ADR_TITLE_NUMBER_RE.match(first_h1)
+    return int(match.group(1)) if match else None
+
+
+def _is_governance_baseline(path: Path) -> bool:
+    if "governance-baseline" in path.name.lower():
+        return True
+    text = path.read_text(encoding="utf-8")
+    first_h1 = next((line for line in text.splitlines() if line.startswith("# ")), "")
+    return "治理基线" in first_h1 or "governance baseline" in first_h1.lower()
 CANDIDATES_FILE = ".governance-adopt-candidates.txt"
 
 # 入口重建的固定文本随语言（ADR-0028）。
@@ -72,8 +98,9 @@ def _drop_duplicate_baseline(root: Path) -> list[str]:
         return []
     baseline = decisions / BASELINE_ADR_NAME
     renamed = any(
-        path.name != BASELINE_ADR_NAME and "-governance-baseline" in path.name
-        for path in decisions.glob("*-governance-baseline.md")
+        path.name != BASELINE_ADR_NAME
+        and _is_governance_baseline(path)
+        for path in _decision_markdown_files(decisions)
     )
     if baseline.exists() and renamed:
         baseline.unlink()
@@ -509,7 +536,8 @@ def _renumber_baseline_adr(root: Path, candidates: list[str]) -> list[str]:
     baseline = decisions / BASELINE_ADR_NAME
     renamed = [
         path
-        for path in decisions.glob("*-governance-baseline.md")
+        for path in _decision_markdown_files(decisions)
+        if _is_governance_baseline(path)
         if path.name != BASELINE_ADR_NAME
     ]
     if not baseline.exists():
@@ -522,15 +550,16 @@ def _renumber_baseline_adr(root: Path, candidates: list[str]) -> list[str]:
         return []
     conflicts = [
         path
-        for path in decisions.glob("adr-0001-*.md")
+        for path in _decision_markdown_files(decisions)
         if path.name != BASELINE_ADR_NAME
+        if _decision_number(path) == 1
     ]
     if not conflicts:
         return []
     numbers = [
-        int(match.group(1))
-        for path in decisions.glob("adr-*")
-        if (match := re.match(r"adr-(\d+)-", path.name))
+        number
+        for path in _decision_markdown_files(decisions)
+        if (number := _decision_number(path)) is not None
     ]
     new_number = max(numbers, default=0) + 1
     new_name = f"adr-{new_number:04d}-governance-baseline.md"

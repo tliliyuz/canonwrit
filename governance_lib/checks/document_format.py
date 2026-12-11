@@ -23,8 +23,6 @@ SECTION_BEGIN_RE = re.compile(
 SECTION_END_RE = re.compile(
     r"^<!--\s*canonwrit:section:[\w.-]+\s+end\s*-->\s*$"
 )
-DOC_NAME_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+)*\.md")
-README_NAME_RE = re.compile(r"README(?:\.[a-z0-9]+)*\.md")
 ADR_TOKEN_RE = re.compile(r"ADR-[0-9]{4}")
 PLATFORM_ADR_PREFIX_RE = re.compile(r"(?:平台|platform|governance-platform|canonwrit)\s*$")
 STANDARD_DOC_DIRS = (
@@ -40,22 +38,11 @@ STANDARD_DOC_DIRS = (
 def run(ctx: CheckContext, failures: list[str]) -> None:
     root = ctx.repo.root
     excluded = ctx.config.excluded_prefixes
-    paths = ctx.staged if ctx.staged is not None else ctx.repo.files()
-    for path in paths:
-        if not path.lower().endswith(".md"):
-            continue
-        name = Path(path).name
-        if path in pack.ENTRYPOINTS or README_NAME_RE.fullmatch(name):
-            continue
-        if name.lower().startswith("readme."):
-            failures.append(f"目录索引文件名必须为大写 README.md：{path}")
-        elif not DOC_NAME_RE.fullmatch(name):
-            failures.append(f"文档文件名须用小写字母、数字和连字符：{path}")
     if ctx.staged is not None:
         md_files = [
             path
             for path in ctx.staged
-            if (path.endswith(".md") or path.startswith("docs/"))
+            if (path.lower().endswith(".md") or path.startswith("docs/"))
             and not is_excluded(path, excluded)
         ]
     else:
@@ -256,9 +243,13 @@ def _check_links(root: Path, md_files: list[str], report) -> None:
 
 
 def _check_global_rules(root: Path, md_files: list[str], config, report) -> None:
-    adr_prefix = f"{config.decisions_dir}/adr-"
+    adr_prefix = f"{config.decisions_dir}/"
     for relative in md_files:
-        if not (relative.startswith(adr_prefix) and relative.endswith(".md")):
+        if not (
+            relative.startswith(adr_prefix)
+            and Path(relative).name.lower() != "readme.md"
+            and relative.lower().endswith(".md")
+        ):
             continue
         lines = _read(root, relative)
         if lines and any(ADR_NUMBERED_RE.match(line) for line in lines):

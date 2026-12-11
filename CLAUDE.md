@@ -53,7 +53,7 @@ canonwrit 维护：`AGENTS.md` 与 `CLAUDE.md` 必须逐字节一致，受管块
 | 文档归属、冲突裁决、事实状态与入口镜像 | `docs/guides/document-governance.md` |
 | 时间与时区：存储、解析、展示与业务时区 | `docs/tech/time-conventions.md` |
 | 跨批次实施计划与变更规格（非长期真源，只引用真源） | `docs/plans/README.md`（索引；具体规格 `spec/`） |
-| 重要架构决策 | `docs/decisions/README.md`（治理规则与索引；具体决策 `adr-NNNN-*.md`） |
+| 重要架构决策 | `docs/decisions/README.md`（治理规则与索引；具体决策文档由索引定位） |
 | 行为变更记录（按日期追加） | `docs/changelog.md` |
 
 文档冲突或实现领先于规范时，不自行选择方便实现的一方：先输出裁决候选并取得负责人有效裁决。

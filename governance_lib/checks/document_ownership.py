@@ -20,8 +20,11 @@ SECRET_LINE_RE = re.compile(
 def run(ctx: CheckContext, failures: list[str]) -> None:
     config = ctx.config
     excluded = config.excluded_prefixes
-    is_history_path = lambda path: path in config.history_docs or path.startswith(
-        f"{config.decisions_dir}/adr-"
+    decisions_prefix = f"{config.decisions_dir}/"
+    is_history_path = lambda path: path in config.history_docs or (
+        path.startswith(decisions_prefix)
+        and path.lower().endswith(".md")
+        and Path(path).name.lower() != "readme.md"
     )
 
     if ctx.staged is not None:
@@ -33,7 +36,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             if not is_excluded(path, excluded)
         }
         new_files = (
-            {path for path in ctx.staged if path.endswith(".md")}
+            {path for path in ctx.staged if path.lower().endswith(".md")}
             if not ctx.repo.is_git()
             else set(ctx.repo.staged_files())
         )

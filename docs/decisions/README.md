@@ -47,7 +47,7 @@ ADR 前先在下表定位决策族与当前承载 ADR；一项工作命中多个
 | 公开标识符迁移 | [ADR-0026](adr-0026-canonwrit-rename.md) | 定名与分阶段迁移边界 |
 | 治理内容语言分发 | [ADR-0028](adr-0028-language-variants.md) | 语言声明、双语源与消费仓语言边界 |
 | 产品健壮性、防呆与空值 | [ADR-0030](adr-0030-product-robustness-baseline.md)、[ADR-0032](adr-0032-value-presence-and-display-fallback.md) | 全栈防呆由 ADR-0030 承载；契约与显示空值由 ADR-0032 承载 |
-| 文档命名与路径 | [ADR-0031](adr-0031-lowercase-document-names.md) | 文件命名规则与迁移边界 |
+| 文档命名与路径 | [ADR-0031](adr-0031-lowercase-document-names.md) | 文件命名建议、固定路径与迁移边界 |
 
 ## ADR 变更类型
 
@@ -147,7 +147,7 @@ ADR 前先在下表定位决策族与当前承载 ADR；一项工作命中多个
 | [ADR-0028](adr-0028-language-variants.md) | 治理内容按语言分发，消费仓自选文档语言 | accepted |
 | [ADR-0029](adr-0029-adr-semantics-single-source.md) | ADR 变更语义单源：收进受管 DOCUMENT_FORMAT 并由各仓引用 | accepted |
 | [ADR-0030](adr-0030-product-robustness-baseline.md) | 产品健壮性与防呆基线：跨仓统一防线并分解为可测与可机械裁决部分 | accepted |
-| [ADR-0031](adr-0031-lowercase-document-names.md) | 统一 Markdown 文件名与路径迁移边界 | accepted |
+| [ADR-0031](adr-0031-lowercase-document-names.md) | Markdown 文件命名建议与固定路径边界 | accepted |
 | [ADR-0032](adr-0032-value-presence-and-display-fallback.md) | 空值与缺失值的传递与显示约定 | accepted |
 
 ## 状态词

@@ -631,12 +631,47 @@ class AdrTest(BaseCase):
     def test_clean_adr_passes(self) -> None:
         self.assertEqual(repo_check(self.clean_repo(), "adr"), [])
 
-    def test_uppercase_decisions_index_passes(self) -> None:
-        """迁移后决策索引使用大写 README.md，adr 检查仍能定位与核对。"""
+    def test_decisions_index_fixed_path_passes(self) -> None:
+        """ADR 校验仍从固定决策索引 README.md 读取。"""
         repo = self.clean_repo()
-        index = self.root / "docs" / "decisions" / "README.md"
-        index.rename(index.with_name("README.md"))
         self.assertEqual(repo_check(repo, "adr"), [])
+
+    def test_custom_case_filename_adr_is_validated(self) -> None:
+        """ADR 文件名和扩展名大小写变化后仍校验状态与索引。"""
+        repo = self.clean_repo()
+        decisions = repo.root / "docs" / "decisions"
+        adr = decisions / "adr-0001-governance-baseline.md"
+        custom = decisions / "GovernancePolicy.MD"
+        adr.rename(custom)
+        index = decisions / "README.md"
+        index.write_text(
+            index.read_text(encoding="utf-8").replace(
+                "adr-0001-governance-baseline.md", "GovernancePolicy.MD"
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "adr"), [])
+
+        custom.write_text(
+            custom.read_text(encoding="utf-8").replace("accepted", "pending"),
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "adr")
+        self.assertTrue(any("pending 不合法" in message for message in failures), failures)
+
+    def test_duplicate_adr_h1_number_detected_with_custom_filenames(self) -> None:
+        repo = self.clean_repo()
+        decisions = repo.root / "docs" / "decisions"
+        duplicate = decisions / "AnotherDecision.MD"
+        duplicate.write_text("# ADR-0001 — 重复\n\n| 状态 | accepted |\n", encoding="utf-8")
+        index = decisions / "README.md"
+        index.write_text(
+            index.read_text(encoding="utf-8")
+            + "\n| [ADR-0001](AnotherDecision.MD) | 重复 | accepted |\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "adr")
+        self.assertTrue(any("ADR 编号 0001" in message and "重复使用" in message for message in failures))
 
     def test_invalid_status_fails(self) -> None:
         repo = self.clean_repo()
@@ -658,16 +693,14 @@ class AdrTest(BaseCase):
 
 
 class DocumentFormatTest(BaseCase):
-    def test_full_check_rejects_invalid_names_even_in_content_exclusions(self) -> None:
+    def test_consumer_names_pass_without_a_filename_gate(self) -> None:
         repo = self.clean_repo()
-        invalid = ("notes/Release_notes.md", "notes/guide.MD", "notes/CLAUDE.md")
-        for path in (*invalid, "notes/release-notes.en.md"):
+        names = ("docs/PRD.md", "docs/SKILL.md", "docs/Release_notes.MD", "docs/产品说明.md")
+        for path in names:
             doc = repo.root / path
             doc.parent.mkdir(exist_ok=True)
             doc.write_text("# 说明\n", encoding="utf-8")
-        failures = repo_check(repo, "document_format", config=Config(excluded_prefixes=("notes/",)))
-        names = [message for message in failures if "文档文件名" in message]
-        self.assertCountEqual([message.rsplit("：", 1)[-1] for message in names], invalid)
+        self.assertEqual(repo_check(repo, "document_format"), [])
 
     def test_uppercase_readme_passes(self) -> None:
         """根 README 与目录索引使用大写，不受小写命名规则约束。"""
@@ -679,23 +712,20 @@ class DocumentFormatTest(BaseCase):
         failures = repo_check(
             repo, "document_format", config=Config(excluded_prefixes=("notes/",))
         )
-        names = [message for message in failures if "文档文件名" in message]
-        self.assertEqual(names, [])
+        self.assertEqual(failures, [])
 
-    def test_directory_readme_may_use_uppercase_during_migration(self) -> None:
+    def test_directory_readme_fixed_path_passes(self) -> None:
         repo = self.clean_repo()
-        index = self.root / "docs" / "tech" / "README.md"
-        index.rename(index.with_name("README.md"))
         self.assertEqual(repo_check(repo, "document_format"), [])
 
-    def test_lowercase_readme_fails(self) -> None:
-        """小写 readme.md 索引在收紧后被拒绝。"""
+    def test_lowercase_readme_does_not_satisfy_fixed_index_path(self) -> None:
+        """目录索引要求的固定 README.md 路径仍按原样检查。"""
         repo = self.clean_repo()
         index = self.root / "docs" / "tech" / "README.md"
         index.rename(index.with_name("readme.md"))
         failures = repo_check(repo, "document_format")
         self.assertTrue(
-            any("readme.md" in message and "README.md" in message for message in failures),
+            any("docs/tech/" in message and "缺少 README.md" in message for message in failures),
             failures,
         )
 
@@ -705,8 +735,24 @@ class DocumentFormatTest(BaseCase):
             repo, "document_format", staged=["notes/Bad.Md", "CLAUDE.md", "notes/good.en.md"],
             config=Config(excluded_prefixes=("notes/",)),
         )
-        names = [message for message in failures if "文档文件名" in message]
-        self.assertEqual([message.rsplit("：", 1)[-1] for message in names], ["notes/Bad.Md"])
+        self.assertEqual(failures, [])
+
+    def test_uppercase_extension_still_gets_structure_checks(self) -> None:
+        repo = self.clean_repo()
+        doc = repo.root / "docs" / "Custom.MD"
+        doc.write_text("# 一\n\n# 二\n", encoding="utf-8")
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(any("Custom.MD" in message and "H1" in message for message in failures))
+
+    def test_custom_named_adr_still_gets_heading_checks(self) -> None:
+        repo = self.clean_repo()
+        adr = repo.root / "docs" / "decisions" / "Decision.MD"
+        adr.write_text("# ADR-0002 — 决策\n\n## 1. 背景\n\n## 1. 决策\n", encoding="utf-8")
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("Decision.MD" in message and "手工数字编号" in message for message in failures),
+            failures,
+        )
 
     def test_control_character_fails(self) -> None:
         repo = self.violating_repo()

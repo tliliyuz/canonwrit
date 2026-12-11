@@ -200,6 +200,10 @@ class AdoptTest(unittest.TestCase):
         self.assertTrue((self.root / ".governance-adopt-candidates.txt").exists())
 
     def test_conflicting_baseline_adr_renumbered(self) -> None:
+        decisions = self.root / "docs" / "decisions"
+        existing = decisions / "adr-0001-existing-decision.md"
+        custom_name = decisions / "Policy_Decision.MD"
+        existing.rename(custom_name)
         adopt_repo(self.root)
         decisions = self.root / "docs" / "decisions"
         self.assertFalse((decisions / "adr-0001-governance-baseline.md").exists())
@@ -207,7 +211,7 @@ class AdoptTest(unittest.TestCase):
         text = (decisions / "adr-0002-governance-baseline.md").read_text(encoding="utf-8")
         self.assertTrue(text.startswith("# ADR-0002"))
         # 存量 ADR 未被动过
-        self.assertTrue((decisions / "adr-0001-existing-decision.md").exists())
+        self.assertTrue((decisions / "Policy_Decision.MD").exists())
 
     def test_entry_has_single_h1_and_no_owner_h2(self) -> None:
         adopt_repo(self.root)

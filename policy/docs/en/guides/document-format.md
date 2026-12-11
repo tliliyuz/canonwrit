@@ -45,10 +45,10 @@ This document defines only the structure, numbering, expression, and redundancy 
 
 ### 1.5 File names
 
-- Use lowercase for Markdown file names and the `.md` extension. Separate words with hyphens, not spaces or underscores. Use lowercase ASCII letters, digits, and separators; dots may separate a language suffix, as in `release-notes.en.md`.
-- Only the repository-root `AGENTS.md`, `CLAUDE.md`, and `README.md` are exempt; a root README language variant is written `README.en.md`. Use uppercase `README.md` for directory indexes, never lowercase `readme.md`. Use `changelog.md` for the change log, and `adr-NNNN-<topic>.md` for architecture decision records.
-- Keep H1 identifiers and `ADR-NNNN` identifiers in prose unchanged; path casing does not change content identifiers.
-- Check the spelling recorded by Git. Content-check exclusions do not exempt file names. Staged checks cover only the staged paths, while full verification covers repository-visible files.
+- Lowercase letters, digits, and hyphens are general naming recommendations. Markdown file names have no shared machine-enforced format; each consumer repository chooses names for its own documents.
+- The recommendation does not override platform fixed paths: managed files registered in `policy/manifest.toml`, entry files, the configured `decisions_dir/README.md`, and `README.md` required by standard documentation directories are read, written, and checked at their declared exact paths. A repository-owned path does not become a platform fixed path by implication.
+- In-repository Markdown links continue to use filesystem resolution and existence checks for their relative targets; paths are not rewritten and old-path aliases are not searched. The host filesystem's own case behavior still applies. `ADR-NNNN` is an identifier in decision content; ADR validation scans Markdown files in the decisions directory other than the index and validates the H1 number, independent of the file name format.
+- Markdown discovery treats the extension case-insensitively. Naming style does not affect H1, heading hierarchy, links, managed blocks, entry mirroring, or other structural checks.
 
 ## 2. Content organization and redundancy
 

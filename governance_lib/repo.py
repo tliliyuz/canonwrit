@@ -58,7 +58,7 @@ class Repo:
         return [
             path
             for path in self.files()
-            if path.endswith(".md") and not path.startswith(excluded_prefixes)
+            if path.lower().endswith(".md") and not path.startswith(excluded_prefixes)
         ]
 
     def read(self, relative: str) -> str | None:
@@ -113,11 +113,18 @@ class Repo:
                     additions[relative] = list(enumerate(text.split("\n"), 1))
             return additions
 
-        pattern = ["--", "*.md"] if markdown_only else []
+        pathspec = ["--", "*.md", "*.MD", "*.Md", "*.mD"] if markdown_only else []
         diff = self._git(
-            "diff", "--cached", "--no-color", "--unified=0", "--diff-filter=ACMR", *pattern
+            "diff", "--cached", "--no-color", "--unified=0", "--diff-filter=ACMR", *pathspec
         )
-        return _parse_added_diff(diff)
+        additions = _parse_added_diff(diff)
+        if markdown_only:
+            additions = {
+                path: lines
+                for path, lines in additions.items()
+                if path.lower().endswith(".md")
+            }
+        return additions
 
     def _git(self, *args: str) -> str:
         result = subprocess.run(

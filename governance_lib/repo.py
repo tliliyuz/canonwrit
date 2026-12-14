@@ -93,6 +93,16 @@ class Repo:
             return None
         return {name for name in listed.split("\0") if name}
 
+    def git_hooks_dir(self) -> Path | None:
+        """只读解析 Git 实际使用的 hooks 目录，不改写任何配置。"""
+        if not self.is_git():
+            return None
+        output = self._try_git("rev-parse", "--git-path", "hooks")
+        if output is None:
+            return None
+        path = Path(output.strip())
+        return path if path.is_absolute() else self.root / path
+
     def files_not_in_head(self) -> list[str] | None:
         """工作区（含未跟踪）相对 HEAD 树新增的文件；无 HEAD 时返回 None。
 

@@ -305,6 +305,31 @@ class AdoptTest(unittest.TestCase):
         lines = (self.root / ".gitignore").read_text(encoding="utf-8").splitlines()
         self.assertEqual(lines.count(".governance-adopt-candidates.txt"), 1)
 
+    def test_manual_candidates_cover_authority_and_environment_boundaries(self) -> None:
+        adopt_repo(self.root)
+        candidates = (self.root / ".governance-adopt-candidates.txt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("docs/guides/development.md", candidates)
+        self.assertIn(".env.example", candidates)
+        self.assertIn("docs/tech/environment.md", candidates)
+        self.assertIn("人工", candidates)
+
+    def test_conflicting_managed_authority_doc_is_preserved_for_manual_merge(self) -> None:
+        path = self.root / "docs/guides/sdd.md"
+        original = (
+            "# 旧规范\n\n| 适用范围 | 本仓业务规则 |\n"
+            "| 不负责 | 平台通用规则 |\n\n本仓专有裁决。\n"
+        )
+        path.write_text(original, encoding="utf-8")
+        adopt_repo(self.root)
+        self.assertEqual(path.read_text(encoding="utf-8"), original)
+        candidates = (self.root / ".governance-adopt-candidates.txt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("旧权威文档 docs/guides/sdd.md", candidates)
+        self.assertIn("已保留原文件", candidates)
+
     def test_adopt_is_idempotent(self) -> None:
         adopt_repo(self.root)
         snapshot = {

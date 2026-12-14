@@ -2,14 +2,14 @@
 
 门禁此前只验证「已登记内容是否漂移」，无法发现清单缺项与入口里的未登记块。
 本检查补上这层：源文件存在且非空；每个宿主的主题集合与清单一致；受管章节
-标记集合与清单一致；骨架模板存在；退役迁移台账登记的路径与引用钩子不得残留
-（ADR-0007）。内容是否漂移由 `contract_pack` 负责。
+标记集合与清单一致；骨架模板存在；退役迁移台账的源、路径型承接目标和活动文档/配置
+引用必须有效（ADR-0007、ADR-0011）。内容是否漂移由 `contract_pack` 负责。
 """
 
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .. import pack, scaffold
 from ..context import CheckContext
@@ -109,6 +109,8 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
                 )
 
     _check_retires(manifest, root, failures)
+    if not bilingual:
+        _check_migration_references(manifest, ctx.repo, failures)
 
 
 def _check_retires(manifest, root: Path, failures: list[str]) -> None:
@@ -142,6 +144,52 @@ def _check_retires(manifest, root: Path, failures: list[str]) -> None:
                 f"{pack.RETIRE_HOOK_FILE} 仍引用已退役内容 {spec.path}；"
                 "运行 canonwrit sync 清理"
             )
+
+
+def _check_migration_references(manifest, repo, failures: list[str]) -> None:
+    """核对迁移目标存在，并阻止活动文档或配置继续引用退役路径。"""
+    for spec in manifest.retires:
+        target = spec.superseded_by.strip()
+        if _looks_like_repo_path(target):
+            posix = PurePosixPath(target.replace("\\", "/"))
+            target_path = repo.root / Path(*posix.parts)
+            if (
+                posix.is_absolute()
+                or ".." in posix.parts
+                or not target_path.exists()
+            ):
+                failures.append(
+                    f"退役映射 {spec.path} 的承接路径 {target} 不存在或越出仓库；"
+                    "请修正 policy/manifest.toml"
+                )
+
+    history_prefixes = ("docs/changelog.md", "docs/decisions/", "docs/plans/")
+    checked_suffixes = {".md", ".toml", ".yaml", ".yml", ".json", ".ini", ".cfg"}
+    for relative in repo.files():
+        if relative == pack.RETIRE_HOOK_FILE:
+            continue  # 钩子中的残留由 _check_retires 按清理语义报告
+        if relative == history_prefixes[0] or relative.startswith(
+            history_prefixes[1:]
+        ):
+            continue  # 历史、决策与迁移规格允许记录旧路径
+        if Path(relative).suffix.lower() not in checked_suffixes:
+            continue
+        text = repo.read(relative)
+        if text is None:
+            continue
+        for spec in manifest.retires:
+            if any(marker in text for marker in pack.retire_markers(spec.path)):
+                failures.append(
+                    f"{relative} 仍引用已退役路径 {spec.path}；"
+                    "请人工更新有效文档或配置中的迁移引用"
+                )
+
+
+def _looks_like_repo_path(value: str) -> bool:
+    """只把明确的相对路径当作承接路径，普通检查器名称不在此列。"""
+    return bool(value) and not any(char.isspace() for char in value) and (
+        "/" in value or "\\" in value
+    )
 
 
 def _is_platform_repo(ctx: CheckContext) -> bool:

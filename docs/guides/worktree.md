@@ -10,7 +10,7 @@
 
 - 所有修改（含功能、Bug 修复、文档与治理变更）从 `dev` 创建 `feat/<主题>`、
   `fix/<主题>` 或 `docs/<主题>` 分支，禁止直接在 `main` 或 `dev` 上实现。
-- 负责人针对当次操作的显式直提授权是唯一例外；授权不跨任务复用。
+- 直接在 `main` 或 `dev` 上实现仍须负责人针对当次操作显式授权；派单已授权任务范围内要求的本地提交、验收后合回 `dev` 与 worktree/分支清理，无须重复请示。派单方负责跟踪闭环；未委托执行者合回时，由派单方接手收尾。
 - worktree 必须由 `git worktree add .claude/worktree/<主题> -b <分支> dev` 创建；
   复制目录或只切分支不建 worktree 均不满足闭环。
 - worktree 目录只允许单数 `.claude/worktree/<主题>`。禁止用 `EnterWorktree` 工具

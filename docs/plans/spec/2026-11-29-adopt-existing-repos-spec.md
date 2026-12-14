@@ -10,7 +10,8 @@
 
 ```text
 governance adopt --repo <仓>
-  → init（幂等，写入受管文档/骨架/受管块）
+  → 识别冲突旧权威文档并保留原文
+  → init（幂等，写入受管文档/骨架/受管块；冲突 A 类文档跳过覆盖）
   → 钩子合并
   → 配置收敛
   → 入口重建
@@ -43,6 +44,8 @@ governance adopt --repo <仓>
 - 原子层：删除初稿中的示例层，按探测到的技术包重建 `[[atomic.layer]]`，并
   追加 `governance` 层（patterns 为 `governance.toml`、
   `.pre-commit-config.yaml`、`.claude/`）。
+- 不安装本机 Git 钩子，不修改 `.git/config` 或自定义 `core.hooksPath`；本机钩子
+  是否已安装由 `hook_wiring` 只读判定。
 
 ### 2.3 配置收敛
 
@@ -96,6 +99,27 @@ init 写入的 `docs/decisions/adr-0001-governance-baseline.md` 若与存量 ADR
   编号冲突风险。
 - ADR 索引未登记项。
 - 专属块超预算项。
+- 与平台受管文档路径重合且内容不一致的旧 A 类权威文档：保留原文，不由 `adopt`
+  覆盖；负责人先人工归并事实职责，再运行 `sync` 安装平台受管文本。
+- 旧权威文档与平台受管规范的职责归属：列出既有、带「适用范围」/`Scope` 元数据
+  的非受管文档，人工确认事实类归属，不自动删改或搬运条款。
+- `.env.example` 与 `docs/tech/environment.md` 的职责边界：只把键集一致性交给
+  `env_keys`，语义职责由负责人人工验收。
+
+候选不是验收通过证明；冲突 A 类文档保留时，平台漂移检查可以继续失败，直到负责人
+完成归并并执行 `sync`。候选文件仍按现有方式写入 `.gitignore`。
+
+### 2.7 迁移引用与本机钩子检查
+
+- `manifest_complete` 校验 `[[retire]].superseded_by` 中写成仓内相对路径的目标确实
+  存在；旧路径不得残留于活动 Markdown 或 TOML/YAML/JSON/INI/CFG 配置。变更记录、
+  决策文档与计划规格可保留历史路径；`.pre-commit-config.yaml` 继续按退役清理语义
+  单独检查。检查只报告，不改写文档或配置。
+- `hook_wiring` 只读检查 Git 实际 hooks 目录。CI 环境或未安装本机治理钩子时跳过；
+  本机已出现治理钩子时，要求 `pre-commit`、`commit-msg`、`pre-push` 三阶段均存在，
+  POSIX 平台还须有执行权限。检查不安装钩子、不改写钩子文件或 Git 配置。
+- 本机检查可通过 `pre-commit install --hook-type pre-commit --hook-type commit-msg
+  --hook-type pre-push` 补齐；负责人执行安装后重新运行 `canonwrit verify`。
 
 ## 3. 幂等与失败语义
 
@@ -112,4 +136,8 @@ init 写入的 `docs/decisions/adr-0001-governance-baseline.md` 若与存量 ADR
 | worktree 执行且本地目录只在主仓（`.claude/worktree/`、`out/`） | `excluded_prefixes` 含两者；候选文件被 `.gitignore` 忽略 |
 | 对 adopt 过的仓再次 adopt | 无文件改动 |
 | 空仓 | 等价于 init |
+| 旧 A 类文档与受管规范路径冲突 | 原内容保留，人工候选指出归并项，`adopt` 不伪造 `verify` 通过 |
+| 活动文档或配置残留退役路径，或路径型承接目标不存在 | `manifest_complete` 报错，不自动改写 |
+| CI / 新克隆没有本机 Git 钩子 | `hook_wiring` 不因此失败且不改写本机配置 |
+| 本机钩子仅安装部分阶段或 POSIX 执行权限缺失 | `hook_wiring` 报出缺项或权限问题 |
 | 平台自测 | 全部通过 |

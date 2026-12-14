@@ -102,7 +102,13 @@ python <平台路径>/governance.py sync --repo <目标仓>
 
 - `manifest_complete`：清单声明的入口条目、受管文档与受管章节的源文件必须存在且
   非空；每个宿主的主题集合、每个章节宿主的主题集合与清单完全一致，未登记块与
-  缺失块都报错；骨架必须有对应模板。
+  缺失块都报错；骨架必须有对应模板。退役台账登记的旧路径不得残留，路径型承接目标
+  必须存在，活动 Markdown 与 TOML/YAML/JSON/INI/CFG 配置不得继续引用旧路径；
+  变更记录、决策与计划中的历史引用豁免，pre-commit 钩子引用按退役清理语义检查。
+- `hook_wiring`：校验已配置的治理钩子与 Claude guard matcher；非 CI 环境发现本机
+  已安装任一治理 Git 钩子时，要求 `pre-commit`、`commit-msg`、`pre-push` 三个入口
+  齐备，POSIX 系统上均有执行权限。CI 与没有本机钩子的克隆跳过本机安装检查；本项
+  只读，不安装钩子或改写 Git 配置。
 - `contract_pack`：本文件、全部通用标准文档、guard 钩子副本与平台版本逐字一致；
   两个入口文件的主题块、`DEVELOPMENT` 的受管章节与平台模板一致（`doc-matrix` 块
   按该仓 `[[doc_matrix]]` 渲染）；三个分层审查命令文件存在时，分别校验

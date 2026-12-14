@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-14
+
+- **存量仓 adopt 接入验收与职责边界完善（2026-12-14，accepted）**：旧权威文档与受管规范的事实归属、`.env.example` 与 `docs/tech/environment.md` 的语义分工交由人工验收；`adopt` 保留冲突的旧 A 类文档并列入候选，不再静默覆盖。现有 `manifest_complete` 检查路径型迁移目标及活动文档/配置中的退役引用，`hook_wiring` 在非 CI 且发现 pre-commit 本机钩子时校验三阶段齐备与 POSIX 执行权限；无本机钩子的克隆跳过，检查只读且不安装钩子或改写 Git 配置。`WORKTREE` 明确派单范围内本地提交、验收合回 `dev` 无须重复授权，并由派单方跟踪收尾；guard 测试确认本地提交、合并与清理直接放行。ADR 检查命中第 1、5、7 项，归入存量仓接入决策族并修订 [ADR-0011](decisions/adr-0011-adopt-existing-repos.md)，不新增检查器或测试分支规则。验收：`python -m unittest discover -s tests -t .` 305 项通过（1 项平台条件跳过），`python governance.py verify --repo .` 通过，`git diff --check` 通过。消费层：各消费仓下次 `sync` 获得更新后的 `WORKTREE` 中英文规则；采用新版平台检查器后，`adopt`/`verify` 按新判据执行，语义归并仍由各仓负责人完成。
+
 ## 2026-12-11
 
 - **取消消费仓自有 Markdown 文件名机器门禁（2026-12-11，accepted）**：事实归属为文件命名与文档结构规范→[文档格式规范](guides/document-format.md)（中英）、ADR 决策与校验→[ADR-0031](decisions/adr-0031-lowercase-document-names.md) 和决策索引、验收状态→本变更记录与命名规格。小写连字符保留为建议，取消消费仓自有文档的通用命名门禁与迁移要求；此前全仓 `readme.md` 迁名要求撤销，但标准文档目录的索引仍须满足固定 `README.md` 结构检查。平台固定受管路径、入口、实际链接解析、ADR 编号与结构检查仍按声明执行；双语入口矩阵移除 `adr-NNNN-*.md` 文件名示例，Markdown 扫描仍以大小写不敏感的 `.md` 扩展名识别文档。ADR 检查 1–8：命中第 1 项（修订已接受的路径决策）与第 5 项（在全局门禁和命名建议之间选择长期机制），归入「文档命名与路径」决策族，修订 ADR-0031；不命中第 7 项，变更只更新一份权威规范，英文为其译本。验收：`python -m unittest discover -s tests -t .` 296 项通过，`python governance.py verify` 与 `git diff --check` 通过；回归用例覆盖 `PRD.md`、`SKILL.md`、大小写扩展名、自定义 ADR 名称、链接缺失、固定索引及结构门禁。消费层：各消费仓下次 `sync` 更新受管中英文 `DOCUMENT_FORMAT`，不需要重命名自有文档；平台固定路径若与某仓自有路径重合，仍按各自声明和现有 `manifest` 归属处理。

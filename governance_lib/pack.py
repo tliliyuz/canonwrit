@@ -31,8 +31,8 @@ from .config import (
     normalize_doc_matrix_path,
 )
 from .hooks import emit_pre_commit
+from .resources import PLATFORM_ROOT
 
-PLATFORM_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_FILE = PLATFORM_ROOT / "policy" / "manifest.toml"
 CONTRACT_DOC = "docs/contracts/canonwrit-toml.md"
 ENTRYPOINTS = ("AGENTS.md", "CLAUDE.md")

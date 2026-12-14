@@ -15,8 +15,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from .hooks import emit_pre_commit
+from .resources import PLATFORM_ROOT
 
-PLATFORM_ROOT = Path(__file__).resolve().parents[1]
 SCAFFOLD_DIR = "policy/scaffold"
 
 DECISIONS_INDEX = """\

@@ -103,21 +103,53 @@ def _check_settings(ctx: CheckContext, failures: list[str]) -> None:
 
 def _check_installed_git_hooks(ctx: CheckContext, failures: list[str]) -> None:
     """只在本机钩子已启用时检查安装，不把 CI 或新克隆当作缺陷。"""
-    if _running_in_ci() or not (ctx.repo.root / PRE_COMMIT_FILE).is_file():
+    if _running_in_ci():
         return
+    state = _local_git_hooks_state(ctx)
+    if state is None:
+        return
+    installed, local_failures = state
+    if not installed:
+        return  # 普通 verify 兼容新克隆；adopt 会单独报告未安装
+    failures.extend(local_failures)
+
+
+def local_git_hooks_report(ctx: CheckContext) -> str:
+    """adopt 的显式接入状态报告；零安装也要说明未生效和验证步骤。"""
+    if _running_in_ci():
+        return "CI 环境跳过本机 Git 钩子安装验收。"
+    state = _local_git_hooks_state(ctx)
+    if state is None:
+        return "无法定位本机 Git hooks 目录，未确认钩子安装状态。"
+    installed, failures = state
+    if not installed:
+        return (
+            "本机治理 Git 钩子未安装，接入尚未确认生效；执行 "
+            "`pre-commit install --hook-type pre-commit --hook-type commit-msg "
+            "--hook-type pre-push`，随后运行 `canonwrit verify` 验证安装。"
+        )
+    if failures:
+        return "本机治理 Git 钩子安装未通过：" + "；".join(failures)
+    return "本机治理 Git 钩子的 pre-commit、commit-msg、pre-push 三阶段均已安装。"
+
+
+def _local_git_hooks_state(
+    ctx: CheckContext,
+) -> tuple[bool, list[str]] | None:
+    if not (ctx.repo.root / PRE_COMMIT_FILE).is_file():
+        return None
     hooks_dir = ctx.repo.git_hooks_dir()
     if hooks_dir is None:
-        return
+        return None
 
     required_hooks = tuple(stage for _, stage in EXPECTED_HOOKS)
     installed = [
-        name
-        for name in required_hooks
-        if _is_pre_commit_hook(hooks_dir / name)
+        name for name in required_hooks if _is_pre_commit_hook(hooks_dir / name)
     ]
     if not installed:
-        return  # fresh clone / CI 没有本机安装时不阻断
+        return False, []  # 新克隆中的空 hooks 目录不阻断普通 verify
 
+    failures: list[str] = []
     for hook_name in required_hooks:
         path = hooks_dir / hook_name
         if not _is_pre_commit_hook(path):
@@ -128,6 +160,7 @@ def _check_installed_git_hooks(ctx: CheckContext, failures: list[str]) -> None:
             )
         elif os.name != "nt" and not os.access(path, os.X_OK):
             failures.append(f"本机 Git 钩子 {path} 没有执行权限")
+    return True, failures
 
 
 def _is_pre_commit_hook(path: Path) -> bool:

@@ -4,7 +4,7 @@
 
 ## 2026-12-14
 
-- **存量仓 adopt 接入验收与职责边界完善（2026-12-14，accepted）**：旧权威文档与受管规范的事实归属、`.env.example` 与 `docs/tech/environment.md` 的语义分工交由人工验收；`adopt` 保留冲突的旧 A 类文档并列入候选，不再静默覆盖。现有 `manifest_complete` 检查路径型迁移目标及活动文档/配置中的退役引用，`hook_wiring` 在非 CI 且发现 pre-commit 本机钩子时校验三阶段齐备与 POSIX 执行权限；无本机钩子的克隆跳过，检查只读且不安装钩子或改写 Git 配置。`WORKTREE` 明确派单范围内本地提交、验收合回 `dev` 无须重复授权，并由派单方跟踪收尾；guard 测试确认本地提交、合并与清理直接放行。ADR 检查命中第 1、5、7 项，归入存量仓接入决策族并修订 [ADR-0011](decisions/adr-0011-adopt-existing-repos.md)，不新增检查器或测试分支规则。验收：`python -m unittest discover -s tests -t .` 305 项通过（1 项平台条件跳过），`python governance.py verify --repo .` 通过，`git diff --check` 通过。消费层：各消费仓下次 `sync` 获得更新后的 `WORKTREE` 中英文规则；采用新版平台检查器后，`adopt`/`verify` 按新判据执行，语义归并仍由各仓负责人完成。
+- **存量仓 adopt 接入验收与职责边界完善（2026-12-14，accepted）**：旧权威文档与受管规范的事实归属、`.env.example` 与 `docs/tech/environment.md` 的语义分工交由人工验收；`adopt` 保留冲突的旧 A 类文档并列入候选，不再静默覆盖。现有 `manifest_complete` 检查路径型迁移目标及活动文档/配置中的退役引用，`hook_wiring` 在非 CI 且发现 pre-commit 本机钩子时校验三阶段齐备与 POSIX 执行权限；普通 `verify` 对零钩子环境跳过，`adopt` 则明确报告未安装、安装命令与 `canonwrit verify` 复验步骤。发现项目附加或无法解析的 `PreToolUse` guard 时输出人工候选，要求在本仓实测是否误拦正常提交、合回 `dev`、worktree 移除和分支清理；平台 guard 测试不替代本仓 guard 验收。检查只读且不安装钩子或改写 Git 配置。`WORKTREE` 明确派单范围内本地提交、验收合回 `dev` 无须重复授权，并由派单方跟踪收尾；guard 测试确认本地提交、合并与清理直接放行。ADR 检查命中第 1、5、7 项，归入存量仓接入决策族并修订 [ADR-0011](decisions/adr-0011-adopt-existing-repos.md)，不新增检查器或测试分支规则。验收：`python -m unittest discover -s tests -t .` 307 项通过（1 项平台条件跳过），`python governance.py verify --repo .` 通过，`git diff --check` 通过。消费层：各消费仓下次 `sync` 获得更新后的 `WORKTREE` 中英文规则；采用新版平台工具后，`adopt`/`verify` 按新判据执行，语义归并和附加 guard 验收仍由各仓负责人完成。
 
 ## 2026-12-11
 

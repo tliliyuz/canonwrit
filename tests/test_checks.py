@@ -1881,6 +1881,11 @@ class HookWiringTest(BaseCase):
         "GITLAB_CI": "",
         "TF_BUILD": "",
         "BUILDKITE": "",
+        "CIRCLECI": "",
+        "TRAVIS": "",
+        "JENKINS_URL": "",
+        "TEAMCITY_VERSION": "",
+        "APPVEYOR": "",
     }
 
     def test_no_config_passes(self) -> None:
@@ -1935,6 +1940,7 @@ class HookWiringTest(BaseCase):
         git_config = (self.root / ".git" / "config").read_bytes()
         with patch.dict(os.environ, self.CI_ENV_FALSE):
             self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
+            self.assertEqual(verify(Repo(self.root), quiet=True), 0)
         self.assertEqual((self.root / ".pre-commit-config.yaml").read_bytes(), config)
         self.assertEqual((self.root / ".git" / "config").read_bytes(), git_config)
         self.assertFalse((hooks / "pre-commit").exists())

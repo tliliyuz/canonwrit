@@ -2,12 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import json
+import os
+import subprocess
 import tomllib
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from governance_lib.adopt import adopt_repo
+from governance_lib.cli import main as cli_main
 
 LEGACY_AGENTS = """# 旧仓 Agent 指南
 
@@ -83,6 +90,19 @@ def _write_legacy_repo(root: Path) -> None:
 
 
 class AdoptTest(unittest.TestCase):
+    CI_ENV_FALSE = {
+        "CI": "",
+        "GITHUB_ACTIONS": "",
+        "GITLAB_CI": "",
+        "TF_BUILD": "",
+        "BUILDKITE": "",
+        "CIRCLECI": "",
+        "TRAVIS": "",
+        "JENKINS_URL": "",
+        "TEAMCITY_VERSION": "",
+        "APPVEYOR": "",
+    }
+
     def setUp(self) -> None:
         self._tmp = TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
@@ -329,6 +349,57 @@ class AdoptTest(unittest.TestCase):
         )
         self.assertIn("旧权威文档 docs/guides/sdd.md", candidates)
         self.assertIn("已保留原文件", candidates)
+
+    def test_additional_project_guard_has_manual_acceptance_candidate(self) -> None:
+        settings = self.root / ".claude" / "settings.json"
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text(
+            json.dumps(
+                {
+                    "hooks": {
+                        "PreToolUse": [
+                            {
+                                "matcher": "Bash|PowerShell",
+                                "hooks": [
+                                    {
+                                        "type": "command",
+                                        "command": "python .claude/hooks/project-policy.py",
+                                    }
+                                ],
+                            }
+                        ]
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        adopt_repo(self.root)
+        candidates = (self.root / ".governance-adopt-candidates.txt").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("项目附加或无法判定的 PreToolUse guard", candidates)
+        self.assertIn("是否误拦正常提交", candidates)
+        self.assertIn("验收合回 dev", candidates)
+        self.assertIn("worktree 移除与分支清理", candidates)
+
+    def test_adopt_cli_reports_zero_local_hooks_and_install_verification_steps(self) -> None:
+        subprocess.run(
+            ["git", "init", "--quiet", str(self.root)],
+            check=True,
+            capture_output=True,
+        )
+        output = io.StringIO()
+        with patch.dict(os.environ, self.CI_ENV_FALSE), contextlib.redirect_stdout(output):
+            self.assertEqual(cli_main(["adopt", "--repo", str(self.root)]), 0)
+        emitted = output.getvalue()
+        self.assertIn("本机治理 Git 钩子未安装", emitted)
+        self.assertIn("接入尚未确认生效", emitted)
+        self.assertIn("pre-commit install --hook-type pre-commit", emitted)
+        self.assertIn("--hook-type commit-msg --hook-type pre-push", emitted)
+        self.assertIn("随后运行 `canonwrit verify`", emitted)
+        hooks = self.root / ".git" / "hooks"
+        for name in ("pre-commit", "commit-msg", "pre-push"):
+            self.assertFalse((hooks / name).exists())
 
     def test_adopt_is_idempotent(self) -> None:
         adopt_repo(self.root)

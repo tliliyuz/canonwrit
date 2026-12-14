@@ -73,10 +73,16 @@ def adopt_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     """存量仓一次性接入；返回动作清单，空清单表示已接入且无改动。"""
     root = Path(root)
     pack.activate_platform_root(root)
+    if config_path(root) is not None:
+        language = load_config(root).language
     actions: list[str] = []
     candidates: list[str] = []
 
-    actions.extend(init_repo(root, language))
+    preserved_docs, manual_candidates = _legacy_review_inputs(root, language)
+    actions.extend(
+        init_repo(root, language, preserve_managed_docs=preserved_docs)
+    )
+    candidates.extend(manual_candidates)
     # init 会按 --lang 生成配置；已有配置则沿用 owner 声明，后续步骤统一以配置为准。
     language = load_config(root).language
     # init 会在治理基线 ADR 缺失时重写它；已重编过的仓删除重复副本，保证幂等。
@@ -89,6 +95,56 @@ def adopt_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     actions.extend(_renumber_baseline_adr(root, candidates))
     _write_candidates(root, candidates)
     return actions
+
+
+def _legacy_review_inputs(
+    root: Path, language: str
+) -> tuple[tuple[str, ...], list[str]]:
+    """保护冲突的旧权威文档，并把无法语义判定的归属留给负责人。"""
+    manifest = pack.load_manifest(
+        pack.active_platform_root() / "policy" / "manifest.toml"
+    )
+    managed = {spec.path for spec in manifest.docs}
+    preserved: list[str] = []
+    authority_docs: list[str] = []
+    docs_root = root / "docs"
+    if docs_root.exists():
+        for path in sorted(docs_root.rglob("*")):
+            if not path.is_file() or path.suffix.lower() != ".md":
+                continue
+            relative = path.relative_to(root).as_posix()
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (OSError, UnicodeError):
+                continue
+            if relative in managed:
+                if text != pack.managed_doc_text(relative, language):
+                    preserved.append(relative)
+                continue
+            if "| 适用范围 |" in text or "| Scope |" in text:
+                authority_docs.append(relative)
+
+    candidates: list[str] = []
+    if preserved:
+        names = "、".join(preserved)
+        candidates.append(
+            f"旧权威文档 {names} 与平台受管规范存在内容冲突，已保留原文件；"
+            "请人工归并事实职责，再运行 canonwrit sync 安装受管正文"
+        )
+    if authority_docs:
+        candidates.append(
+            f"存量权威文档 {', '.join(authority_docs)} 的事实职责需人工与平台受管规范归并；"
+            "保留各自权威边界，不自动删改或搬运语义条款"
+        )
+
+    env_template = root / ".env.example"
+    env_doc = root / "docs" / "tech" / "environment.md"
+    if env_template.exists() or env_doc.exists():
+        candidates.append(
+            "请人工验收 .env.example 环境模板与 docs/tech/environment.md 说明文档的职责边界；"
+            "键集一致性由 env_keys 机械检查，语义分工不自动推断"
+        )
+    return tuple(preserved), candidates
 
 
 def _drop_duplicate_baseline(root: Path) -> list[str]:

@@ -87,7 +87,9 @@ tests/                   验收测试与夹具构建器
 内容，并只增不减地把受管文档与 guard 钩子补入 `end-of-file-fixer` 的 exclude
 （[ADR-0011](../decisions/adr-0011-adopt-existing-repos.md)），其余配置不动；
 `manifest_complete` 校验清单与安装结果一一对应（含退役登记：登记路径不得残留，
-钩子引用按「`sync` 是否仍会改动」判定），`contract_pack` 校验已登记内容是否漂移。
+钩子引用按「`sync` 是否仍会改动」判定；路径型承接目标与活动文档/配置中的旧路径
+引用也校验），`contract_pack` 校验已登记内容是否漂移。`hook_wiring` 对已出现的本机
+治理钩子只读校验安装完整性；CI 与未安装本机钩子的克隆跳过该判据，不改写用户 Git 配置。
 
 分发内容按语言维度选取：清单每个单元的源按仓声明的 `language`（`zh`/`en`）取值，
 目标路径与权威文档矩阵不随语言变化。`init`/`adopt` 用 `--lang zh|en` 写入仓级声明，

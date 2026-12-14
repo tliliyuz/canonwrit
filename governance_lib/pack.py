@@ -553,7 +553,9 @@ def _reject_retired_markers(text: str, path: str) -> None:
         )
 
 
-def install_managed(root: str | Path) -> list[str]:
+def install_managed(
+    root: str | Path, *, preserve_managed_docs: tuple[str, ...] = ()
+) -> list[str]:
     """按清单写入 A 类文档、guard 钩子、入口主题块与 B 类受管章节。"""
     root = Path(root)
     platform_root = activate_platform_root(root)
@@ -568,6 +570,9 @@ def install_managed(root: str | Path) -> list[str]:
 
     for spec in _MANIFEST.docs:
         path = root / spec.path
+        if spec.path in preserve_managed_docs:
+            actions.append(f"保留待人工归并的旧文档 {spec.path}")
+            continue
         expected = managed_doc_text(spec.path, language)
         if not path.exists() or _read_text(path) != expected:
             _write(path, expected)
@@ -643,7 +648,12 @@ def config_draft(repo_name: str, language: str = DEFAULT_LANGUAGE) -> str:
     return updated
 
 
-def init_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
+def init_repo(
+    root: str | Path,
+    language: str = DEFAULT_LANGUAGE,
+    *,
+    preserve_managed_docs: tuple[str, ...] = (),
+) -> list[str]:
     """一次性接入：清单骨架 + 配置初稿 + 受管内容。
 
     语言只有一处真源：仓级 `canonwrit.toml` 的 `language`。`language` 参数只用于
@@ -676,7 +686,7 @@ def init_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
     if not settings.exists():
         _write(settings, scaffold.SETTINGS_JSON)
         actions.append(f"写入 {scaffold.SETTINGS_FILE}")
-    actions.extend(install_managed(root))
+    actions.extend(install_managed(root, preserve_managed_docs=preserve_managed_docs))
     syncstate.write_baseline(root, language)
     return actions
 

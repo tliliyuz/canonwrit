@@ -105,6 +105,8 @@ init 写入的 `docs/decisions/adr-0001-governance-baseline.md` 若与存量 ADR
   的非受管文档，人工确认事实类归属，不自动删改或搬运条款。
 - `.env.example` 与 `docs/tech/environment.md` 的职责边界：只把键集一致性交给
   `env_keys`，语义职责由负责人人工验收。
+- 项目附加或配置无法解析的 `PreToolUse` guard：候选要求人工实测其是否误拦正常提交、
+  验收合回 `dev`、worktree 移除与分支清理；平台 guard 的单元测试不代替本仓 guard 验收。
 
 候选不是验收通过证明；冲突 A 类文档保留时，平台漂移检查可以继续失败，直到负责人
 完成归并并执行 `sync`。候选文件仍按现有方式写入 `.gitignore`。
@@ -118,6 +120,9 @@ init 写入的 `docs/decisions/adr-0001-governance-baseline.md` 若与存量 ADR
 - `hook_wiring` 只读检查 Git 实际 hooks 目录。CI 环境或未安装本机治理钩子时跳过；
   本机已出现治理钩子时，要求 `pre-commit`、`commit-msg`、`pre-push` 三阶段均存在，
   POSIX 平台还须有执行权限。检查不安装钩子、不改写钩子文件或 Git 配置。
+- `adopt` 调用后的专用接入报告总要说明本机钩子状态：零安装时明确标为「未安装、
+  接入尚未确认生效」，给出安装命令和 `canonwrit verify` 复验步骤；部分安装时列出
+  缺项；完整安装时确认三阶段已安装。报告不改变普通 `verify` 的新克隆/CI 兼容行为。
 - 本机检查可通过 `pre-commit install --hook-type pre-commit --hook-type commit-msg
   --hook-type pre-push` 补齐；负责人执行安装后重新运行 `canonwrit verify`。
 
@@ -140,4 +145,6 @@ init 写入的 `docs/decisions/adr-0001-governance-baseline.md` 若与存量 ADR
 | 活动文档或配置残留退役路径，或路径型承接目标不存在 | `manifest_complete` 报错，不自动改写 |
 | CI / 新克隆没有本机 Git 钩子 | `hook_wiring` 不因此失败且不改写本机配置 |
 | 本机钩子仅安装部分阶段或 POSIX 执行权限缺失 | `hook_wiring` 报出缺项或权限问题 |
+| 存量仓 `adopt` 时零本机钩子 | 明确报告未生效、安装命令与复验命令；普通 `verify` 不因缺少本机钩子失败 |
+| 存在附加项目 guard | 候选要求在本仓实测提交、合回 `dev` 与清理，平台 guard 单测不可替代 |
 | 平台自测 | 全部通过 |

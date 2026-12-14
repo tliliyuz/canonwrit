@@ -144,7 +144,49 @@ def _legacy_review_inputs(
             "请人工验收 .env.example 环境模板与 docs/tech/environment.md 说明文档的职责边界；"
             "键集一致性由 env_keys 机械检查，语义分工不自动推断"
         )
+    if _has_additional_pretool_guard(root):
+        candidates.append(
+            "发现项目附加或无法判定的 PreToolUse guard；请在本仓人工实测其是否误拦"
+            "正常提交、验收合回 dev、worktree 移除与分支清理，不能只依据平台 guard 测试通过"
+        )
     return tuple(preserved), candidates
+
+
+def _has_additional_pretool_guard(root: Path) -> bool:
+    """项目额外的 PreToolUse 命令需人工验证，不以平台 guard 测试代替。"""
+    settings = root / ".claude" / "settings.json"
+    if not settings.is_file():
+        return False
+    try:
+        data = json.loads(settings.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return True  # 配置无法解析时不能断言没有附加 guard
+    if not isinstance(data, dict):
+        return True
+    hooks = data.get("hooks", {})
+    if not isinstance(hooks, dict):
+        return bool(hooks)
+    entries = hooks.get("PreToolUse", [])
+    if not isinstance(entries, list):
+        return True
+    for entry in entries:
+        if not isinstance(entry, dict):
+            return True
+        commands = entry.get("hooks", [])
+        if not isinstance(commands, list):
+            return True
+        for hook in commands:
+            if not isinstance(hook, dict):
+                return True
+            command = str(hook.get("command", ""))
+            has_extra_command = any(
+                operator in command for operator in ("&&", "||", ";", "|", "\n")
+            )
+            if command and (
+                pack.GUARD_HOOK_TARGET not in command or has_extra_command
+            ):
+                return True
+    return False
 
 
 def _drop_duplicate_baseline(root: Path) -> list[str]:

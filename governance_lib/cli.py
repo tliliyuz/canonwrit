@@ -7,8 +7,10 @@ import sys
 from pathlib import Path
 
 from .adopt import adopt_repo
+from .checks import hook_wiring
 from .checks.commit_message import commit_msg
 from .config import LANGUAGES, config_path, load_config
+from .context import CheckContext
 from .hooks import emit_pre_commit
 from .pack import init_repo, sync_repo
 from .repo import Repo
@@ -166,6 +168,11 @@ def _adopt(root: Path, language: str | None) -> int:
     if candidates_file.exists():
         print(candidates_file.read_text(encoding="utf-8"))
         print("以上为需要负责人裁决的候选；本文件不入库。")
-    code = verify(Repo(root))
+    repo = Repo(root)
+    hook_report = hook_wiring.local_git_hooks_report(
+        CheckContext(repo=repo, config=load_config(root))
+    )
+    print(f"本机钩子接入核验：{hook_report}")
+    code = verify(repo)
     print("提示：语义项未裁决前 verify 可能失败，属预期；按候选清单逐项处理。")
     return 0

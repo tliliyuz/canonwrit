@@ -8,17 +8,19 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from tests.fixtures import build_clean, build_violating
 
 from governance_lib import pack, scaffold, syncstate
-from governance_lib.checks import robustness_coverage
+from governance_lib.checks import manifest_complete, robustness_coverage
 from governance_lib.cli import main as cli_main
 from governance_lib.config import Config, DocMatrixRow, load_config
 from governance_lib.repo import Repo
@@ -589,7 +591,12 @@ class DocMatrixTest(BaseCase):
 
 class CliPackagingTest(BaseCase):
     def test_init_command_packages(self) -> None:
-        self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
+        approvals: list[str] = []
+        for path in sorted(pack.pending_authority_docs(self.root, "zh")):
+            approvals.extend(["--approve-doc", path])
+        self.assertEqual(
+            cli_main(["--repo", str(self.root), "init", *approvals]), 0
+        )
         self.assertTrue((self.root / "canonwrit.toml").is_file())
         self.assertTrue((self.root / pack.CONTRACT_DOC).is_file())
 
@@ -631,12 +638,47 @@ class AdrTest(BaseCase):
     def test_clean_adr_passes(self) -> None:
         self.assertEqual(repo_check(self.clean_repo(), "adr"), [])
 
-    def test_uppercase_decisions_index_passes(self) -> None:
-        """迁移后决策索引使用大写 README.md，adr 检查仍能定位与核对。"""
+    def test_decisions_index_fixed_path_passes(self) -> None:
+        """ADR 校验仍从固定决策索引 README.md 读取。"""
         repo = self.clean_repo()
-        index = self.root / "docs" / "decisions" / "README.md"
-        index.rename(index.with_name("README.md"))
         self.assertEqual(repo_check(repo, "adr"), [])
+
+    def test_custom_case_filename_adr_is_validated(self) -> None:
+        """ADR 文件名和扩展名大小写变化后仍校验状态与索引。"""
+        repo = self.clean_repo()
+        decisions = repo.root / "docs" / "decisions"
+        adr = decisions / "adr-0001-governance-baseline.md"
+        custom = decisions / "GovernancePolicy.MD"
+        adr.rename(custom)
+        index = decisions / "README.md"
+        index.write_text(
+            index.read_text(encoding="utf-8").replace(
+                "adr-0001-governance-baseline.md", "GovernancePolicy.MD"
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(repo_check(repo, "adr"), [])
+
+        custom.write_text(
+            custom.read_text(encoding="utf-8").replace("accepted", "pending"),
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "adr")
+        self.assertTrue(any("pending 不合法" in message for message in failures), failures)
+
+    def test_duplicate_adr_h1_number_detected_with_custom_filenames(self) -> None:
+        repo = self.clean_repo()
+        decisions = repo.root / "docs" / "decisions"
+        duplicate = decisions / "AnotherDecision.MD"
+        duplicate.write_text("# ADR-0001 — 重复\n\n| 状态 | accepted |\n", encoding="utf-8")
+        index = decisions / "README.md"
+        index.write_text(
+            index.read_text(encoding="utf-8")
+            + "\n| [ADR-0001](AnotherDecision.MD) | 重复 | accepted |\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "adr")
+        self.assertTrue(any("ADR 编号 0001" in message and "重复使用" in message for message in failures))
 
     def test_invalid_status_fails(self) -> None:
         repo = self.clean_repo()
@@ -658,16 +700,14 @@ class AdrTest(BaseCase):
 
 
 class DocumentFormatTest(BaseCase):
-    def test_full_check_rejects_invalid_names_even_in_content_exclusions(self) -> None:
+    def test_consumer_names_pass_without_a_filename_gate(self) -> None:
         repo = self.clean_repo()
-        invalid = ("notes/Release_notes.md", "notes/guide.MD", "notes/CLAUDE.md")
-        for path in (*invalid, "notes/release-notes.en.md"):
+        names = ("docs/PRD.md", "docs/SKILL.md", "docs/Release_notes.MD", "docs/产品说明.md")
+        for path in names:
             doc = repo.root / path
             doc.parent.mkdir(exist_ok=True)
             doc.write_text("# 说明\n", encoding="utf-8")
-        failures = repo_check(repo, "document_format", config=Config(excluded_prefixes=("notes/",)))
-        names = [message for message in failures if "文档文件名" in message]
-        self.assertCountEqual([message.rsplit("：", 1)[-1] for message in names], invalid)
+        self.assertEqual(repo_check(repo, "document_format"), [])
 
     def test_uppercase_readme_passes(self) -> None:
         """根 README 与目录索引使用大写，不受小写命名规则约束。"""
@@ -679,23 +719,20 @@ class DocumentFormatTest(BaseCase):
         failures = repo_check(
             repo, "document_format", config=Config(excluded_prefixes=("notes/",))
         )
-        names = [message for message in failures if "文档文件名" in message]
-        self.assertEqual(names, [])
+        self.assertEqual(failures, [])
 
-    def test_directory_readme_may_use_uppercase_during_migration(self) -> None:
+    def test_directory_readme_fixed_path_passes(self) -> None:
         repo = self.clean_repo()
-        index = self.root / "docs" / "tech" / "README.md"
-        index.rename(index.with_name("README.md"))
         self.assertEqual(repo_check(repo, "document_format"), [])
 
-    def test_lowercase_readme_fails(self) -> None:
-        """小写 readme.md 索引在收紧后被拒绝。"""
+    def test_lowercase_readme_does_not_satisfy_fixed_index_path(self) -> None:
+        """目录索引要求的固定 README.md 路径仍按原样检查。"""
         repo = self.clean_repo()
         index = self.root / "docs" / "tech" / "README.md"
         index.rename(index.with_name("readme.md"))
         failures = repo_check(repo, "document_format")
         self.assertTrue(
-            any("readme.md" in message and "README.md" in message for message in failures),
+            any("docs/tech/" in message and "缺少 README.md" in message for message in failures),
             failures,
         )
 
@@ -705,8 +742,24 @@ class DocumentFormatTest(BaseCase):
             repo, "document_format", staged=["notes/Bad.Md", "CLAUDE.md", "notes/good.en.md"],
             config=Config(excluded_prefixes=("notes/",)),
         )
-        names = [message for message in failures if "文档文件名" in message]
-        self.assertEqual([message.rsplit("：", 1)[-1] for message in names], ["notes/Bad.Md"])
+        self.assertEqual(failures, [])
+
+    def test_uppercase_extension_still_gets_structure_checks(self) -> None:
+        repo = self.clean_repo()
+        doc = repo.root / "docs" / "Custom.MD"
+        doc.write_text("# 一\n\n# 二\n", encoding="utf-8")
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(any("Custom.MD" in message and "H1" in message for message in failures))
+
+    def test_custom_named_adr_still_gets_heading_checks(self) -> None:
+        repo = self.clean_repo()
+        adr = repo.root / "docs" / "decisions" / "Decision.MD"
+        adr.write_text("# ADR-0002 — 决策\n\n## 1. 背景\n\n## 1. 决策\n", encoding="utf-8")
+        failures = repo_check(repo, "document_format")
+        self.assertTrue(
+            any("Decision.MD" in message and "手工数字编号" in message for message in failures),
+            failures,
+        )
 
     def test_control_character_fails(self) -> None:
         repo = self.violating_repo()
@@ -759,6 +812,30 @@ class DocumentFormatTest(BaseCase):
         failures = repo_check(repo, "document_format")
         self.assertTrue(
             any("必须使用连续整数编号" in message for message in failures), failures
+        )
+
+    def test_readme_section_host_keeps_semantic_headings(self) -> None:
+        """目录索引作为受管章节宿主时保持语义标题，不自动纳入编号检查。"""
+        repo = self.clean_repo()
+        text = (self.root / "docs/decisions/README.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- canonwrit:section:decision-families begin -->", text)
+        self.assertIn("## 当前索引", text)
+        self.assertEqual(repo_check(repo, "document_format"), [])
+
+    def test_readme_section_host_numbered_when_registered(self) -> None:
+        """显式登记到 numbered_docs 后，README 宿主仍按连续整数编号检查。"""
+        repo = self.clean_repo()
+        failures = repo_check(
+            repo,
+            "document_format",
+            config=Config(numbered_docs=("docs/decisions/README.md",)),
+        )
+        self.assertTrue(
+            any(
+                "docs/decisions/README.md" in message and "连续整数编号" in message
+                for message in failures
+            ),
+            failures,
         )
 
     def test_missing_directory_readme_fails(self) -> None:
@@ -1632,8 +1709,13 @@ class ManagedDocsTest(BaseCase):
             "EnterWorktree",
             "git worktree remove",
             "git branch -d",
+            "无须重复请示",
+            "派单方负责跟踪闭环",
         ):
             self.assertIn(marker, text)
+        english = pack.managed_doc_text("docs/guides/worktree.md", "en")
+        self.assertIn("do not ask again", english)
+        self.assertIn("The dispatcher tracks closure", english)
 
     def test_frontend_interaction_guide_installed(self) -> None:
         """前端交互基线随 init 下发（ADR-0019），覆盖反馈、原生弹窗、容量与承载。"""
@@ -1798,6 +1880,19 @@ class ReviewCommandsTest(BaseCase):
 class HookWiringTest(BaseCase):
     """hook_wiring 检查（规格：docs/plans/spec/p4-init-scaffold-spec.md §3.4/§4）。"""
 
+    CI_ENV_FALSE = {
+        "CI": "",
+        "GITHUB_ACTIONS": "",
+        "GITLAB_CI": "",
+        "TF_BUILD": "",
+        "BUILDKITE": "",
+        "CIRCLECI": "",
+        "TRAVIS": "",
+        "JENKINS_URL": "",
+        "TEAMCITY_VERSION": "",
+        "APPVEYOR": "",
+    }
+
     def test_no_config_passes(self) -> None:
         self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
 
@@ -1834,6 +1929,60 @@ class HookWiringTest(BaseCase):
         settings.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
         failures = repo_check(Repo(self.root), "hook_wiring")
         self.assertTrue(any("PowerShell" in message for message in failures))
+
+    def _git_hook_repo(self) -> Path:
+        pack.init_repo(self.root)
+        subprocess.run(
+            ["git", "init", "--quiet", str(self.root)],
+            check=True,
+            capture_output=True,
+        )
+        return self.root / ".git" / "hooks"
+
+    def test_fresh_clone_without_local_hooks_passes_without_rewriting_config(self) -> None:
+        hooks = self._git_hook_repo()
+        config = (self.root / ".pre-commit-config.yaml").read_bytes()
+        git_config = (self.root / ".git" / "config").read_bytes()
+        with patch.dict(os.environ, self.CI_ENV_FALSE):
+            self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
+            self.assertEqual(verify(Repo(self.root), quiet=True), 0)
+        self.assertEqual((self.root / ".pre-commit-config.yaml").read_bytes(), config)
+        self.assertEqual((self.root / ".git" / "config").read_bytes(), git_config)
+        self.assertFalse((hooks / "pre-commit").exists())
+
+    def test_partial_local_hook_installation_fails(self) -> None:
+        hooks = self._git_hook_repo()
+        (hooks / "pre-commit").write_text(
+            "#!/bin/sh\n# File generated by pre-commit\nexit 0\n", encoding="utf-8"
+        )
+        with patch.dict(os.environ, self.CI_ENV_FALSE):
+            failures = repo_check(Repo(self.root), "hook_wiring")
+        self.assertTrue(any("缺少 commit-msg" in failure for failure in failures))
+        self.assertTrue(any("缺少 pre-push" in failure for failure in failures))
+
+    def test_ci_skips_local_hook_installation_check(self) -> None:
+        hooks = self._git_hook_repo()
+        (hooks / "pre-commit").write_text(
+            "#!/bin/sh\n# File generated by pre-commit\n", encoding="utf-8"
+        )
+        with patch.dict(os.environ, self.CI_ENV_FALSE | {"CI": "true"}):
+            self.assertEqual(repo_check(Repo(self.root), "hook_wiring"), [])
+
+    def test_installed_hooks_must_be_executable_on_posix(self) -> None:
+        if os.name == "nt":
+            self.skipTest("Windows Git hooks do not use POSIX execute bits")
+        hooks = self._git_hook_repo()
+        for name in ("pre-commit", "commit-msg", "pre-push"):
+            path = hooks / name
+            path.write_text(
+                "#!/bin/sh\n# File generated by pre-commit\nexit 0\n",
+                encoding="utf-8",
+            )
+            path.chmod(0o755)
+        (hooks / "pre-push").chmod(0o644)
+        with patch.dict(os.environ, self.CI_ENV_FALSE):
+            failures = repo_check(Repo(self.root), "hook_wiring")
+        self.assertTrue(any("没有执行权限" in failure for failure in failures))
 
 
 class GuardHookManagedTest(BaseCase):
@@ -1892,8 +2041,13 @@ class InitProductTest(BaseCase):
 
     def test_init_output_gives_actionable_next_step(self) -> None:
         output = io.StringIO()
+        approvals: list[str] = []
+        for path in sorted(pack.pending_authority_docs(self.root, "zh")):
+            approvals.extend(["--approve-doc", path])
         with contextlib.redirect_stdout(output):
-            self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
+            self.assertEqual(
+                cli_main(["--repo", str(self.root), "init", *approvals]), 0
+            )
         emitted = output.getvalue()
         self.assertNotIn("把 `governance hooks` 的输出", emitted)
         self.assertIn("pre-commit install", emitted)
@@ -1924,6 +2078,15 @@ class GuardHookBehaviorTest(BaseCase):
 
     def test_plain_commit_is_allowed(self) -> None:
         self.assertEqual(self.run_hook("git commit -m 'fix: 正常提交'"), "")
+
+    def test_local_acceptance_merge_and_worktree_cleanup_are_allowed(self) -> None:
+        for command in (
+            "git merge --no-ff docs/adopt-acceptance",
+            "git worktree remove .claude/worktree/adopt-acceptance",
+            "git branch -d docs/adopt-acceptance",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_hook(command), "")
 
     def test_remote_push_asks(self) -> None:
         self.assertIn('"ask"', self.run_hook("git push origin dev"))
@@ -1968,6 +2131,38 @@ class ManifestCompleteTest(BaseCase):
         (self.root / "docs/guides/development.md").unlink()
         failures = repo_check(repo, "manifest_complete")
         self.assertTrue(any("宿主文档" in message for message in failures))
+
+    def test_retired_path_references_in_active_docs_and_config_fail(self) -> None:
+        repo = self.packaged_repo()
+        (self.root / "docs/guides/legacy.md").write_text(
+            "See scripts/check_document_format.py for details.\n", encoding="utf-8"
+        )
+        (self.root / "package.json").write_text(
+            '{"scripts": {"check": "python scripts/check_document_format.py"}}\n',
+            encoding="utf-8",
+        )
+        (self.root / "docs/changelog.md").write_text(
+            "Historical migration removed scripts/check_document_format.py.\n",
+            encoding="utf-8",
+        )
+        failures = repo_check(repo, "manifest_complete")
+        self.assertTrue(any("docs/guides/legacy.md" in item for item in failures))
+        self.assertTrue(any("package.json" in item for item in failures))
+        self.assertFalse(any("docs/changelog.md" in item for item in failures))
+
+    def test_path_like_retirement_target_must_exist(self) -> None:
+        from types import SimpleNamespace
+
+        manifest = SimpleNamespace(
+            retires=(
+                SimpleNamespace(path="scripts/old.py", superseded_by="docs/guides/new.md"),
+            )
+        )
+        failures: list[str] = []
+        manifest_complete._check_migration_references(
+            manifest, Repo(self.root), failures
+        )
+        self.assertTrue(any("承接路径 docs/guides/new.md" in item for item in failures))
 
 
 class PlatformSourceTest(BaseCase):

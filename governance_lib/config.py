@@ -15,6 +15,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .resources import PLATFORM_ROOT
+
 # 配置文件名（ADR-0026 阶段三）：只读 canonwrit.toml，平台不改写 owner 配置。
 CONFIG_FILE = "canonwrit.toml"
 
@@ -149,7 +151,7 @@ def load_config(repo_root: str | Path) -> Config:
 
     repo_section = repo_data.get("repo", {})
     pack = repo_section.get("pack", "python-service")
-    pack_path = Path(__file__).resolve().parents[1] / "packs" / f"{pack}.toml"
+    pack_path = PLATFORM_ROOT / "packs" / f"{pack}.toml"
     pack_data = _read_toml(pack_path) if pack_path.exists() else {}
     # 仓库文件的顶层键优先；pack 与仓库文件中「误写在 [checks] 等段内」的顶层键
     # 也被兼容读取，避免 TOML 键序错误导致配置静默丢失。

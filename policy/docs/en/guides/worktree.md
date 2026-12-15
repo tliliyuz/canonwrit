@@ -10,7 +10,7 @@ This document is the detail behind the "branch and worktree" hard constraint in 
 ## 1. Branches and target
 
 - Every change (features, bug fixes, documentation, and governance changes) creates a `feat/<topic>`, `fix/<topic>`, or `docs/<topic>` branch from `dev`; implementing directly on `main` or `dev` is forbidden.
-- The owner's explicit direct-commit authorization for the current operation is the only exception; an authorization is not reused across tasks.
+- Implementing directly on `main` or `dev` still requires the owner's explicit authorization for that operation. A task dispatch authorizes the local commits, acceptance merge back to `dev`, and worktree/branch cleanup that the task requests; do not ask again for those steps. The dispatcher tracks closure and takes over cleanup when the worker was not assigned to merge.
 - A worktree must be created with `git worktree add .claude/worktree/<topic> -b <branch> dev`; copying a directory or only switching branches without creating a worktree does not satisfy the loop.
 - The worktree directory is only allowed at the singular `.claude/worktree/<topic>`. Do not use the `EnterWorktree` tool to create a worktree: that tool's managed root is hardcoded to the plural `.claude/worktrees/`, and passing a custom path triggers a permission-root relocation confirmation.
 - The plural `.claude/worktrees/` is deliberately not added to `.gitignore`: once it appears, it means some tool bypassed this loop, and you should stop working in that directory and migrate to a compliant worktree.

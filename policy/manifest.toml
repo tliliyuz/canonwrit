@@ -101,6 +101,11 @@ doc = "docs/guides/development.md"
 topic = "resources"
 sources = { zh = "policy/sections/zh/development-resources.md", en = "policy/sections/en/development-resources.md" }
 
+[[section]]
+doc = "docs/decisions/README.md"
+topic = "decision-families"
+sources = { zh = "policy/sections/zh/decisions-families.md", en = "policy/sections/en/decisions-families.md" }
+
 # --- 受管块宿主 ------------------------------------------------------------
 
 [[host]]

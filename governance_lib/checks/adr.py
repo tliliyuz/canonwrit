@@ -7,7 +7,7 @@ import re
 from ..context import CheckContext
 
 LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
-NUMBER_RE = re.compile(r"^adr-(\d{4})-")
+TITLE_RE = re.compile(r"^# ADR-(\d{4})(?!\d)")
 STATUS_RE = re.compile(r"^\|\s*状态\s*\|\s*(\S+)\s*\|")
 VALID_STATUS = {"proposed", "accepted", "superseded", "deprecated"}
 PENDING_WORDING_RE = re.compile(r"拟部分替代|待负责人裁决为 accepted")
@@ -21,15 +21,26 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
         failures.append(f"{decisions_dir}/README.md 不存在")
         return
 
-    adr_files = sorted(path for path in decisions.glob("adr-*.md"))
+    # ADR 名称由各仓决定；决策目录中除固定索引外的 Markdown 文件都参与校验。
+    adr_files = sorted(
+        path
+        for path in decisions.iterdir()
+        if path.is_file()
+        and path.suffix.lower() == ".md"
+        and path.name.lower() != "readme.md"
+    )
     if not adr_files:
         failures.append(f"{decisions_dir}/ 下没有任何 ADR")
 
     by_number: dict[str, list[str]] = {}
     for path in adr_files:
-        number = NUMBER_RE.match(path.name)
+        text = path.read_text(encoding="utf-8")
+        first_h1 = next((line for line in text.splitlines() if line.startswith("# ")), "")
+        number = TITLE_RE.match(first_h1)
         if number:
             by_number.setdefault(number.group(1), []).append(path.name)
+        else:
+            failures.append(f"{path.name} 缺少 # ADR-NNNN 标题")
     for number, names in sorted(by_number.items()):
         if len(names) > 1:
             failures.append(

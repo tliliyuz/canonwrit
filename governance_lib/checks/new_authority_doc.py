@@ -36,7 +36,7 @@ def run(ctx: CheckContext, failures: list[str]) -> None:
             return  # 无 HEAD 基线，无法区分新增与存量。
 
     for relative in candidates:
-        if not relative.endswith(".md"):
+        if not relative.lower().endswith(".md"):
             continue
         if relative.startswith(EXEMPT_PREFIXES):
             continue

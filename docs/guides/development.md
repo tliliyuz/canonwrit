@@ -14,6 +14,9 @@
 python -m unittest discover -s tests -t .   # 全部验收测试
 python governance.py verify                  # 对本仓执行全量终验
 python governance.py hooks                   # 输出三层 pre-commit 配置
+python governance.py init --repo <目标仓> --plan     # 零写入列出待建权威文档
+python governance.py adopt --repo <目标仓> --plan   # 零写入列出待建权威文档
+python governance.py adopt --repo <目标仓> --approve-doc <已批准路径>
 python governance.py init --repo <目标仓>    # 初始化：配置初稿 + 清单产物
 python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 ```
@@ -87,7 +90,9 @@ tests/                   验收测试与夹具构建器
 内容，并只增不减地把受管文档与 guard 钩子补入 `end-of-file-fixer` 的 exclude
 （[ADR-0011](../decisions/adr-0011-adopt-existing-repos.md)），其余配置不动；
 `manifest_complete` 校验清单与安装结果一一对应（含退役登记：登记路径不得残留，
-钩子引用按「`sync` 是否仍会改动」判定），`contract_pack` 校验已登记内容是否漂移。
+钩子引用按「`sync` 是否仍会改动」判定；路径型承接目标与活动文档/配置中的旧路径
+引用也校验），`contract_pack` 校验已登记内容是否漂移。`hook_wiring` 对已出现的本机
+治理钩子只读校验安装完整性；CI 与未安装本机钩子的克隆跳过该判据，不改写用户 Git 配置。
 
 分发内容按语言维度选取：清单每个单元的源按仓声明的 `language`（`zh`/`en`）取值，
 目标路径与权威文档矩阵不随语言变化。`init`/`adopt` 用 `--lang zh|en` 写入仓级声明，
@@ -95,12 +100,18 @@ tests/                   验收测试与夹具构建器
 （[ADR-0028](../decisions/adr-0028-language-variants.md)）。
 
 分发分四类：A 类整份逐字（契约、SDD、文档格式、文档治理、时间口径）、B 类受管
-章节（本指南的「验证矩阵」与「资源与浏览器验收」两节）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、
-CHANGELOG）、D 类检查器由平台执行。`AGENTS.md` 与 `CLAUDE.md` 只承载 `intro`、
+章节（本指南的「验证矩阵」与「资源与浏览器验收」两节、决策索引的「决策族与承载关系」
+规则）、C 类一次性骨架（决策索引、开发指南、架构、运行周期、CHANGELOG）、D 类检查器
+由平台执行。`AGENTS.md` 与 `CLAUDE.md` 只承载 `intro`、
 `core`、`hard-constraints`、`doc-matrix` 四个主题块；`review-common` 与
 `backend-review`、`frontend-review`、`doc-review` 分别进入三个分层审查命令。
 规格见 [P0 搬运清单规格](../plans/spec/p0-transport-manifest-spec.md)，决策见
 [ADR-0007](../decisions/adr-0007-transport-manifest.md)。
+
+`init`/`adopt` 的 `--approve-doc` 可重复传入，只批准创建指定权威文档；未批准项
+不创建并返回 1，部分批准时只创建已批准项。批准不替代 `canonwrit.toml` 的
+`authority_docs` 登记，新建配置写入实际创建的批准文档，已有配置由 owner 补登记。
+`sync` 只重建已登记或 HEAD 中已有的受管文档，不静默新建权威文档。
 
 ## 7. 检查器开发约定
 

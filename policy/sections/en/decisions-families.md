@@ -1,0 +1,3 @@
+## Decision families and carriers
+
+A decision family is the long-term set of decisions around one core design trade-off, not a set of similarly titled topics. Before adding, amending, or superseding an ADR, locate its decision family and current carrier ADR in the table below; work that matches several trigger items still belongs to one decision family. The table records existing relationships and does not require renumbering, merging, or rewriting history; a new decision family requires owner approval before registration. Table rows are repository facts maintained by the repository; `canonwrit sync` maintains only this rule section and never overwrites the rows.

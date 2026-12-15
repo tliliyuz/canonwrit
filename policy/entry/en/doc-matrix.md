@@ -20,7 +20,7 @@ Before starting a task, read the documents that match the scope of change: when 
 | Document ownership, conflict arbitration, fact states, and entry mirrors | `docs/guides/document-governance.md` |
 | Time and time zones: storage, parsing, display, and business timezone | `docs/tech/time-conventions.md` |
 | Cross-batch implementation plans and change specs (not a long-term truth source; only references truth sources) | `docs/plans/README.md` (index; concrete specs under `spec/`) |
-| Important architecture decisions | `docs/decisions/README.md` (governance rules and index; concrete decisions in `adr-NNNN-*.md`) |
+| Important architecture decisions | `docs/decisions/README.md` (governance rules and index; the index locates individual decisions) |
 | Behavior change log (appended by date) | `docs/changelog.md` |
 
 <!-- canonwrit:doc-matrix:owner -->

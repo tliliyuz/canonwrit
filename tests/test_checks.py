@@ -591,7 +591,12 @@ class DocMatrixTest(BaseCase):
 
 class CliPackagingTest(BaseCase):
     def test_init_command_packages(self) -> None:
-        self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
+        approvals: list[str] = []
+        for path in sorted(pack.pending_authority_docs(self.root, "zh")):
+            approvals.extend(["--approve-doc", path])
+        self.assertEqual(
+            cli_main(["--repo", str(self.root), "init", *approvals]), 0
+        )
         self.assertTrue((self.root / "canonwrit.toml").is_file())
         self.assertTrue((self.root / pack.CONTRACT_DOC).is_file())
 
@@ -2036,8 +2041,13 @@ class InitProductTest(BaseCase):
 
     def test_init_output_gives_actionable_next_step(self) -> None:
         output = io.StringIO()
+        approvals: list[str] = []
+        for path in sorted(pack.pending_authority_docs(self.root, "zh")):
+            approvals.extend(["--approve-doc", path])
         with contextlib.redirect_stdout(output):
-            self.assertEqual(cli_main(["--repo", str(self.root), "init"]), 0)
+            self.assertEqual(
+                cli_main(["--repo", str(self.root), "init", *approvals]), 0
+            )
         emitted = output.getvalue()
         self.assertNotIn("把 `governance hooks` 的输出", emitted)
         self.assertIn("pre-commit install", emitted)

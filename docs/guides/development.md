@@ -14,6 +14,9 @@
 python -m unittest discover -s tests -t .   # 全部验收测试
 python governance.py verify                  # 对本仓执行全量终验
 python governance.py hooks                   # 输出三层 pre-commit 配置
+python governance.py init --repo <目标仓> --plan     # 零写入列出待建权威文档
+python governance.py adopt --repo <目标仓> --plan   # 零写入列出待建权威文档
+python governance.py adopt --repo <目标仓> --approve-doc <已批准路径>
 python governance.py init --repo <目标仓>    # 初始化：配置初稿 + 清单产物
 python governance.py sync --repo <目标仓>    # 按清单刷新受管内容
 ```
@@ -104,6 +107,11 @@ tests/                   验收测试与夹具构建器
 `backend-review`、`frontend-review`、`doc-review` 分别进入三个分层审查命令。
 规格见 [P0 搬运清单规格](../plans/spec/p0-transport-manifest-spec.md)，决策见
 [ADR-0007](../decisions/adr-0007-transport-manifest.md)。
+
+`init`/`adopt` 的 `--approve-doc` 可重复传入，只批准创建指定权威文档；未批准项
+不创建并返回 1，部分批准时只创建已批准项。批准不替代 `canonwrit.toml` 的
+`authority_docs` 登记，新建配置写入实际创建的批准文档，已有配置由 owner 补登记。
+`sync` 只重建已登记或 HEAD 中已有的受管文档，不静默新建权威文档。
 
 ## 7. 检查器开发约定
 

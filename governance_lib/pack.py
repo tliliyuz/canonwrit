@@ -31,6 +31,7 @@ from .config import (
     normalize_doc_matrix_path,
 )
 from .hooks import emit_pre_commit
+from .repo import Repo
 from .resources import PLATFORM_ROOT
 
 MANIFEST_FILE = PLATFORM_ROOT / "policy" / "manifest.toml"
@@ -554,7 +555,10 @@ def _reject_retired_markers(text: str, path: str) -> None:
 
 
 def install_managed(
-    root: str | Path, *, preserve_managed_docs: tuple[str, ...] = ()
+    root: str | Path,
+    *,
+    preserve_managed_docs: tuple[str, ...] = (),
+    approve_doc: tuple[str, ...] | None = None,
 ) -> list[str]:
     """按清单写入 A 类文档、guard 钩子、入口主题块与 B 类受管章节。"""
     root = Path(root)
@@ -567,9 +571,21 @@ def install_managed(
             "仓库配置（canonwrit.toml）的 [[doc_matrix]] 配置非法：" + "；".join(errors)
         )
     actions: list[str] = []
+    approvals = None if approve_doc is None else _normalized_approvals(approve_doc)
+
+    def _approved(relative: str, authority: bool) -> bool:
+        """新建权威文档须在批准集合内；非权威文档不受限制。"""
+        return approvals is None or relative in approvals or not authority
 
     for spec in _MANIFEST.docs:
         path = root / spec.path
+        if (
+            not path.exists()
+            and spec.path not in preserve_managed_docs
+            and not _approved(spec.path, True)
+        ):
+            actions.append(f"未创建未经负责人批准的权威文档 {spec.path}")
+            continue
         if spec.path in preserve_managed_docs:
             actions.append(f"保留待人工归并的旧文档 {spec.path}")
             continue
@@ -612,6 +628,9 @@ def install_managed(
             if template is None:
                 actions.append(f"{doc} 缺失，跳过受管章节")
                 continue
+            if not _approved(doc, _is_authority_template(template)):
+                actions.append(f"未创建未经负责人批准的权威文档 {doc}")
+                continue
             _write(path, template)
             actions.append(f"创建 {doc}（含受管章节）")
         current = _read_text(path)
@@ -632,7 +651,12 @@ def install_managed(
     return actions
 
 
-def config_draft(repo_name: str, language: str = DEFAULT_LANGUAGE) -> str:
+def config_draft(
+    repo_name: str,
+    language: str = DEFAULT_LANGUAGE,
+    *,
+    authority_docs: tuple[str, ...] | None = None,
+) -> str:
     """canonwrit.toml 初稿：回填仓名与语言，其余取自平台示例。"""
     text = EXAMPLE_CONFIG.read_text(encoding="utf-8")
     value = json.dumps(repo_name, ensure_ascii=False)
@@ -645,6 +669,18 @@ def config_draft(repo_name: str, language: str = DEFAULT_LANGUAGE) -> str:
     )
     if lang_count != 1:
         raise RuntimeError("canonwrit.toml.example 缺少顶层 language 键，无法生成初稿")
+    if authority_docs is not None:
+        authority_value = json.dumps(list(authority_docs), ensure_ascii=False)
+        updated, authority_count = re.subn(
+            r"(?m)^authority_docs = .*?$",
+            f"authority_docs = {authority_value}",
+            updated,
+            count=1,
+        )
+        if authority_count != 1:
+            raise RuntimeError(
+                "canonwrit.toml.example 缺少 authority_docs 键，无法生成初稿"
+            )
     return updated
 
 
@@ -653,6 +689,7 @@ def init_repo(
     language: str = DEFAULT_LANGUAGE,
     *,
     preserve_managed_docs: tuple[str, ...] = (),
+    approve_doc: tuple[str, ...] | None = None,
 ) -> list[str]:
     """一次性接入：清单骨架 + 配置初稿 + 受管内容。
 
@@ -662,14 +699,30 @@ def init_repo(
     root = Path(root)
     platform_root = activate_platform_root(root)
     actions: list[str] = []
+    approvals = None if approve_doc is None else _normalized_approvals(approve_doc)
+    pending = pending_authority_docs(root, language)
+    unapproved = sorted(pending - approvals) if approvals is not None else []
     config = root / CONFIG_FILE
     if config_path(root) is None:
-        _write(config, config_draft(root.name, language))
+        approved_pending = pending - set(unapproved)
+        _write(
+            config,
+            config_draft(
+                root.name,
+                language,
+                authority_docs=(
+                    None if approvals is None else tuple(sorted(approved_pending))
+                ),
+            ),
+        )
         actions.append(f"生成 {CONFIG_FILE}")
     language = load_config(root).language
     for relative in _MANIFEST.scaffolds:
         path = root / relative
         if path.exists():
+            continue
+        if relative in unapproved:
+            actions.append(f"未创建未经负责人批准的权威文档 {relative}")
             continue
         template = scaffold.template_for(relative, language, platform_root=platform_root)
         if template is None:
@@ -686,9 +739,50 @@ def init_repo(
     if not settings.exists():
         _write(settings, scaffold.SETTINGS_JSON)
         actions.append(f"写入 {scaffold.SETTINGS_FILE}")
-    actions.extend(install_managed(root, preserve_managed_docs=preserve_managed_docs))
+    actions.extend(
+        install_managed(
+            root,
+            preserve_managed_docs=preserve_managed_docs,
+            approve_doc=approve_doc,
+        )
+    )
     syncstate.write_baseline(root, language)
     return actions
+
+
+def pending_authority_docs(root: str | Path, language: str | None = None) -> set[str]:
+    """列出 init/adopt 将新建且属于权威文档的路径，ADR 不在范围内。"""
+    root = Path(root)
+    platform_root = activate_platform_root(root)
+    if language is None:
+        language = load_config(root).language if config_path(root) else DEFAULT_LANGUAGE
+    pending = {spec.path for spec in _MANIFEST.docs if not (root / spec.path).exists()}
+    for relative in _MANIFEST.scaffolds:
+        if (root / relative).exists() or relative.startswith(EXEMPT_AUTHORITY_PREFIXES):
+            continue
+        if relative.rsplit("/", 1)[-1].lower() in EXEMPT_AUTHORITY_NAMES:
+            continue
+        template = scaffold.template_for(relative, language, platform_root=platform_root)
+        if template is not None and _is_authority_template(template):
+            pending.add(relative)
+    return pending
+
+
+EXEMPT_AUTHORITY_PREFIXES = ("docs/plans/", "docs/decisions/", "docs/changelog.md")
+EXEMPT_AUTHORITY_NAMES = ("readme.md", "agents.md", "claude.md")
+
+
+def _normalized_approvals(approvals: tuple[str, ...]) -> set[str]:
+    """审批路径统一为仓库相对 POSIX 路径。"""
+    return {
+        path.replace("\\", "/").removeprefix("./") for path in approvals if path
+    }
+
+
+def _is_authority_template(template: str) -> bool:
+    """与 new_authority_doc 检查使用相同的权威元数据判据。"""
+    head = "\n".join(template.split("\n")[:40])
+    return any(f"| {label} |" in head for label in ("适用范围", "Scope"))
 
 
 # ---------------------------------------------------------------------------
@@ -800,14 +894,26 @@ def sync_repo(root: str | Path) -> list[str]:
         raise RuntimeError("未初始化：先运行 canonwrit init --repo <目标仓>")
     actions: list[str] = []
     baseline = syncstate.read_baseline(root)
-    language = load_config(root).language
+    config = load_config(root)
+    language = config.language
     actions.extend(retire_superseded(root))
-    actions.extend(install_managed(root))
+    actions.extend(
+        install_managed(root, approve_doc=_approved_for_sync(root, config))
+    )
     actions.extend(_sync_eof_exclude(root))
     diff = syncstate.diff_against_baseline(baseline, language)
     actions.extend(f"相对上次 sync：{line}" for line in diff)
     syncstate.write_baseline(root, language)
     return actions
+
+
+def _approved_for_sync(root: str | Path, config: Config) -> tuple[str, ...]:
+    """sync 只重建已登记或此前已接收的文档，不静默新增权威文档。"""
+    approved = set(config.authority_docs)
+    head = Repo(root).head_files()
+    if head is not None:
+        approved.update(head)
+    return tuple(sorted(approved))
 
 
 # ---------------------------------------------------------------------------

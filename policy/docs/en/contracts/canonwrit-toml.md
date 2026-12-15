@@ -43,7 +43,7 @@ The platform-side `policy/manifest.toml` is the single manifest of distributed c
 | `[repo] pack` | string | `python-service` | Selects the L1 technology pack |
 | `excluded_prefixes` | string array | `[]` | Directory prefixes excluded from document structure checks |
 | `numbered_docs` | string array | `[]` | Documents whose H2 must use continuous integer numbering; section host documents are included automatically and need no registration |
-| `authority_docs` | string array | `[]` | Documents that must declare "Scope" and "Out of scope" before the body; must not point to `docs/plans/` (plans are not a long-term truth source). A new document carrying "Scope" metadata without registration is reported by `new_authority_doc`; registering this key is the mechanical landing point of owner approval for a new document |
+| `authority_docs` | string array | `[]` | Documents that must declare "Scope" and "Out of scope" before the body; must not point to `docs/plans/` (plans are not a long-term truth source). A new document carrying "Scope" metadata without registration is reported by `new_authority_doc`; registering this key is the mechanical landing point of owner approval for a new document. `--approve-doc` in `init`/`adopt` approves creation only and does not replace this key; a new configuration records approved documents actually created, while an existing configuration requires owner registration |
 | `[[doc_matrix]]` | table array | `[]` | This repository's authoritative document matrix rows (`topic` + `doc`); a file-type `doc` under `docs/` must also be registered in `authority_docs`, and `doc` must not point to `docs/plans/` |
 | `history_docs` | string array | `["docs/changelog.md"]` | Documents allowed to contain implementation dates and commit evidence |
 | `deprecated_docs` | string array | `[]` | Documents that must not receive new content |
@@ -70,14 +70,19 @@ The keys of the `[time]` section must appear before `[[time.forbid]]` (TOML rule
 ## 4. Init and sync
 
 ```text
+python <platform path>/governance.py init --repo <target repo> --plan
+python <platform path>/governance.py adopt --repo <target repo> --plan
+python <platform path>/governance.py adopt --repo <target repo> --approve-doc <approved path>
 python <platform path>/governance.py init --repo <target repo>
 python <platform path>/governance.py sync --repo <target repo>
 ```
 
 The two lines above are kept in module-entry form (`governance.py` is the platform script entry); after installation use the main commands `canonwrit init --repo <target repo>` and `canonwrit sync --repo <target repo>`. The legacy alias `governance` is retired (`canonwrit verify`, `canonwrit hooks`, and so on).
 
+- `init`/`adopt --plan`: lists only the authoritative document candidates that would be created, without writing any files. Type-A managed documents and scaffolds carrying "Scope" metadata are candidates; ADRs, directory indexes, and entry files are not.
+- `init`/`adopt --approve-doc <path>`: creates the specified documents with owner approval and accepts repeated options. Unapproved documents are not created, the command returns 1, and partial approval creates only approved documents. Approval covers creation only and does not replace `authority_docs` registration. A new configuration records approved documents actually created; an existing configuration is not silently rewritten, and the owner must register them before verification.
 - `init`: generates a draft `canonwrit.toml` per `policy/manifest.toml` (`[repo] name` takes the target directory name), writes this contract document and all standard documents, builds the scaffold document set (including `docs/tech/environment.md`), fills the managed sections of `DEVELOPMENT`, writes `.pre-commit-config.yaml`, and injects the managed blocks of the entry and layered review commands. Re-running produces no changes.
-- `sync`: updates managed content to the platform's current version per the manifest, without changing `canonwrit.toml`, scaffold documents, or body text outside managed blocks. It errors when uninitialized; run `init` first. It errors when a managed host or section document still contains legacy `governance:` markers instead of appending duplicate blocks. The old `.claude/commands/review.md` is migrated to `backend-review.md` on first sync: owner-specific body outside the old managed block is preserved, the new topic blocks are written, and then the old file is deleted; when the target file already exists or the old block is incomplete, the old file is not deleted and only a manual-handling hint is printed in the result.
+- `sync`: updates managed content to the platform's current version per the manifest, without changing `canonwrit.toml`, scaffold documents, or body text outside managed blocks. A missing managed document is rebuilt only when registered in `authority_docs` or present in HEAD, so an upgrade never creates authoritative documents silently. It errors when uninitialized; run `init` first. It errors when a managed host or section document still contains legacy `governance:` markers instead of appending duplicate blocks. The old `.claude/commands/review.md` is migrated to `backend-review.md` on first sync: owner-specific body outside the old managed block is preserved, the new topic blocks are written, and then the old file is deleted; when the target file already exists or the old block is incomplete, the old file is not deleted and only a manual-handling hint is printed in the result.
 - `.pre-commit-config.yaml` is written by `init` when missing and left untouched when present. Installing git hooks requires `pre-commit install` and `pre-commit install --hook-type commit-msg --hook-type pre-push`.
 
 ## 5. Drift gates

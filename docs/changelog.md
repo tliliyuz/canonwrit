@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-15
+
+- **init/adopt 权威文档创建审批门禁（2026-12-15，verified）**：事实归属为权威文档派生与创建门禁→[DOCUMENT_GOVERNANCE §7.1](guides/document-governance.md)，命令与配置契约→[canonwrit.toml 契约](contracts/canonwrit-toml.md)，接入决策→[ADR-0011](decisions/adr-0011-adopt-existing-repos.md)，实现与验收状态→本变更记录。`init`/`adopt` 新增 `--plan` 零写入列出候选及可重复的 `--approve-doc`，只创建负责人批准的 A 类受管文档与带「适用范围」元数据的骨架，未批准项不创建并返回 1；ADR 不在该门禁内。创建批准不替代 `authority_docs` 登记，新建配置写入实际创建的批准文档，已有配置不静默改写；`sync` 只重建已登记或 HEAD 已有的受管文档。验收：全量测试 317 项通过（1 项平台条件跳过），`python governance.py verify` 与 `git diff --check` 通过。消费层：三个消费仓与 smb-leads 下次 `sync` 获得更新后的中英文治理指南与配置契约，采用新版平台工具后 `init`/`adopt` 按新门禁执行。
+
 ## 2026-12-14
 
 - **canonwrit wheel 安装补齐运行时资源（2026-12-14，accepted）**：事实归属为安装产物与运行时资源定位→`pyproject.toml`、`governance_lib/resources.py`，验收状态→本变更记录。此前从固定 Git 提交安装时，wheel 只包含 `governance_lib`，缺少 `policy/manifest.toml`、中英文受管文档、脚手架、受管章节、钩子元数据、技术包与配置示例，`canonwrit` 启动即报 `FileNotFoundError`。修复方式是以 data-files 打包清单声明的全部运行时资源，并让源码检出优先使用本地资源，wheel 安装则从 `share/canonwrit` 解析资源根。

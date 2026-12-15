@@ -47,7 +47,7 @@
 | `[repo] pack` | 字符串 | `python-service` | 选择 L1 技术包 |
 | `excluded_prefixes` | 字符串数组 | `[]` | 不参与文档结构检查的目录前缀 |
 | `numbered_docs` | 字符串数组 | `[]` | H2 必须连续整数编号的文档；受管章节宿主文档自动纳入，无需登记 |
-| `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档；不得指向 `docs/plans/`（计划不是长期真源）。新增文档带「适用范围」元数据却未登记时由 `new_authority_doc` 报错，登记本键即负责人批准新建的机械落点 |
+| `authority_docs` | 字符串数组 | `[]` | 需在正文前声明「适用范围」「不负责」的文档；不得指向 `docs/plans/`（计划不是长期真源）。新增文档带「适用范围」元数据却未登记时由 `new_authority_doc` 报错，登记本键即负责人批准新建的机械落点。`init`/`adopt` 的 `--approve-doc` 只批准创建，不替代本键；新建配置写入实际创建的批准文档，已有配置由 owner 补登记 |
 | `[[doc_matrix]]` | 表数组 | `[]` | 本仓权威文档矩阵行（`topic` + `doc`）；文件型 `doc` 位于 `docs/` 下时须同时登记 `authority_docs`，且 `doc` 不得指向 `docs/plans/` |
 | `history_docs` | 字符串数组 | `["docs/changelog.md"]` | 允许出现实施日期与提交证据的文档 |
 | `deprecated_docs` | 字符串数组 | `[]` | 不允许新增内容的文档 |
@@ -76,6 +76,9 @@
 ## 4. 初始化与同步
 
 ```text
+python <平台路径>/governance.py init --repo <目标仓> --plan
+python <平台路径>/governance.py adopt --repo <目标仓> --plan
+python <平台路径>/governance.py adopt --repo <目标仓> --approve-doc <已批准路径>
 python <平台路径>/governance.py init --repo <目标仓>
 python <平台路径>/governance.py sync --repo <目标仓>
 ```
@@ -84,12 +87,19 @@ python <平台路径>/governance.py sync --repo <目标仓>
 `canonwrit init --repo <目标仓>`、`canonwrit sync --repo <目标仓>`。旧别名
 `governance` 已退役（`canonwrit verify`、`canonwrit hooks` 等）。
 
+- `init`/`adopt --plan`：只列出将要新建的权威文档候选，不写入任何文件。A 类受管
+  文档与带「适用范围」元数据的骨架属于候选；ADR、目录索引与入口文件不在其内。
+- `init`/`adopt --approve-doc <path>`：按负责人批准创建指定文档，可重复传入；未批准项
+  不创建，命令返回 1，部分批准时只创建已批准项。批准只针对创建，不替代
+  `authority_docs` 登记；新建配置写入实际创建的批准文档，已有配置不静默改写，
+  由 owner 补登记后再验证。
 - `init`：按 `policy/manifest.toml` 生成 `canonwrit.toml` 初稿（`[repo] name` 取
   目标目录名）、写入本契约文档与全部通用标准文档、搭建
   骨架文档集（含 `docs/tech/environment.md`）、填充 `DEVELOPMENT` 的受管章节、写入
   `.pre-commit-config.yaml`，并注入入口与分层审查命令的受管块。重复执行不产生改动。
 - `sync`：按清单把受管内容更新到平台当前版本，不改 `canonwrit.toml`、骨架文档
-  与受管块之外的正文。未初始化时报错，先运行 `init`。受管宿主或章节文档仍含旧
+  与受管块之外的正文。缺失受管文档只在已登记 `authority_docs` 或存在于 HEAD 时
+  重建，不借升级静默新建权威文档。未初始化时报错，先运行 `init`。受管宿主或章节文档仍含旧
   `governance:` 标记时报错，不自动追加重复块。旧版
   `.claude/commands/review.md` 首次同步时迁移为 `backend-review.md`：保留旧受管块之外的
   本仓专属正文，写入新主题块后删除旧文件；目标文件已存在或旧块不完整时不删除旧文件，

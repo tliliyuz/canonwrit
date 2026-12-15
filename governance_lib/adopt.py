@@ -69,7 +69,12 @@ GOVERNANCE_LAYER = (
 )
 
 
-def adopt_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
+def adopt_repo(
+    root: str | Path,
+    language: str = DEFAULT_LANGUAGE,
+    *,
+    approve_doc: tuple[str, ...] | None = None,
+) -> list[str]:
     """存量仓一次性接入；返回动作清单，空清单表示已接入且无改动。"""
     root = Path(root)
     pack.activate_platform_root(root)
@@ -80,7 +85,12 @@ def adopt_repo(root: str | Path, language: str = DEFAULT_LANGUAGE) -> list[str]:
 
     preserved_docs, manual_candidates = _legacy_review_inputs(root, language)
     actions.extend(
-        init_repo(root, language, preserve_managed_docs=preserved_docs)
+        init_repo(
+            root,
+            language,
+            preserve_managed_docs=preserved_docs,
+            approve_doc=approve_doc,
+        )
     )
     candidates.extend(manual_candidates)
     # init 会按 --lang 生成配置；已有配置则沿用 owner 声明，后续步骤统一以配置为准。

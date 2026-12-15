@@ -12,9 +12,11 @@ from .checks.commit_message import commit_msg
 from .config import LANGUAGES, config_path, load_config
 from .context import CheckContext
 from .hooks import emit_pre_commit
-from .pack import init_repo, sync_repo
+from .pack import init_repo, pending_authority_docs, sync_repo
 from .repo import Repo
 from .runner import staged_fast, verify
+
+UNAPPROVED_PREFIX = "未创建未经负责人批准的权威文档"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +37,21 @@ def _language_option(parser: argparse.ArgumentParser) -> None:
         choices=LANGUAGES,
         metavar="zh|en",
         help="仓文档语言（缺省沿用仓声明或 zh）",
+    )
+
+
+def _approval_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--plan",
+        action="store_true",
+        help="只列出将要新建的权威文档候选，不写入任何文件",
+    )
+    parser.add_argument(
+        "--approve-doc",
+        action="append",
+        metavar="PATH",
+        default=[],
+        help="负责人批准新建的权威文档路径；可多次传入",
     )
 
 
@@ -65,6 +82,7 @@ def _run(argv: list[str]) -> int:
     )
     _repo_option(init_parser)
     _language_option(init_parser)
+    _approval_options(init_parser)
 
     sync_parser = sub.add_parser("sync", help="同步平台契约文档与入口受管块")
     _repo_option(sync_parser)
@@ -73,6 +91,7 @@ def _run(argv: list[str]) -> int:
     adopt_parser = sub.add_parser("adopt", help="存量仓一次性接入：init + 钩子合并 + 入口重建")
     _repo_option(adopt_parser)
     _language_option(adopt_parser)
+    _approval_options(adopt_parser)
 
     args = parser.parse_args(argv)
     root = Path(getattr(args, "repo", ".")).resolve()
@@ -87,7 +106,7 @@ def _run(argv: list[str]) -> int:
         print(emit_pre_commit())
         return 0
     if args.command == "init":
-        return _init(root, args.lang)
+        return _init(root, args.lang, plan=args.plan, approvals=tuple(args.approve_doc))
     if args.command == "sync":
         if args.lang is not None:
             print(
@@ -98,7 +117,7 @@ def _run(argv: list[str]) -> int:
             return 2
         return _sync(root)
     if args.command == "adopt":
-        return _adopt(root, args.lang)
+        return _adopt(root, args.lang, plan=args.plan, approvals=tuple(args.approve_doc))
     return 2
 
 
@@ -115,13 +134,24 @@ def _resolve_language(root: Path, requested: str | None) -> str:
     return requested
 
 
-def _init(root: Path, language: str | None) -> int:
+def _init(
+    root: Path, language: str | None, *, plan: bool, approvals: tuple[str, ...]
+) -> int:
+    if plan:
+        for path in sorted(pending_authority_docs(root, _resolve_language(root, language))):
+            print(path)
+        return 0
     try:
-        actions = init_repo(root, _resolve_language(root, language))
+        actions = init_repo(
+            root, _resolve_language(root, language), approve_doc=approvals
+        )
     except (OSError, ValueError, KeyError, RuntimeError) as exc:
         print(f"初始化失败：{exc}", file=sys.stderr)
         return 1
     print("\n".join(actions) if actions else "已是最新，无需改动")
+    if any(action.startswith(UNAPPROVED_PREFIX) for action in actions):
+        print("初始化未完成：请取得负责人对上述文档的批准后重跑，并登记 authority_docs。")
+        return 1
     config = load_config(root)
     print(f"已识别技术包：{config.pack}；当前层定义 {len(config.layers)} 个")
     print(
@@ -157,13 +187,26 @@ def _sync(root: Path) -> int:
     return 0
 
 
-def _adopt(root: Path, language: str | None) -> int:
+def _adopt(
+    root: Path, language: str | None, *, plan: bool, approvals: tuple[str, ...]
+) -> int:
     try:
-        actions = adopt_repo(root, _resolve_language(root, language))
-    except (OSError, ValueError) as exc:
+        if plan:
+            for path in sorted(
+                pending_authority_docs(root, _resolve_language(root, language))
+            ):
+                print(path)
+            return 0
+        actions = adopt_repo(
+            root, _resolve_language(root, language), approve_doc=approvals
+        )
+    except (OSError, ValueError, RuntimeError) as exc:
         print(f"接入失败：{exc}", file=sys.stderr)
         return 1
     print("\n".join(actions) if actions else "已是最新，无需改动")
+    if any(action.startswith(UNAPPROVED_PREFIX) for action in actions):
+        print("接入未完成：请取得负责人对上述文档的批准后重跑，并登记 authority_docs。")
+        return 1
     candidates_file = root / ".governance-adopt-candidates.txt"
     if candidates_file.exists():
         print(candidates_file.read_text(encoding="utf-8"))

@@ -28,23 +28,8 @@ An existing specification uniquely determines the implementation; local, replace
 that does not change external behavior; a bug fix that brings the implementation back in line with an existing specification; copy, comment, link, and format fixes; short-term experiments.
 When an item satisfies both an exclusion and a trigger, the trigger prevails and the owner decides.
 
-## Record structure
-
-Every ADR must fill all four columns: what was chosen, what was given up, why, and **what the cost is**. Structural, irreversible, or cross-batch changes must also state
-samples, metrics, and cost definitions under "Verification"; the rest write "not applicable" with a reason.
-
-## Arbitration and records
-
-When a match occurs, produce an ADR candidate first (title, matched item, open question, at least two options, long-term impact) and pause specification and implementation
-until the owner rules. The candidate and check result must answer: which decision family it belongs to, which ADR currently carries it, and why amending that ADR is insufficient.
-A new ADR must declare one of two things: which existing ADR's core premise it replaces; or that this is a new decision family that no existing ADR carries, approved by the owner.
-An implementation plan, migration batch, status transition, or temporary compromise is not by itself a reason to create a new ADR.
-
-On a non-match, record `ADR check 1–8: no`; writing only "no ADR needed" does not satisfy the review requirement; record it in the relevant
-specification or the current CHANGELOG entry. Block progression to acceptance-test design when a specification review lacks an ADR check result. Review must not merely check
-whether an ADR exists; verify the archival action per `DOCUMENT_FORMAT` §3.2: an amendment updates the original ADR and keeps a dated revision record; a supersession names the core
-premise being replaced, states the target state in the new ADR, marks the old ADR `superseded`, and cross-links both ADRs and the index; a clarification only updates specifications,
-fixes implementation, or records CHANGELOG without incorrectly creating a new number. Raise a blocker when an obvious matched item has no ADR or exemption record, or the archival action is invalid.
+<!-- canonwrit:section:decision-process begin -->
+<!-- canonwrit:section:decision-process end -->
 
 ## Current index
 

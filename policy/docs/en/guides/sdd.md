@@ -55,6 +55,17 @@ Requirements are split into three tiers by two dimensions—"whether a long-term
 - **An ADR must contain four columns**: what was chosen, what was given up, why, and what the cost is; structural, irreversible, or cross-batch changes additionally write "Verification" (samples, metrics, cost definitions), and the rest write "not applicable" with a reason and must not leave it blank. The basis is platform ADR-0010 (consumer repositories need not reference it).
 
 - **Upgrade**: when a fork requiring a long-term ruling appears midway through a medium-tier requirement, upgrade to an ADR; an ADR does not become void because the implementation is incomplete.
+- **Spec template (recommended format)**: a spec under `docs/plans/spec/` should be named `YYYY-MM-DD-requirement-name.md` and use the following five fixed sections (machine checks do not verify this; format deviations do not block verification):
+
+  ```text
+  Goals and boundaries   what this does and explicitly does not do; enough to judge scope after a session handover
+  Confirmed decisions    trade-offs already ruled on by the owner and their provenance (ADR, ruling record, or session pointer)
+  Current progress       batch breakdown and each batch's state; only what actually happened
+  Acceptance records     acceptance commands actually run and their results; unexecuted items are not written as passed
+  Related documents      relative links to the authoritative documents, ADRs, and related specs referenced
+  ```
+
+  The five-section structure serves cross-session continuation: a new session reads "Goals and boundaries + Confirmed decisions" to recover context, and "Acceptance records" to judge real progress; specification bodies and acceptance criteria are still written once — the spec only references them.
 - **Plan-file boundary**: a plan under `docs/plans/` writes only batch breakdown, dependencies, rollback, and progress, and only references truth sources; it **must not restate specification bodies or acceptance criteria**; it is not a long-term truth source, and conclusions still settle into authoritative documents.
 - **Temporary drafts**: temporary specs and acceptance records during a session go only into Git-ignored directories, not into authoritative documents and commits.
 - **The roadmap is an ideal schedule**: `docs/plans/roadmap.md` (optional) describes only the rough direction and phase breakdown, commits to no time, and is not an implementation admission gate; ad-hoc requirements can be inserted at any time, whether something is implemented follows the CHANGELOG, and a single change does not need to update the roadmap.

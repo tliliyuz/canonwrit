@@ -4,6 +4,7 @@
 
 ## 2026-12-16
 
+- **spec 建议模板进 SDD §5（2026-12-16，accepted）**：事实归属为交付物分档与计划文件格式→[SDD](guides/sdd.md) §5，验收状态→本变更记录。中/大档 spec 此前无格式参照，跨会话续接质量不稳定；负责人确认归因为「spec 触发为可选载体、无门禁强制」属预期沉默，非检查索引缺陷，不加机器触发。修复方式：SDD §5 新增「spec 模板（建议格式）」——`YYYY-MM-DD-需求名称.md` 命名加五节固定结构（目标与边界、已确认决策、目前实施进度、验收记录、对应关联文档），仅文档规范不进检查器，英文章节语义对应（Goals and boundaries / Confirmed decisions / Current progress / Acceptance records / Related documents），同一变更内双语同步。ADR 检查 1–8：否（不改变决策、边界、契约或长期例外，为既有分档规则补充建议格式）。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯文档格式建议、无行为变更。消费层待做：memhub 下次 `sync` 获得更新后的中英文 SDD §5 模板。
 - **ADR 裁决流程收进受管章节（2026-12-16，accepted）**：事实归属为 ADR 裁决流程与记录要求→决策索引 `decision-process` 受管章节与 [SDD](guides/sdd.md) §2，接入决策→[ADR-0029](decisions/adr-0029-adr-semantics-single-source.md)，验收状态→本变更记录。此前「未裁决前不进入规格与实现」等裁决流程门禁只活在各仓自有决策索引与 C 类一次性骨架中，`sync` 不覆盖，消费仓 bot 曾在 ADR 候选未裁决时直接进入实现。修复方式：新增 B 类受管章节 `decision-process`（裁决流程与记录、记录结构、未命中与豁免、审查要求，双语源），登记到 `docs/decisions/README.md`，`sync` 对缺失标记的目标自动追加，存量仓下次 `sync` 即收敛；SDD §2（A 类逐字下发）把命中行改写为「提交 ADR 候选即为暂停点：候选获负责人裁决前不进入规格、测试与实现；回复含糊时保持暂停」；平台决策索引与双语骨架（含 `scaffold.py` 兜底常量）删除各自重复的裁决/记录/审查表述，改为空受管标记。触发清单、决策族表行与当前索引仍归各仓。ADR 检查：命中第 1 项（改变既有 ADR 审查门禁的承载位置）与第 7 项（manifest、SDD、双语章节源与骨架共同依赖同一取舍），归入「决策记录与变更语义」决策族，修订 ADR-0029，不新建编号。消费层待做：memhub 下次 `sync` 获得受管 `decision-process` 章节与 SDD 更新并删除其索引中重复表述（块外 owner 文本由本仓自行清理）；其他消费仓接入时按新骨架生效。
 
 ## 2026-12-15

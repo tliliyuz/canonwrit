@@ -2,6 +2,17 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-17
+
+- **worktree 闭环新增「规范先行」时序条款（2026-12-17，accepted）**：事实归属为分支与 worktree 闭环→[WORKTREE](guides/worktree.md)，决策→[ADR-0015](decisions/adr-0015-worktree-loop-as-managed-rule.md)，验收状态→本变更记录。此前闭环只约束「在哪做、怎么合」，不约束规范定稿与实现的先后，导致规范文档滞留在实现 worktree、未进集成分支实现已推进。修复方式：`worktree.md` §1（中英）新增「规范先行」——涉及规范定稿或 ADR 裁决的变更，规范文档必须先在 `docs/<主题>` worktree 定稿、验证并合入集成分支，再创建实现 worktree；实现 worktree 内起草的规范文档不随实现批次提交；验收记录等过程性文档随实现分支。ADR 检查：命中第 8 项（长期化的时序门禁补充），归「分支与 worktree」决策族，修订 ADR-0015，负责人确认。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯流程文本变更。消费层待做：memhub 与 smb-agent 下次 `sync` 获得更新后的中英文 `worktree.md`。
+
+- **集成分支名改为各仓声明（2026-12-17，accepted）**：事实归属为分支与 worktree 闭环→[WORKTREE](guides/worktree.md) 与入口硬约束，配置键→[canonwrit.toml 契约](contracts/canonwrit-toml.md)，决策→[ADR-0015](decisions/adr-0015-worktree-loop-as-managed-rule.md)，验收状态→本变更记录。平台此前把 `dev` 写死在受管入口与 `worktree.md` 中，但集成分支名是各仓事实，不应由平台替仓选定。修复方式：`canonwrit.toml` 新增 `branches_integration`（默认 `dev`，存量仓零迁移），受管入口与 `worktree.md` 中英改为「集成分支（`branches_integration`，默认 `dev`）」表述，`main` 保持固定保护分支名；检查器与 guard 本就无分支硬编码，本次不加机械校验。ADR 检查：命中第 1 项（修订已接受的 ADR-0015 分支模型表述）、第 3 项（配置契约新增键）、第 7 项（契约、入口、指南与测试共同依赖同一取舍），归「分支与 worktree」决策族，修订 ADR-0015，方案 A 经负责人裁决，不新建编号。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯文本与配置契约变更、无行为变更。消费层待做：memhub 与 smb-agent 下次 `sync` 获得更新后的中英文入口与 `worktree.md`；配置键缺省即 `dev`，不要求存量仓立即声明。
+
+## 2026-12-16
+
+- **spec 建议模板进 SDD §5（2026-12-16，accepted）**：事实归属为交付物分档与计划文件格式→[SDD](guides/sdd.md) §5，验收状态→本变更记录。中/大档 spec 此前无格式参照，跨会话续接质量不稳定；负责人确认归因为「spec 触发为可选载体、无门禁强制」属预期沉默，非检查索引缺陷，不加机器触发。修复方式：SDD §5 新增「spec 模板（建议格式）」——`YYYY-MM-DD-需求名称.md` 命名加五节固定结构（目标与边界、已确认决策、目前实施进度、验收记录、对应关联文档），仅文档规范不进检查器，英文章节语义对应（Goals and boundaries / Confirmed decisions / Current progress / Acceptance records / Related documents），同一变更内双语同步。ADR 检查 1–8：否（不改变决策、边界、契约或长期例外，为既有分档规则补充建议格式）。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯文档格式建议、无行为变更。消费层待做：memhub 下次 `sync` 获得更新后的中英文 SDD §5 模板。
+- **ADR 裁决流程收进受管章节（2026-12-16，accepted）**：事实归属为 ADR 裁决流程与记录要求→决策索引 `decision-process` 受管章节与 [SDD](guides/sdd.md) §2，接入决策→[ADR-0029](decisions/adr-0029-adr-semantics-single-source.md)，验收状态→本变更记录。此前「未裁决前不进入规格与实现」等裁决流程门禁只活在各仓自有决策索引与 C 类一次性骨架中，`sync` 不覆盖，消费仓 bot 曾在 ADR 候选未裁决时直接进入实现。修复方式：新增 B 类受管章节 `decision-process`（裁决流程与记录、记录结构、未命中与豁免、审查要求，双语源），登记到 `docs/decisions/README.md`，`sync` 对缺失标记的目标自动追加，存量仓下次 `sync` 即收敛；SDD §2（A 类逐字下发）把命中行改写为「提交 ADR 候选即为暂停点：候选获负责人裁决前不进入规格、测试与实现；回复含糊时保持暂停」；平台决策索引与双语骨架（含 `scaffold.py` 兜底常量）删除各自重复的裁决/记录/审查表述，改为空受管标记。触发清单、决策族表行与当前索引仍归各仓。ADR 检查：命中第 1 项（改变既有 ADR 审查门禁的承载位置）与第 7 项（manifest、SDD、双语章节源与骨架共同依赖同一取舍），归入「决策记录与变更语义」决策族，修订 ADR-0029，不新建编号。消费层待做：memhub 下次 `sync` 获得受管 `decision-process` 章节与 SDD 更新并删除其索引中重复表述（块外 owner 文本由本仓自行清理）；其他消费仓接入时按新骨架生效。
+
 ## 2026-12-15
 
 - **init/adopt 权威文档创建审批门禁（2026-12-15，verified）**：事实归属为权威文档派生与创建门禁→[DOCUMENT_GOVERNANCE §7.1](guides/document-governance.md)，命令与配置契约→[canonwrit.toml 契约](contracts/canonwrit-toml.md)，接入决策→[ADR-0011](decisions/adr-0011-adopt-existing-repos.md)，实现与验收状态→本变更记录。`init`/`adopt` 新增 `--plan` 零写入列出候选及可重复的 `--approve-doc`，只创建负责人批准的 A 类受管文档与带「适用范围」元数据的骨架，未批准项不创建并返回 1；ADR 不在该门禁内。创建批准不替代 `authority_docs` 登记，新建配置写入实际创建的批准文档，已有配置不静默改写；`sync` 只重建已登记或 HEAD 已有的受管文档。验收：全量测试 317 项通过（1 项平台条件跳过），`python governance.py verify` 与 `git diff --check` 通过。消费层：三个消费仓与 smb-leads 下次 `sync` 获得更新后的中英文治理指南与配置契约，采用新版平台工具后 `init`/`adopt` 按新门禁执行。

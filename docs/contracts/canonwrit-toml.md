@@ -42,6 +42,7 @@
 
 | 键 | 类型 | 默认 | 含义 |
 |---|---|---|---|
+| `branches_integration` | 字符串 | `dev` | 集成分支名：worktree 从此分支创建、验收后合回；须为非空且不含空白的 Git 分支名。`main` 为固定保护分支名 |
 | `language` | 字符串 | `zh` | 分发内容语言，可选 `zh` \| `en`；`init`/`adopt` 按 `--lang` 写入，owner 维护，`sync` 只按此声明刷新、不改写本键 |
 | `[repo] name` | 字符串 | 仓库目录名 | 仓库标识 |
 | `[repo] pack` | 字符串 | `python-service` | 选择 L1 技术包 |

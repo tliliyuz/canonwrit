@@ -4,6 +4,8 @@
 
 ## 2026-12-17
 
+- **worktree 闭环新增「规范先行」时序条款（2026-12-17，accepted）**：事实归属为分支与 worktree 闭环→[WORKTREE](guides/worktree.md)，决策→[ADR-0015](decisions/adr-0015-worktree-loop-as-managed-rule.md)，验收状态→本变更记录。此前闭环只约束「在哪做、怎么合」，不约束规范定稿与实现的先后，导致规范文档滞留在实现 worktree、未进集成分支实现已推进。修复方式：`worktree.md` §1（中英）新增「规范先行」——涉及规范定稿或 ADR 裁决的变更，规范文档必须先在 `docs/<主题>` worktree 定稿、验证并合入集成分支，再创建实现 worktree；实现 worktree 内起草的规范文档不随实现批次提交；验收记录等过程性文档随实现分支。ADR 检查：命中第 8 项（长期化的时序门禁补充），归「分支与 worktree」决策族，修订 ADR-0015，负责人确认。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯流程文本变更。消费层待做：memhub 与 smb-agent 下次 `sync` 获得更新后的中英文 `worktree.md`。
+
 - **集成分支名改为各仓声明（2026-12-17，accepted）**：事实归属为分支与 worktree 闭环→[WORKTREE](guides/worktree.md) 与入口硬约束，配置键→[canonwrit.toml 契约](contracts/canonwrit-toml.md)，决策→[ADR-0015](decisions/adr-0015-worktree-loop-as-managed-rule.md)，验收状态→本变更记录。平台此前把 `dev` 写死在受管入口与 `worktree.md` 中，但集成分支名是各仓事实，不应由平台替仓选定。修复方式：`canonwrit.toml` 新增 `branches_integration`（默认 `dev`，存量仓零迁移），受管入口与 `worktree.md` 中英改为「集成分支（`branches_integration`，默认 `dev`）」表述，`main` 保持固定保护分支名；检查器与 guard 本就无分支硬编码，本次不加机械校验。ADR 检查：命中第 1 项（修订已接受的 ADR-0015 分支模型表述）、第 3 项（配置契约新增键）、第 7 项（契约、入口、指南与测试共同依赖同一取舍），归「分支与 worktree」决策族，修订 ADR-0015，方案 A 经负责人裁决，不新建编号。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯文本与配置契约变更、无行为变更。消费层待做：memhub 与 smb-agent 下次 `sync` 获得更新后的中英文入口与 `worktree.md`；配置键缺省即 `dev`，不要求存量仓立即声明。
 
 ## 2026-12-16

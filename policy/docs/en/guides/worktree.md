@@ -15,6 +15,7 @@ This document is the detail behind the "branch and worktree" hard constraint in 
 - The worktree directory is only allowed at the singular `.claude/worktree/<topic>`. Do not use the `EnterWorktree` tool to create a worktree: that tool's managed root is hardcoded to the plural `.claude/worktrees/`, and passing a custom path triggers a permission-root relocation confirmation.
 - The plural `.claude/worktrees/` is deliberately not added to `.gitignore`: once it appears, it means some tool bypassed this loop, and you should stop working in that directory and migrate to a compliant worktree.
 - Read-only queries, running check scripts, viewing Git status, and other operations that produce no commit do not create a worktree.
+- **Specification first**: for changes that settle a specification or an ADR ruling, the specification documents (including rulings, contracts, and managed texts) must first be finalized, verified, and merged into the integration branch from a `docs/<topic>` worktree; only then may an implementation worktree be created based on that specification. Specification documents drafted inside an implementation worktree are not committed with the implementation batch. Process documents during implementation, such as acceptance records and batch progress, are committed on the implementation branch.
 
 ## 2. Merge and cleanup
 

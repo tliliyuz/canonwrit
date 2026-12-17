@@ -2,6 +2,10 @@
 
 按日期追加，只记录行为变更，不记录内部重构细节。
 
+## 2026-12-17
+
+- **集成分支名改为各仓声明（2026-12-17，accepted）**：事实归属为分支与 worktree 闭环→[WORKTREE](guides/worktree.md) 与入口硬约束，配置键→[canonwrit.toml 契约](contracts/canonwrit-toml.md)，决策→[ADR-0015](decisions/adr-0015-worktree-loop-as-managed-rule.md)，验收状态→本变更记录。平台此前把 `dev` 写死在受管入口与 `worktree.md` 中，但集成分支名是各仓事实，不应由平台替仓选定。修复方式：`canonwrit.toml` 新增 `branches_integration`（默认 `dev`，存量仓零迁移），受管入口与 `worktree.md` 中英改为「集成分支（`branches_integration`，默认 `dev`）」表述，`main` 保持固定保护分支名；检查器与 guard 本就无分支硬编码，本次不加机械校验。ADR 检查：命中第 1 项（修订已接受的 ADR-0015 分支模型表述）、第 3 项（配置契约新增键）、第 7 项（契约、入口、指南与测试共同依赖同一取舍），归「分支与 worktree」决策族，修订 ADR-0015，方案 A 经负责人裁决，不新建编号。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯文本与配置契约变更、无行为变更。消费层待做：memhub 与 smb-agent 下次 `sync` 获得更新后的中英文入口与 `worktree.md`；配置键缺省即 `dev`，不要求存量仓立即声明。
+
 ## 2026-12-16
 
 - **spec 建议模板进 SDD §5（2026-12-16，accepted）**：事实归属为交付物分档与计划文件格式→[SDD](guides/sdd.md) §5，验收状态→本变更记录。中/大档 spec 此前无格式参照，跨会话续接质量不稳定；负责人确认归因为「spec 触发为可选载体、无门禁强制」属预期沉默，非检查索引缺陷，不加机器触发。修复方式：SDD §5 新增「spec 模板（建议格式）」——`YYYY-MM-DD-需求名称.md` 命名加五节固定结构（目标与边界、已确认决策、目前实施进度、验收记录、对应关联文档），仅文档规范不进检查器，英文章节语义对应（Goals and boundaries / Confirmed decisions / Current progress / Acceptance records / Related documents），同一变更内双语同步。ADR 检查 1–8：否（不改变决策、边界、契约或长期例外，为既有分档规则补充建议格式）。验收：`python governance.py verify` 通过；无法制造业务 RED，理由为纯文档格式建议、无行为变更。消费层待做：memhub 下次 `sync` 获得更新后的中英文 SDD §5 模板。

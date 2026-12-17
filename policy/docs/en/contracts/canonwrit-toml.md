@@ -38,6 +38,7 @@ The platform-side `policy/manifest.toml` is the single manifest of distributed c
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
+| `branches_integration` | string | `dev` | Integration branch name: worktrees are created from it and merged back into it after acceptance; must be a non-empty Git branch name without whitespace. `main` remains the fixed protected branch name |
 | `language` | string | `zh` | Distribution content language, one of `zh` \| `en`; written by `init`/`adopt` via `--lang`, maintained by the owner, and refreshed by `sync` only per this declaration without rewriting this key |
 | `[repo] name` | string | repository directory name | Repository identifier |
 | `[repo] pack` | string | `python-service` | Selects the L1 technology pack |

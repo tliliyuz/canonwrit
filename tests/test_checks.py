@@ -1704,7 +1704,7 @@ class ManagedDocsTest(BaseCase):
         self.assertTrue(path.is_file())
         text = path.read_text(encoding="utf-8")
         for marker in (
-            "git worktree add .claude/worktree/<主题> -b <分支> dev",
+            "git worktree add .claude/worktree/<主题> -b <分支> <集成分支>",
             "只允许单数",
             "EnterWorktree",
             "git worktree remove",

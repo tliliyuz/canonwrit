@@ -2907,5 +2907,36 @@ def repo_check(
     return failures
 
 
+class IntegrationBranchConfigTest(unittest.TestCase):
+    """集成分支名由 canonwrit.toml 的 branches_integration 声明（ADR-0015 修订）。"""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def test_default_is_dev(self) -> None:
+        self.assertEqual(Config().branches_integration, "dev")
+
+    def test_declared_branch_loaded(self) -> None:
+        (self.root / "canonwrit.toml").write_text(
+            'branches_integration = "mainline"\n', encoding="utf-8"
+        )
+        self.assertEqual(load_config(self.root).branches_integration, "mainline")
+
+    def test_invalid_branch_rejected(self) -> None:
+        for raw in ("", "  ", "my branch", "-x", "a..b", "/lead", "trail/"):
+            (self.root / "canonwrit.toml").write_text(
+                f'branches_integration = "{raw}"\n', encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ValueError, "branches_integration"):
+                load_config(self.root)
+
+    def test_config_draft_carries_key(self) -> None:
+        self.assertIn('branches_integration = "dev"', pack.config_draft("demo", "zh"))
+
+
 if __name__ == "__main__":
     unittest.main()

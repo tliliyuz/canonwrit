@@ -92,6 +92,7 @@ class Config:
     name: str = "governance-platform"
     pack: str = "python-service"
     language: str = DEFAULT_LANGUAGE
+    branches_integration: str = "dev"
     excluded_prefixes: tuple[str, ...] = ()
     numbered_docs: tuple[str, ...] = ()
     authority_docs: tuple[str, ...] = ()
@@ -216,6 +217,21 @@ def load_config(repo_root: str | Path) -> Config:
             + f"，实际为 {language!r}；请 owner 手工修正"
         )
 
+    branch_raw = str(_key("branches_integration", Config.branches_integration))
+    integration_branch = branch_raw.strip()
+    if (
+        not integration_branch
+        or any(ch.isspace() for ch in integration_branch)
+        or integration_branch.startswith("-")
+        or ".." in integration_branch
+        or integration_branch.startswith("/")
+        or integration_branch.endswith("/")
+    ):
+        raise ValueError(
+            "canonwrit.toml 的 branches_integration 必须是非空、不含空白且不以 - 开头的 Git 分支名，"
+            f"实际为 {branch_raw!r}；请 owner 手工修正"
+        )
+
     raw_doc_matrix = repo_data.get("doc_matrix", ())
     if isinstance(raw_doc_matrix, dict):
         raw_doc_matrix = [raw_doc_matrix]
@@ -228,6 +244,7 @@ def load_config(repo_root: str | Path) -> Config:
         name=repo_section.get("name", repo_root.name),
         pack=pack,
         language=language,
+        branches_integration=integration_branch,
         excluded_prefixes=tuple(_key("excluded_prefixes", ())),
         numbered_docs=tuple(_key("numbered_docs", ())),
         authority_docs=tuple(_key("authority_docs", ())),
